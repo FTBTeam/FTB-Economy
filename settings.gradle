@@ -1,0 +1,16 @@
+pluginManagement {
+	repositories {
+		maven { url "https://maven.fabricmc.net/" }
+		maven { url "https://maven.creeperhost.net/" }
+		maven { url "https://maven.architectury.dev" }
+		maven { url "https://server.bbkr.space/artifactory/libs-release" }
+		maven { url 'https://maven.neoforged.net/releases' }
+		mavenCentral()
+		gradlePluginPortal()
+		mavenLocal()
+	}
+}
+
+include "common", "fabric", "forge"
+
+rootProject.name = 'FTB-Economy-1.20.1'
