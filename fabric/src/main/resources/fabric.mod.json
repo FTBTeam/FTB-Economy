@@ -4,12 +4,12 @@
 	"id": "ftbeconomy",
 	"version": "${version}",
 	"name": "FTB Economy",
-	"description": "A fully-featured economy mod",
+	"description": "A full-featured economy mod with player shops",
 	"authors": [
 		"FTB Team"
 	],
 	"contact": {
-		"sources": "https://github.com/FTBTeam/FTB-Ultimine",
+		"sources": "https://github.com/FTBTeam/FTB-Economy",
 		"issues": "https://go.ftb.team/support-mod-issues"
 	},
 	"license": "All Rights Reserved",

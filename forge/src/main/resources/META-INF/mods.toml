@@ -4,36 +4,36 @@ issueTrackerURL = "https://go.ftb.team/support-mod-issues"
 license = "All Rights Reserved"
 
 [[mods]]
-modId = "ftbultimine"
+modId = "ftbeconomy"
 version = "${version}"
-displayName = "FTB Ultimine"
+displayName = "FTB Economy"
 authors = "FTB Team"
 description = '''
-Allows you to break multiple blocks at once
+A full-featured economy mod with player shops
 '''
 
-[[dependencies.ftbultimine]]
+[[dependencies.ftbeconomy]]
 modId = "forge"
 mandatory = true
 versionRange = "[47,)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.ftbultimine]]
+[[dependencies.ftbeconomy]]
 modId = "minecraft"
 mandatory = true
 versionRange = "[${mcversion},)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.ftbultimine]]
+[[dependencies.ftbeconomy]]
 modId = "architectury"
 mandatory = true
 versionRange = "[${archversion},)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.ftbultimine]]
+[[dependencies.ftbeconomy]]
 modId = "ftblibrary"
 mandatory = true
 versionRange = "[${ftblibraryversion},)"
