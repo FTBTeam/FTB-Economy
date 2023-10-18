@@ -40,6 +40,8 @@ allprojects {
 	}
 
 	repositories {
+		mavenLocal()
+
 		maven { url 'https://maven.neoforged.net/releases' }
 		
 		maven {
@@ -60,6 +62,11 @@ allprojects {
 				includeGroup "dev.ftb.mods"
 			}
 		}
+	}
+
+	dependencies {
+		testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+		testImplementation 'org.mockito:mockito-junit-jupiter:5.6.0'
 	}
 
 	java {

@@ -1,0 +1,99 @@
+package dev.ftb.mods.ftbeconomy.api.shop;
+
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+
+import java.util.Collection;
+import java.util.Set;
+import java.util.UUID;
+
+public interface Shop {
+    /**
+     * Get the unique ID of this shop's owner. This will be a player UUID if this shop is a player shop (i.e.
+     * {@link #isServerShop()} returns false), or a unique randomly-assigned UUID if this is a server shop.
+     *
+     * @return the shop's owner ID
+     */
+    UUID getOwnerId();
+
+    boolean isServerShop();
+
+    /**
+     * Get an unmodifiable view of all the offers currently added to this shop.
+     *
+     * @return the complete offer list
+     */
+    Collection<? extends TradeOffer> allOffers();
+
+    /**
+     * Get all the offers in this shop which currently offer the given trade resource.
+     *
+     * @param resource the trade resource to check for
+     * @return an unmodifiable collection of all relevant offers
+     */
+    Set<TradeOffer> getTradesOffering(TradeResourceKey<?> resource);
+
+    /**
+     * Get all the offers in this shop which currently ask for the given trade resource.
+     *
+     * @param resource the trade resource to check for
+     * @return an unmodifiable collection of all relevant offers
+     */
+    Collection<TradeOffer> getTradesAsking(TradeResourceKey<?> resource);
+
+    /**
+     * Withdraw the given offer. Assuming the offer exists, any resources in stock which are offered by this offer
+     * <em>only</em> may be moved from stock to payment-received for retrieval by the player.
+     *
+     * @param offer the remove to withdraw
+     * @param ejectUnused if true, any resources used only by this offer are moved to payment-received
+     * @return true if the offer existed, false otherwise
+     */
+    boolean withdrawOffer(TradeOffer offer, boolean ejectUnused);
+
+    /**
+     * Add a new trade offer to this shop. Adding the offer will fail if the shop has too many offers already (based
+     * on server configuration), or if an identical offer already exists.
+     *
+     * @param offering the resources being offered
+     * @param asking the resources being asked for in return
+     * @return the new offer, or null if the offer could not be added
+     */
+    TradeOffer addOffer(TradeResourceBundle offering, TradeResourceBundle asking);
+
+    /**
+     * Get the shop's stock. This is the collection of resources that are being sold; filled by the Stocking Station for
+     * player and server shops, and automatically for server shops.
+     *
+     * @return the shop's stock
+     */
+    ResourceStore getStock();
+
+    /**
+     * Get the shop's payment received store. This stores resources that are paid to the player when they sell a
+     * resource. Resources which can be converted to items or fluids can be extracted from here by the Receiving Station;
+     * other resource types will need a custom block or item to extract them.
+     *
+     * @return the shop's stock
+     */
+    ResourceStore getPaymentReceivedStore();
+
+    /**
+     * Resources which a player has just interactively bought are placed in here. They will be automatically transferred
+     * to the player as soon as possible; resources which the player can't accept (e.g. full inventory, player goes
+     * offline) will stay in here until they can be accepted.
+     *
+     * @return the player's pending incoming resources
+     */
+    ResourceStore getPlayerPendingStore();
+
+    ResourceStore getReservedStore(UUID playerId);
+
+    /**
+     * Eject any unused (i.e. not offered in any trades) resources from stock, and put them in the payment-received
+     * store. This allows players to reclaim any stock that they no longer wish to trade.
+     *
+     * @return true if any resources were moved, false otherwise
+     */
+    boolean ejectUnusedStock();
+}
