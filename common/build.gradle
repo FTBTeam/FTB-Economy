@@ -4,19 +4,11 @@ dependencies {
 	modApi "dev.ftb.mods:ftb-library:${rootProject.ftb_library_version}"
 }
 
-def ENV = System.getenv()
-
 test {
 	useJUnitPlatform()
 }
 
-def generatedResources = file("src/generated")
-
-sourceSets {
-	main {
-		resources.srcDir generatedResources
-	}
-}
+sourceSets.main.resources.srcDirs += file("src/generated")
 
 architectury {
 	common()
@@ -34,34 +26,27 @@ loom {
 	accessWidenerPath = file("src/main/resources/ftbeconomy.accesswidener")
 }
 
+// TODO: Support platform specific api jar if needed
+tasks.register("buildApi", Jar) {
+	group "build"
+
+	include "dev/ftb/mods/ftbeconomy/api/**"
+	archiveClassifier = "api"
+
+	from sourceSets.main.output
+	from sourceSets.main.allJava
+
+	manifest {
+		attributes("Fabric-Loom-Remap": true)
+	}
+}
+
 publishing {
 	publications {
 		mavenCommon(MavenPublication) {
 			artifactId = rootProject.archivesBaseName
 			version ftbPublishing.mavenVersion
 			from components.java
-		}
-	}
-
-	repositories {
-		if (ftbPublishing.ftbToken) {
-			maven {
-				url ftbPublishing.ftbURL
-				credentials {
-					username = ftbPublishing.ftbUser
-					password = ftbPublishing.ftbToken
-				}
-			}
-		}
-
-		if (ftbPublishing.sapsToken) {
-			maven {
-				url ftbPublishing.sapsURL
-				credentials {
-					username = ftbPublishing.sapsUser
-					password = ftbPublishing.sapsToken
-				}
-			}
 		}
 	}
 }

@@ -1,23 +1,13 @@
+import me.modmuss50.mpp.ReleaseType
+
 plugins {
 	id "architectury-plugin" version "3.4-SNAPSHOT"
 	id "dev.architectury.loom" version "1.3-SNAPSHOT" apply false
+	id "me.modmuss50.mod-publish-plugin" version "0.3.5"
 }
 
 architectury {
 	minecraft = rootProject.minecraft_version
-}
-
-subprojects {
-	apply plugin: "dev.architectury.loom"
-
-	loom {
-		silentMojangMappingsLicense()
-	}
-
-	dependencies {
-		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-		mappings loom.officialMojangMappings()
-	}
 }
 
 allprojects {
@@ -43,7 +33,7 @@ allprojects {
 		mavenLocal()
 
 		maven { url 'https://maven.neoforged.net/releases' }
-		
+
 		maven {
 			url "https://maven.architectury.dev/"
 		}
@@ -74,4 +64,101 @@ allprojects {
 	}
 }
 
-task curseforgePublish
+subprojects {
+	apply plugin: "dev.architectury.loom"
+	apply plugin: "maven-publish"
+
+	loom {
+		silentMojangMappingsLicense()
+	}
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+		mappings loom.officialMojangMappings()
+	}
+
+	publishing {
+		repositories {
+			if (ftbPublishing.ftbToken) {
+				maven {
+					url ftbPublishing.ftbURL
+					credentials {
+						username = ftbPublishing.ftbUser
+						password = ftbPublishing.ftbToken
+					}
+				}
+			}
+
+			if (ftbPublishing.sapsToken) {
+				maven {
+					url ftbPublishing.sapsURL
+					credentials {
+						username = ftbPublishing.sapsUser
+						password = ftbPublishing.sapsToken
+					}
+				}
+			}
+		}
+	}
+}
+
+// TODO: Move this to a common location?
+Closure<ReleaseType> releaseTypeToPublishType = { type ->
+	switch(type) {
+		case "release": return ReleaseType.STABLE
+		case "beta": return ReleaseType.BETA
+		case "alpha": return ReleaseType.ALPHA
+		default: return ReleaseType.STABLE
+	}
+}
+
+publishMods {
+	dryRun = providers.environmentVariable("CURSEFORGE_TOKEN").getOrNull() == null
+	changelog = providers.environmentVariable("CHANGELOG").orElse("")
+	version = mod_version
+	type = releaseTypeToPublishType(ftbPublishing.relType)
+
+	def curseOptions = curseforgeOptions {
+		accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
+		projectId = project.curseforge_id
+		minecraftVersions.add(rootProject.minecraft_version)
+
+		requires {
+			slug = 'architectury-api'
+		}
+	}
+
+	curseforge("forge") {
+		from curseOptions
+		modLoaders.add("neoforge")
+		modLoaders.add("forge")
+		file = project(":forge").tasks.remapJar.archiveFile
+
+		requires {
+			slug = 'ftb-library-forge'
+			slug = 'architectury-api'
+		}
+	}
+
+	curseforge("fabric") {
+		from curseOptions
+
+		file = project(":fabric").tasks.remapJar.archiveFile
+		modLoaders.add("fabric")
+
+		requires {
+			slug = "fabric-api"
+			slug = 'ftb-library-fabric'
+		}
+	}
+
+	github {
+		repository = "ftbteam/ftb-economy"
+		accessToken = providers.environmentVariable("GITHUB_TOKEN")
+		commitish = providers.environmentVariable("GITHUB_SHA").orElse("dryRun")
+		tagName = providers.environmentVariable("GITHUB_REF_NAME").orElse("dryRun")
+
+		// Gradle doesn't like accessing the buildApi task directly so we need to use the provider
+		file = project.provider { project(":common").tasks.buildApi }.flatMap { it.archiveFile }
+	}
+}
