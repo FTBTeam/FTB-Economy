@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbeconomy.account;
 
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.account.Account;
+import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
@@ -13,7 +14,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.function.BiFunction;
 
-public abstract class AbstractAccount implements Account {
+public abstract class AbstractAccount implements Account, FileLoader.Identifiable<UUID> {
     protected final UUID accountId;
     protected long balance;
     private final String accountName;
@@ -27,7 +28,7 @@ public abstract class AbstractAccount implements Account {
     }
 
     public static <T extends AbstractAccount> T fromNBT(CompoundTag tag, BiFunction<UUID,String,T> creator) {
-        UUID id = tag.getUUID("id");
+        UUID id = UUID.fromString(tag.getString("id"));
         String shortName = tag.getString("short_name");
         long balance = tag.getLong("balance");
 
@@ -38,10 +39,15 @@ public abstract class AbstractAccount implements Account {
 
     public CompoundTag toNBT() {
         return Util.make(new CompoundTag(), tag -> {
-            tag.putUUID("id", accountId);
+            tag.putString("id", accountId.toString());
             tag.putString("short_name", accountName);
             tag.putLong("balance", balance);
         });
+    }
+
+    @Override
+    public UUID getLoaderId() {
+        return accountId;
     }
 
     @Override
@@ -104,14 +110,16 @@ public abstract class AbstractAccount implements Account {
         needSave = true;
     }
 
-    public Path getSavePath() {
+    abstract protected String getSaveSubPath();
+
+    private Path getSavePath() {
         Path root = AccountManagerImpl.INSTANCE.getPath();
-        Path subDir = Path.of(isServerAccount() ? "server" : "player", getAccountId().toString() + ".snbt");
+        Path subDir = Path.of(getSaveSubPath(), getAccountId().toString() + ".snbt");
 
         return root.resolve(subDir);
     }
 
-    public void saveIfNeeded() {
+    void saveIfNeeded() {
         if (needSave) {
             try {
                 SNBT.tryWrite(getSavePath(), toNBT());
@@ -122,7 +130,7 @@ public abstract class AbstractAccount implements Account {
         }
     }
 
-    public void onDeleted() {
+    void onDeleted() {
         try {
             Files.delete(getSavePath());
         } catch (IOException e) {

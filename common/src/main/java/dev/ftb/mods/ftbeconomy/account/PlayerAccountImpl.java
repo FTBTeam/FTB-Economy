@@ -8,6 +8,8 @@ import java.math.BigInteger;
 import java.util.UUID;
 
 public class PlayerAccountImpl extends AbstractAccount implements PlayerAccount {
+    static final String PLAYER_PATH = "player";
+
     private BigInteger savingsBalance;
 
     public PlayerAccountImpl(UUID id, String shortName) {
@@ -55,11 +57,6 @@ public class PlayerAccountImpl extends AbstractAccount implements PlayerAccount 
     }
 
     @Override
-    public boolean isServerAccount() {
-        return false;
-    }
-
-    @Override
     public CompoundTag toNBT() {
         CompoundTag tag = super.toNBT();
 
@@ -68,5 +65,10 @@ public class PlayerAccountImpl extends AbstractAccount implements PlayerAccount 
         }
 
         return tag;
+    }
+
+    @Override
+    protected String getSaveSubPath() {
+        return PLAYER_PATH;
     }
 }

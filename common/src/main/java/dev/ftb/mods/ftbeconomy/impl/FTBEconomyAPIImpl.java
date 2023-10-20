@@ -9,13 +9,17 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 
 public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     INSTANCE;
+
+    private MinecraftServer server;
 
     @Override
     public AccountManager getAccountManager() {
@@ -86,5 +90,20 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     @NotNull
     private static Shop shop(UUID playerId) {
         return FTBEconomyAPI.api().getOrCreatePlayerShop(playerId);
+    }
+
+    /*---------------------------------
+     * Non-API stuff
+     */
+
+    public Optional<MinecraftServer> getServer() {
+        return Optional.ofNullable(server);
+    }
+
+    public void setServer(MinecraftServer server) {
+        if (server != null && this.server != null) {
+            throw new IllegalStateException("server already initialised!");
+        }
+        this.server = server;
     }
 }

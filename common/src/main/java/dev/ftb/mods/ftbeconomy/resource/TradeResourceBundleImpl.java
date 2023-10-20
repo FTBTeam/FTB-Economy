@@ -8,6 +8,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -62,6 +63,13 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
         }
 
         return true;
+    }
+
+    @Override
+    public List<? extends Component> getDisplayStrings() {
+        return shipments.stream()
+                .map(s -> Component.literal("• ").append(s.getDisplayString()))
+                .toList();
     }
 
     private boolean transferNoTx(ResourceSource source, ResourceSink dest) {

@@ -6,6 +6,8 @@ import net.minecraft.nbt.CompoundTag;
 import java.util.UUID;
 
 public class ServerAccountImpl extends AbstractAccount implements ServerAccount {
+    static final String SERVER_PATH = "server";
+
     private boolean infinite;
 
     public ServerAccountImpl(UUID accountId, String shortName) {
@@ -59,7 +61,7 @@ public class ServerAccountImpl extends AbstractAccount implements ServerAccount 
     }
 
     @Override
-    public boolean isServerAccount() {
-        return true;
+    protected String getSaveSubPath() {
+        return SERVER_PATH;
     }
 }

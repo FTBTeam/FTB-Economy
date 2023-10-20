@@ -3,6 +3,8 @@ package dev.ftb.mods.ftbeconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
+import dev.ftb.mods.ftbeconomy.registry.ModBlocks;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.net.FTBEconomyNet;
@@ -28,9 +30,16 @@ public class FTBEconomy {
 		FTBEconomyNet.init();
 
 		registerTradeResourceKeys();
+
+		initRegistries();
 	}
 
-	private static void registerTradeResourceKeys() {
+	private void initRegistries() {
+		ModBlocks.BLOCKS.register();
+		ModBlockEntities.BLOCK_ENTITIES.register();
+	}
+
+	private void registerTradeResourceKeys() {
 		TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
 
 		reg.registerTradeResourceKey(ItemTradeResourceKey.ID, ItemTradeResourceKey.SERIALIZER, PlayerItemTransferHandler.INSTANCE);

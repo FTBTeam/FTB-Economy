@@ -3,11 +3,17 @@ package dev.ftb.mods.ftbeconomy.resource.keys;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceSerializer;
+import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftblibrary.snbt.SNBTCompoundTag;
 import net.minecraft.Util;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.apache.commons.lang3.Validate;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -20,6 +26,8 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
     private final int hash;
 
     public ItemTradeResourceKey(ItemStack stack) {
+        Validate.isTrue(!stack.isEmpty());
+
         this.stack = stack;
 
         hash = Objects.hash(ID, stack.getItem(), stack.hasTag() ? Objects.requireNonNull(stack.getTag()).hashCode() : 0);
@@ -66,12 +74,23 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
 
         @Override
         public ItemTradeResourceKey fromNBT(CompoundTag tag) {
-            return new ItemTradeResourceKey(ItemStack.of(tag.getCompound("item")));
+            Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(tag.getString("item")));
+            ItemStack stack = new ItemStack(item);
+            if (tag.contains("tag", Tag.TAG_COMPOUND)) {
+                stack.setTag(tag.getCompound("tag"));
+            }
+            return new ItemTradeResourceKey(stack);
         }
 
         @Override
         public CompoundTag toNBT(ItemTradeResourceKey key) {
-            return Util.make(new CompoundTag(), tag -> tag.put("item", key.getStack().save(new CompoundTag())));
+            return Util.make(MiscUtil.singleLineSNBT(), tag -> {
+                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(key.stack.getItem());
+                tag.putString("item", itemId.toString());
+                if (key.stack.getTag() != null) {
+                    tag.put("tag", key.stack.getTag().copy());
+                }
+            });
         }
     }
 }

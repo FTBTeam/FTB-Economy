@@ -6,11 +6,10 @@ import java.math.BigInteger;
  * Represents a player's bank account in FTB Economy, tracking their funds.
  */
 public interface PlayerAccount extends Account {
-
     /**
      * Get the savings account balance for the given player ID. The savings account can hold an
      * arbitrarily large amount of funds, but cannot be used for general shopping transactions. Players
-     * must manually transfer funds between their main and savings account.
+     * must manually transfer funds between their main and savings balance.
      *
      * @return the account's savings balance, in FTBCoin
      */
@@ -22,6 +21,7 @@ public interface PlayerAccount extends Account {
      *
      * @param amount the amount to transfer
      * @return true if the transfer was successful
+     * @throws IllegalArgumentException if the amount provided is negative
      */
     boolean transferMainToSavings(long amount);
 
@@ -32,6 +32,7 @@ public interface PlayerAccount extends Account {
      *
      * @param amount the amount to transfer
      * @return true if the transfer was successful
+     * @throws IllegalArgumentException if the amount provided is negative
      */
     boolean transferSavingsToMain(long amount);
 }

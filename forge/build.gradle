@@ -19,11 +19,21 @@ configurations {
 	dev
 }
 
+def generatedResources = project(":common").file("src/generated")
+
 loom {
 	forge {
 		mixinConfigs = [
 				"ftbeconomy-common.mixins.json"
 		]
+	}
+	runs {
+		data {
+			data()
+			programArgs "--all", "--mod", "ftbeconomy"
+			programArgs "--output", generatedResources.absolutePath
+			programArgs "--existing", project(":common").file("src/main/resources").absolutePath
+		}
 	}
 }
 

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -119,8 +120,8 @@ public class ShopTest {
                 Shipment.of(Common.DIAMOND.get(), 1L),
                 Shipment.of(FTBCoinResourceKey.INSTANCE, 500L)
         ));
-        TradeOffer offer = shop.addOffer(offering, asking);
-        assertNotNull(offer);
-        return offer;
+        Optional<TradeOffer> offer = shop.addOffer(offering, asking);
+        assertTrue(offer.isPresent());
+        return offer.get();
     }
 }

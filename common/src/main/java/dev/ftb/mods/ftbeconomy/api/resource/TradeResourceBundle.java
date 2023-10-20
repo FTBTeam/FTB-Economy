@@ -1,6 +1,9 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
+import net.minecraft.network.chat.Component;
+
 import java.util.Collection;
+import java.util.List;
 
 /**
  * A trade resource bundle is a collection of trade resources, which could be of multiple different types (e.g. a
@@ -32,4 +35,6 @@ public interface TradeResourceBundle {
      * @return true if the full transfer could be made, false otherwise
      */
     boolean transfer(ResourceSource source, ResourceSink dest);
+
+    List<? extends Component> getDisplayStrings();
 }

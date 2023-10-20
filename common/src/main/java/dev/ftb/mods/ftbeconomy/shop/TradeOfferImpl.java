@@ -55,14 +55,14 @@ public class TradeOfferImpl implements TradeOffer {
     static class Serializer {
         public static CompoundTag toNBT(TradeOffer offer) {
             return Util.make(new CompoundTag(), tag -> {
-                tag.putUUID("id", offer.getOfferId());
+                tag.putString("id", offer.getOfferId().toString());
                 tag.put("offering", TradeResourceBundleImpl.Serializer.toNBT(offer.offering()));
                 tag.put("asking", TradeResourceBundleImpl.Serializer.toNBT(offer.asking()));
             });
         }
 
         public static TradeOfferImpl fromNBT(CompoundTag tag) {
-            UUID id = tag.getUUID("id");
+            UUID id = UUID.fromString(tag.getString("id"));
             TradeResourceBundle offering = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("offering"));
             TradeResourceBundle asking = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("asking"));
             return new TradeOfferImpl(id, offering, asking);

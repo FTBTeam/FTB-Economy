@@ -1,12 +1,51 @@
 package dev.ftb.mods.ftbeconomy.commands;
 
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
 public class AccountCommands {
+    static LiteralArgumentBuilder<CommandSourceStack> makeAccountBalanceCommands() {
+        return literal("balance")
+                .then(literal("get")
+                        .then(argument("player", EntityArgument.player())
+                                .executes(ctx -> showBalance(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))
+                        )
+                )
+                .then(literal("add")
+                        .requires(source -> source.hasPermission(2))
+                        .then(argument("player", EntityArgument.player())
+                                .then(argument("amount", LongArgumentType.longArg(0))
+                                        .executes(ctx -> addFunds(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), LongArgumentType.getLong(ctx, "amount")))
+                                )
+                        )
+                )
+                .then(literal("remove")
+                        .requires(source -> source.hasPermission(2))
+                        .then(argument("player", EntityArgument.player())
+                                .then(argument("amount", LongArgumentType.longArg(0))
+                                        .executes(ctx -> removeFunds(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), LongArgumentType.getLong(ctx, "amount")))
+                                )
+                        )
+                )
+                .then(literal("set")
+                        .requires(source -> source.hasPermission(2))
+                        .then(argument("player", EntityArgument.player())
+                                .then(argument("amount", LongArgumentType.longArg(0))
+                                        .executes(ctx -> setBalance(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), LongArgumentType.getLong(ctx, "amount")))
+                                )
+                        )
+                );
+    }
+
     public static int showBalance(CommandSourceStack source, ServerPlayer player) {
         long balance = FTBEconomyAPI.api().getBalance(player);
 

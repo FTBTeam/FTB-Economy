@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,6 +27,14 @@ public interface Shop {
     Collection<? extends TradeOffer> allOffers();
 
     /**
+     * Retrieve a specific offer by its unique ID.
+     *
+     * @param offerId the offer ID
+     * @return the offer, or {@code Optional.empty()} if no such offer exists
+     */
+    Optional<? extends TradeOffer> getOfferById(UUID offerId);
+
+    /**
      * Get all the offers in this shop which currently offer the given trade resource.
      *
      * @param resource the trade resource to check for
@@ -46,20 +55,21 @@ public interface Shop {
      * <em>only</em> may be moved from stock to payment-received for retrieval by the player.
      *
      * @param offer the remove to withdraw
-     * @param ejectUnused if true, any resources used only by this offer are moved to payment-received
+     * @param ejectUnusedStock if true, any resources in the stock which are used only by this offer are moved
+     *                        from stock to payment-received
      * @return true if the offer existed, false otherwise
      */
-    boolean withdrawOffer(TradeOffer offer, boolean ejectUnused);
+    boolean withdrawOffer(TradeOffer offer, boolean ejectUnusedStock);
 
     /**
      * Add a new trade offer to this shop. Adding the offer will fail if the shop has too many offers already (based
      * on server configuration), or if an identical offer already exists.
      *
      * @param offering the resources being offered
-     * @param asking the resources being asked for in return
-     * @return the new offer, or null if the offer could not be added
+     * @param asking   the resources being asked for in return
+     * @return the new offer, or {@code Optional.empty()} if the offer could not be added
      */
-    TradeOffer addOffer(TradeResourceBundle offering, TradeResourceBundle asking);
+    Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking);
 
     /**
      * Get the shop's stock. This is the collection of resources that are being sold; filled by the Stocking Station for

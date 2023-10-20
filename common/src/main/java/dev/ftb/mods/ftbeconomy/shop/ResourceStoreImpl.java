@@ -7,6 +7,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -14,6 +15,7 @@ import java.util.Map;
 
 public class ResourceStoreImpl implements ResourceStore {
     private final Map<TradeResourceKey<?>, Long> store;
+    private Runnable onChanged = () -> { };
 
     public ResourceStoreImpl() {
         store = new HashMap<>();
@@ -62,7 +64,9 @@ public class ResourceStoreImpl implements ResourceStore {
 
     @Override
     public boolean adjustStock(TradeResourceKey<?> resource, long adjustment) {
-        return doAdjustment(resource, adjustment, store, true);
+        boolean adjusted = doAdjustment(resource, adjustment, store, true);
+        if (adjusted) onChanged.run();
+        return adjusted;
     }
 
     @Override
@@ -73,6 +77,7 @@ public class ResourceStoreImpl implements ResourceStore {
     @Override
     public void clear() {
         store.clear();
+        onChanged.run();
     }
 
     static boolean doAdjustment(TradeResourceKey<?> resource, long adjustment, Map<TradeResourceKey<?>, Long> map, boolean removeIfZero) {
@@ -88,5 +93,10 @@ public class ResourceStoreImpl implements ResourceStore {
             map.put(resource, amount + adjustment);
             return true;
         }
+    }
+
+    public ResourceStoreImpl onChanged(@NotNull Runnable onChanged) {
+        this.onChanged = onChanged;
+        return this;
     }
 }

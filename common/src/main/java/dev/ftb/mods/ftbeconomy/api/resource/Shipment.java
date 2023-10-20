@@ -1,7 +1,9 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
+import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.Validate;
 
 /**
@@ -26,9 +28,13 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
     }
 
     public CompoundTag toNBT() {
-        return Util.make(new CompoundTag(), tag -> {
+        return Util.make(MiscUtil.singleLineSNBT(), tag -> {
             tag.put("key", TradeResourceKey.toNBT(key));
             tag.putLong("amount", amount);
         });
+    }
+
+    public Component getDisplayString() {
+        return key.getDescription(amount);
     }
 }

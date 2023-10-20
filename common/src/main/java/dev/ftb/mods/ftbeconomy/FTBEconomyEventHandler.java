@@ -4,6 +4,8 @@ import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
 import dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands;
+import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -17,15 +19,18 @@ public class FTBEconomyEventHandler {
     }
 
     private static void onServerStarting(MinecraftServer server) {
-        AccountManagerImpl.INSTANCE.setServer(server);
-        AccountManagerImpl.INSTANCE.load();
+        FTBEconomyAPIImpl.INSTANCE.setServer(server);
+
+        AccountManagerImpl.INSTANCE.loadAccounts();
+        ShopManagerImpl.INSTANCE.loadShops();
     }
 
     private static void onServerStopping(MinecraftServer server) {
-        AccountManagerImpl.INSTANCE.setServer(null);
+        FTBEconomyAPIImpl.INSTANCE.setServer(null);
     }
 
     private static void onLevelSave(ServerLevel serverLevel) {
-        AccountManagerImpl.INSTANCE.save();
+        AccountManagerImpl.INSTANCE.saveAccounts();
+        ShopManagerImpl.INSTANCE.saveShops();
     }
 }

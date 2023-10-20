@@ -13,14 +13,14 @@ import java.util.UUID;
 public interface AccountManager {
     /**
      * Get the account for the given player, creating it with a zero balance if it does not exist yet. If
-     * the account does not yet exist, it will be auto-created with a short name of "?", which can be changed later
-     * once the player's name is known.
+     * the account does not yet exist, it will be auto-created with a short name that is the player's name.
      *
-     * @param playerId the player to get the account for
+     * @param player the player to get the account for
      * @return the player's account
-     * @throws IllegalArgumentException if the player with the given ID has never logged in to this server
      */
-    PlayerAccount getOrCreatePlayerAccount(UUID playerId);
+    default PlayerAccount getOrCreatePlayerAccount(ServerPlayer player) {
+        return getOrCreatePlayerAccount(player.getGameProfile());
+    }
 
     /**
      * Get the account for the given game profile, creating it with a zero balance if it does not exist yet. If
@@ -34,14 +34,14 @@ public interface AccountManager {
 
     /**
      * Get the account for the given player, creating it with a zero balance if it does not exist yet. If
-     * the account does not yet exist, it will be auto-created with a short name that is the player's name.
+     * the account does not yet exist, it will be auto-created with a short name of "?", which can be changed later
+     * once the player's name is known.
      *
-     * @param player the player to get the account for
+     * @param playerId the player to get the account for
      * @return the player's account
+     * @throws IllegalArgumentException if the player with the given ID has never logged in to this server
      */
-    default PlayerAccount getOrCreatePlayerAccount(ServerPlayer player) {
-        return getOrCreatePlayerAccount(player.getGameProfile());
-    }
+    PlayerAccount getOrCreatePlayerAccount(UUID playerId);
 
     /**
      * Get an unmodifiable view of all known player accounts on the server.
