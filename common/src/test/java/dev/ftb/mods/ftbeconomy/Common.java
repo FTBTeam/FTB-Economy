@@ -30,13 +30,19 @@ public class Common {
             = Suppliers.memoize(() -> new FakeItemResourceKey(new FakeStack(
                     "sword", Util.make(new CompoundTag(), tag -> tag.putInt("sharpness", 1)))));
 
+    private static boolean inited = false;
+
     public static void basicInit() {
-        FTBEconomyAPI._init(FTBEconomyAPIImpl.INSTANCE);
+        if (!inited) {
+            FTBEconomyAPI._init(FTBEconomyAPIImpl.INSTANCE);
 
-        TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
+            TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
 
-        reg.registerTradeResourceKey(FakeItemResourceKey.ID, FakeItemResourceKey.SERIALIZER);
-        reg.registerTradeResourceKey(FTBCoinResourceKey.ID, new FTBCoinResourceKey.FTBCoinResourceSerializer());
+            reg.registerTradeResourceKey(FakeItemResourceKey.ID, FakeItemResourceKey.SERIALIZER);
+            reg.registerTradeResourceKey(FTBCoinResourceKey.ID, new FTBCoinResourceKey.FTBCoinResourceSerializer());
+
+            inited = true;
+        }
     }
 
     static void clearAndAddTestStock(ResourceStore stock) {
