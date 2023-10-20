@@ -31,6 +31,9 @@ public class TransferTest {
                 Shipment.of(FTBCoinResourceKey.INSTANCE, 500L)
         ));
 
+        Shop p1Shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
+        p1Shop.getStock().clear();
+
         ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(Common.PLAYER1_ID);
 
         assertFalse(p1Source.hasTransaction());
@@ -40,7 +43,6 @@ public class TransferTest {
 
         assertFalse(p1Source.extractResources(Shipment.of(Common.STONE.get(), 5L)));
 
-        Shop p1Shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
         Common.clearAndAddTestStock(p1Shop.getStock());
 
         bundle.getResources().forEach(s ->
