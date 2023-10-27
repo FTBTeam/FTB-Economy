@@ -24,3 +24,4 @@ run
 .vscode
 custom.gradle
 .architectury-transformer/debug.log
+common/src/generated/.cache/*

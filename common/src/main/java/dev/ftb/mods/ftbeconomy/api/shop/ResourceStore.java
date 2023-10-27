@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbeconomy.api.shop;
 
+import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 
 import java.util.Map;
@@ -34,12 +36,22 @@ public interface ResourceStore {
     boolean adjustStock(TradeResourceKey<?> resource, long adjustment);
 
     /**
-     * Get the maximum number of slots this store supports.
+     * Get the maximum number of slots this store supports. By default, this is {@code Integer.MAX_VALUE} but may be
+     * reduced by server configuration.
      *
      * @return the maximum number of slots
      */
     default int maxSlots() {
         return Integer.MAX_VALUE;
+    }
+
+    /**
+     * Get the maximum resource count that can be stored in a slot.
+     *
+     * @return the maximum number of resources per slot
+     */
+    default long maxSlotSize() {
+        return Long.MAX_VALUE;
     }
 
     int usedSlots();
@@ -48,4 +60,37 @@ public interface ResourceStore {
      * Clear all the resources from this store, leaving it empty.
      */
     void clear();
+
+    /**
+     * Try to move the given shipment from this store to the other one. This store must have sufficient resources,
+     * and the other store must have sufficient space to store the resources moved.
+     *
+     * @param other the other store
+     * @param shipment the shipment to move
+     * @return true if resources were moved, false otherwise
+     */
+    boolean moveResources(ResourceStore other, Shipment<?> shipment, int units);
+
+    default boolean moveResources(ResourceStore other, Shipment<?> shipment) {
+        return moveResources(other, shipment, 1);
+    }
+
+    /**
+     * Try to move the given bundle from this store to the other one. This store must have sufficient resources,
+     * and the other store must have sufficient space to store the resources moved. Every shipment in the bundle
+     * must be movable, or none of the bundle will be moved; no partial transfers.
+     *
+     * @param other the other store
+     * @param bundle the resource bundle to move
+     * @return true if resources were moved, false otherwise
+     */
+    boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units);
+
+    default boolean moveResources(ResourceStore other, TradeResourceBundle bundle) {
+        return moveResources(other, bundle, 1);
+    }
+
+    default boolean hasSpace(Shipment<?> shipment) {
+        return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.key());
+    }
 }

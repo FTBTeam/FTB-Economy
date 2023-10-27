@@ -1,10 +1,17 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
+import com.google.common.math.LongMath;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler.TransferContext;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.Validate;
+import org.jetbrains.annotations.ApiStatus;
+
+import java.util.UUID;
 
 /**
  * A specific quantity of some resource.
@@ -13,20 +20,59 @@ import org.apache.commons.lang3.Validate;
  * @param amount the amount of the resource
  */
 public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
+    /**
+     * Create a shipment from the given trade resource key and amount.
+     *
+     * @param key the trade resource key
+     * @param amount the amount in the shipment
+     * @return the new shipment
+     * @param <T> the resource type
+     */
     public static <T extends TradeResourceKey<T>> Shipment<T> of(T key, long amount) {
         Validate.isTrue(amount > 0L, "amount must be > 0 !");
         return new Shipment<>(key, amount);
     }
 
-    public static Shipment<?> fromNBT(CompoundTag c) {
-        return TradeResourceKey.fromNBT(c.getCompound("key")).map(key -> Shipment.untyped(key, c.getLong("amount"))).orElse(null);
+    /**
+     * Get a human-readable description of this shipment for messaging and GUI purposes.
+     *
+     * @return a description
+     */
+    public Component getDisplayString() {
+        return key.getDescription(amount);
     }
 
-    private static Shipment<?> untyped(TradeResourceKey<?> key, long amount) {
-        //noinspection rawtypes,unchecked
-        return new Shipment(key, amount);
+    /**
+     * Check if this shipment can be extracted directly from the given online player, without doing any actual
+     * extraction.
+     * <p>
+     * <strong>Important: do not cache the returned transfer context!</strong> It becomes invalid as soon as any
+     * changes are made to the underlying storage.
+     *
+     * @param player the player to check
+     * @return the transfer context, which can be used to get the extractable amount
+     */
+    public TransferContext amountExtractable(ServerPlayer player, UUID playerId) {
+        TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
+        return reg.getTransferHandler(key())
+                .filter(PlayerTransferHandler::allowsExtraction)
+                .map(handler -> handler.extract(this, player, playerId, false))
+                .orElse(TransferContext.FAILURE);
     }
 
+    /**
+     * Get a new shipment which is a multiple of this one.
+     * @param units the number of units to multiply by
+     * @return the new larger shipment
+     * @throws ArithmeticException if the new shipment size would overflow a long
+     * @throws IllegalArgumentException if the units are <= 0
+     */
+    public Shipment<T> multipleOf(int units) {
+        Validate.isTrue(units > 0, "units must be > 0");
+        return units == 1 ? this : new Shipment<>(key, LongMath.checkedMultiply(amount, units));
+    }
+
+    @ApiStatus.Internal
     public CompoundTag toNBT() {
         return Util.make(MiscUtil.singleLineSNBT(), tag -> {
             tag.put("key", TradeResourceKey.toNBT(key));
@@ -34,7 +80,15 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
         });
     }
 
-    public Component getDisplayString() {
-        return key.getDescription(amount);
+    @ApiStatus.Internal
+    public static Shipment<?> fromNBT(CompoundTag c) {
+        return TradeResourceKey.fromNBT(c.getCompound("key"))
+                .map(key -> dev.ftb.mods.ftbeconomy.api.resource.Shipment.untyped(key, c.getLong("amount")))
+                .orElse(null);
+    }
+
+    private static Shipment<?> untyped(TradeResourceKey<?> key, long amount) {
+        //noinspection rawtypes,unchecked
+        return new Shipment(key, amount);
     }
 }

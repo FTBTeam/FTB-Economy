@@ -13,8 +13,8 @@ public class PlayerShop extends AbstractShop {
         super(ownerId);
     }
 
-    private PlayerShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID,TradeOfferImpl> tradeOffers, Map<UUID, ResourceStoreImpl> reserved) {
-        super(ownerId, stock, paymentReceived, playerPending, tradeOffers, reserved);
+    private PlayerShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
+        super(ownerId, stock, paymentReceived, playerPending, reserved);
     }
 
     public static PlayerShop fromNBT(CompoundTag tag) {

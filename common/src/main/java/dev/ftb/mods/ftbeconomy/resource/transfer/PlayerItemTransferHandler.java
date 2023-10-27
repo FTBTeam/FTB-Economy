@@ -9,12 +9,19 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 public enum PlayerItemTransferHandler implements PlayerTransferHandler<ItemTradeResourceKey> {
     INSTANCE;
 
     @Override
-    public TransferContext deliver(Shipment<ItemTradeResourceKey> shipment, ServerPlayer player, boolean requireExact) {
+    public TransferContext deliver(Shipment<ItemTradeResourceKey> shipment, ServerPlayer player, UUID playerId, boolean requireExact) {
+        if (player == null) {
+            return TransferContext.FAILURE;
+        }
+
         NonNullList<ItemStack> items = player.getInventory().items;
 
         ItemStack stack = shipment.key().getStack();
@@ -44,7 +51,11 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler<ItemTrade
     }
 
     @Override
-    public TransferContext extract(Shipment<ItemTradeResourceKey> shipment, ServerPlayer player, boolean requireExact) {
+    public TransferContext extract(Shipment<ItemTradeResourceKey> shipment, @Nullable ServerPlayer player, UUID playerId, boolean requireExact) {
+        if (player == null) {
+            return TransferContext.FAILURE;
+        }
+
         NonNullList<ItemStack> items = player.getInventory().items;
 
         ItemStack stack = shipment.key().getStack();
@@ -92,18 +103,9 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler<ItemTrade
         void accept(ItemStack stack, NonNullList<ItemStack> list, Int2IntMap slotsOfInterest);
     }
 
-    private record ItemTransferContext(boolean successful, long transferCount, ItemStack stack, NonNullList<ItemStack> list, Int2IntMap slotsOfInterest, Worker worker)
+    private record ItemTransferContext(boolean successful, long transferred, ItemStack stack, NonNullList<ItemStack> list,
+                                       Int2IntMap slotsOfInterest, Worker worker)
             implements TransferContext {
-        @Override
-        public boolean isSuccessful() {
-            return successful;
-        }
-
-        @Override
-        public long transferred() {
-            return transferCount;
-        }
-
         @Override
         public void apply() {
             if (!successful) {

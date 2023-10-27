@@ -15,18 +15,16 @@ import java.util.concurrent.ConcurrentHashMap;
 public enum TradeResourceTypeRegistryImpl implements TradeResourceTypeRegistry {
     INSTANCE;
 
-//    private final Map<ResourceLocation, TradeResourceKey> KEYS = new ConcurrentHashMap<>();
     private final Map<ResourceLocation, TradeResourceSerializer<?>> SERIALIZERS = new ConcurrentHashMap<>();
     private final Map<ResourceLocation, PlayerTransferHandler<?>> TRANSFER_HANDLERS = new ConcurrentHashMap<>();
 
     @Override
-    public <T extends TradeResourceKey<T>> TradeResourceSerializer<T> registerTradeResourceKey(ResourceLocation typeId, @Nullable TradeResourceSerializer<T> serializer, PlayerTransferHandler<T> transferHandler) {
+    public <T extends TradeResourceKey<T>> void registerTradeResourceKey(ResourceLocation typeId, @Nullable TradeResourceSerializer<T> serializer, PlayerTransferHandler<T> transferHandler) {
         Validate.isTrue(!SERIALIZERS.containsKey(typeId), "resource type %s already registered! ", typeId);
         SERIALIZERS.put(typeId, serializer);
         if (transferHandler != null) {
             TRANSFER_HANDLERS.put(typeId, transferHandler);
         }
-        return serializer;
     }
 
     @Override
@@ -35,7 +33,7 @@ public enum TradeResourceTypeRegistryImpl implements TradeResourceTypeRegistry {
     }
 
     @Override
-    public Optional<PlayerTransferHandler<?>> getTransferHandler(ResourceLocation typeId) {
-        return Optional.ofNullable(TRANSFER_HANDLERS.get(typeId));
+    public <T extends TradeResourceKey<T>> Optional<PlayerTransferHandler<T>> getTransferHandler(TradeResourceKey<T> key) {
+        return Optional.ofNullable((PlayerTransferHandler<T>) TRANSFER_HANDLERS.get(key.getId()));
     }
 }

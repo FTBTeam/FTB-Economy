@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import net.minecraft.Util;
@@ -13,15 +14,25 @@ public class TradeOfferImpl implements TradeOffer {
     private final UUID id;
     private final TradeResourceBundle offering;
     private final TradeResourceBundle asking;
+    private final Shop shop;
+    private final int hash;
 
-    private TradeOfferImpl(UUID id, TradeResourceBundle offering, TradeResourceBundle asking) {
+    private TradeOfferImpl(Shop shop, UUID id, TradeResourceBundle offering, TradeResourceBundle asking) {
+        this.shop = shop;
         this.id = id;
         this.offering = offering;
         this.asking = asking;
+
+        hash = Objects.hash(id);
     }
 
-    public static TradeOfferImpl create(TradeResourceBundle offering, TradeResourceBundle asking) {
-        return new TradeOfferImpl(UUID.randomUUID(), offering, asking);
+    public static TradeOfferImpl create(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking) {
+        return new TradeOfferImpl(shop, UUID.randomUUID(), offering, asking);
+    }
+
+    @Override
+    public Shop getShop() {
+        return shop;
     }
 
     @Override
@@ -44,12 +55,12 @@ public class TradeOfferImpl implements TradeOffer {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         TradeOfferImpl that = (TradeOfferImpl) o;
-        return Objects.equals(id, that.id);
+        return hash == that.hash;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return hash;
     }
 
     static class Serializer {
@@ -61,11 +72,11 @@ public class TradeOfferImpl implements TradeOffer {
             });
         }
 
-        public static TradeOfferImpl fromNBT(CompoundTag tag) {
+        public static TradeOfferImpl fromNBT(Shop shop, CompoundTag tag) {
             UUID id = UUID.fromString(tag.getString("id"));
             TradeResourceBundle offering = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("offering"));
             TradeResourceBundle asking = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("asking"));
-            return new TradeOfferImpl(id, offering, asking);
+            return new TradeOfferImpl(shop, id, offering, asking);
         }
     }
 }

@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 
@@ -54,6 +56,16 @@ public class ShadowResourceStore implements ResourceStore {
     public void clear() {
         shadow.clear();
         wrapped.getAllStored().keySet().forEach(resource -> shadow.put(resource, 0L));
+    }
+
+    @Override
+    public boolean moveResources(ResourceStore other, Shipment<?> shipment, int units) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units) {
+        throw new UnsupportedOperationException();
     }
 
     @Override

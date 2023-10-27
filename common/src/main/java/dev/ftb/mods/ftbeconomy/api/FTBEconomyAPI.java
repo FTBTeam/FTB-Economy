@@ -4,18 +4,17 @@ import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
 import java.util.Collection;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 public class FTBEconomyAPI {
@@ -67,6 +66,13 @@ public class FTBEconomyAPI {
          * @return the account manager
          */
         AccountManager getAccountManager();
+
+        /**
+         * Get the shop manager.
+         *
+         * @return the shop manager
+         */
+        ShopManager getShopManager();
 
         /**
          * Get the trade resource type registry, which is used for registering resource types and their associated
@@ -146,5 +152,15 @@ public class FTBEconomyAPI {
 
         @NotNull
         PurchasingAgent getPurchasingAgent(UUID playerId);
+
+        /**
+         * Create a resource key usable for keying item resources in {@link dev.ftb.mods.ftbeconomy.api.shop.ResourceStore}
+         * and related objects. The item and possible NBT of the supplied item stack are used to make the key unique.
+         * The number of items in the stack is irrelevant, and ignored.
+         *
+         * @param stack the item stack to use in the key
+         * @return a resource key usable to key item resources
+         */
+        TradeResourceKey<?> makeItemResourceKey(ItemStack stack);
     }
 }

@@ -1,7 +1,10 @@
 package dev.ftb.mods.ftbeconomy.api.shop;
 
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -72,8 +75,8 @@ public interface Shop {
     Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking);
 
     /**
-     * Get the shop's stock. This is the collection of resources that are being sold; filled by the Stocking Station for
-     * player and server shops, and automatically for server shops.
+     * Get the shop's stock. This is the collection of resources that are either being sold or to be used as payment;
+     * filled by the Stocking Station for player and server shops, and automatically for server shops.
      *
      * @return the shop's stock
      */
@@ -97,6 +100,14 @@ public interface Shop {
      */
     ResourceStore getPlayerPendingStore();
 
+    /**
+     * Stores resources temporarily reserved for another player who has added offers from this shop to their shopping
+     * basket. These resources will either be transferred to that player's pending store, or returned to this shop's
+     * stock, depending on the outcome of the transaction.
+     *
+     * @param playerId the other player, who is currently browsing this shop
+     * @return the reserved store for the given player
+     */
     ResourceStore getReservedStore(UUID playerId);
 
     /**
@@ -106,4 +117,24 @@ public interface Shop {
      * @return true if any resources were moved, false otherwise
      */
     boolean ejectUnusedStock();
+
+    /**
+     * Convenience method to get the shop for the given player
+     * @param player the player
+     * @return the player's shop
+     */
+    @NotNull
+    static Shop forPlayer(ServerPlayer player) {
+        return forPlayer(player.getUUID());
+    }
+
+    /**
+     * Convenience method to get the shop for the given player ID; the player may be offline
+     * @param playerId the player ID
+     * @return the player's shop
+     */
+    @NotNull
+    static Shop forPlayer(UUID playerId) {
+        return FTBEconomyAPI.api().getOrCreatePlayerShop(playerId);
+    }
 }

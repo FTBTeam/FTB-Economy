@@ -67,11 +67,17 @@ public interface Account {
      */
     boolean transferFunds(Account recipient, long amount);
 
+    default long getAvailableSpace() {
+        return Long.MAX_VALUE - getBalance();
+    }
+
     /**
      * Check if this account has space to deposit the given amount of currency without overflowing.
      *
      * @param amount the amount which would be deposited
      * @return true if the account has space, false otherwise
      */
-    boolean hasSpaceFor(long amount);
+    default boolean hasSpaceFor(long amount) {
+        return getAvailableSpace() >= amount;
+    }
 }

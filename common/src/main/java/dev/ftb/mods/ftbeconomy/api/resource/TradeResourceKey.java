@@ -19,7 +19,7 @@ import java.util.Optional;
  * of equals() and hashCode()!</strong> At a minimum, the type ID must be included. If the resource key depends on
  * extra data (e.g. the item resource key depends on the item and possible NBT), that must be also be included.
  */
-public interface TradeResourceKey<T extends TradeResourceKey<?>> {
+public interface TradeResourceKey<T extends TradeResourceKey<T>> {
     /**
      * Get the type of this resource.
      *
@@ -81,17 +81,25 @@ public interface TradeResourceKey<T extends TradeResourceKey<?>> {
         );
     }
 
+    default T getResource() {
+        return (T) this;
+    }
+
+    default Shipment<T> makeShipment(long amount) {
+        return new Shipment<>(getResource(), amount);
+    }
+
     /**
-     * A simple trade resource key implementation which can be extended, for keys which don't have any extra data,
-     * but are just simple numeric quantities. Simple keys are expected to be singleton objects; implementations
-     * should create a single instance object which can be re-used.
+     * A simple trade resource key implementation which can be extended, for keys which don't have any extra data.
+     * Simple keys are expected to be singleton objects; implementations should create a single instance object which
+     * can be re-used.
      *
      * <p>
      * See also {@link TradeResourceSerializer.Simple} for a corresponding serializer implementation.
      *
      * @param <T> the key type
      */
-    abstract class Simple<T extends TradeResourceKey<?>> implements TradeResourceKey<T> {
+    abstract class Simple<T extends TradeResourceKey<T>> implements TradeResourceKey<T> {
         private final Component description;
         private final int hash;
         private final TradeResourceSerializer<T> serializer;

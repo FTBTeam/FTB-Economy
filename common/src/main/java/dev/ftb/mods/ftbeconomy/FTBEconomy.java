@@ -1,14 +1,19 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.event.ResourceTypeRegistrationEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.ModBlocks;
+import dev.ftb.mods.ftbeconomy.registry.ModItems;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.net.FTBEconomyNet;
+import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerItemTransferHandler;
+import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerXPTransferHandler;
 import net.minecraft.world.level.storage.LevelResource;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,7 +34,7 @@ public class FTBEconomy {
 		FTBEconomyEventHandler.init();
 		FTBEconomyNet.init();
 
-		registerTradeResourceKeys();
+		registerTradeResourceTypes();
 
 		initRegistries();
 	}
@@ -37,12 +42,20 @@ public class FTBEconomy {
 	private void initRegistries() {
 		ModBlocks.BLOCKS.register();
 		ModBlockEntities.BLOCK_ENTITIES.register();
+		ModItems.ITEMS.register();
 	}
 
-	private void registerTradeResourceKeys() {
+	private void registerTradeResourceTypes() {
 		TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
 
+		registerBuiltinTypes(reg);
+
+		ResourceTypeRegistrationEvent.REGISTER.invoker().registerTradeResourceTypes(reg);
+	}
+
+	private static void registerBuiltinTypes(TradeResourceTypeRegistry reg) {
 		reg.registerTradeResourceKey(ItemTradeResourceKey.ID, ItemTradeResourceKey.SERIALIZER, PlayerItemTransferHandler.INSTANCE);
-		reg.registerTradeResourceKey(FTBCoinResourceKey.ID, new FTBCoinResourceKey.FTBCoinResourceSerializer());
+		reg.registerTradeResourceKey(FTBCoinResourceKey.ID, FTBCoinResourceKey.SERIALIZER, PlayerCoinTransferHandler.INSTANCE);
+		reg.registerTradeResourceKey(PlayerXPResourceKey.ID, PlayerXPResourceKey.SERIALIZER, PlayerXPTransferHandler.INSTANCE);
 	}
 }

@@ -30,16 +30,18 @@ public class ModBlockStateProvider extends BlockStateProvider {
         ModelFile model = models().withExistingParent(name, "block/orientable")
                 .texture("front", modid("block/%s_front", name))
                 .texture("side", modid("block/%s_side", name))
-                .texture("top", modid("block/%s_top", name))
-                .element()
-                .allFaces((dir, faceBuilder) -> faceBuilder.texture(dirToFace(dir)).cullface(dir).end())
-                .end();
+                .texture("top", modid("block/%s_top", name));
+//                .element()
+//                .allFaces((dir, faceBuilder) -> faceBuilder.texture(dirToFace(dir)).cullface(dir).end())
+//                .end();
 
         VariantBlockStateBuilder.PartialBlockstate builder = getVariantBuilder(block).partialState();
         for (Direction d : HORIZONTALS) {
             builder.with(HorizontalDirectionalBlock.FACING, d)
                     .setModels(new ConfiguredModel(model, 0, getYRotation(d), false));
         }
+
+        simpleBlockItem(block, model);
     }
 
     private int getYRotation(Direction dir) {

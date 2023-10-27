@@ -11,24 +11,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
-            {
-              "function": "minecraft:copy_name",
-              "source": "block_entity"
-            },
-            {
-              "function": "minecraft:copy_nbt",
-              "ops": [
-                {
-                  "op": "replace",
-                  "source": "ownerId",
-                  "target": "BlockEntityTag.ownerId"
-                }
-              ],
-              "source": "block_entity"
-            }
-          ],
-          "name": "minecraft:air"
+          "name": "ftbeconomy:stock_manager"
         }
       ],
       "rolls": 1.0

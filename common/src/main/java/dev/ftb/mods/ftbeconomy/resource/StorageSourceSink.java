@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.resource;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TransactionContext;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
@@ -24,6 +25,14 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     }
 
     @Override
+    public boolean extractResources(TradeResourceBundle bundle) {
+        if (!hasTransaction()) {
+            throw new IllegalStateException("extracting a resource bundle requires an active transaction");
+        }
+        return bundle.getResources().stream().allMatch(this::extractResources);
+    }
+
+    @Override
     public boolean canAccept(Shipment<?> shipment) {
         long current = getStore().getStoredAmount(shipment.key());
         if (current == 0 && getStore().usedSlots() >= getStore().maxSlots()) {
@@ -35,6 +44,14 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     @Override
     public boolean insertResources(Shipment<?> shipment) {
         return getStore().adjustStock(shipment.key(), shipment.amount());
+    }
+
+    @Override
+    public boolean insertResources(TradeResourceBundle bundle) {
+        if (!hasTransaction()) {
+            throw new IllegalStateException("inserting a resource bundle requires an active transaction");
+        }
+        return bundle.getResources().stream().allMatch(this::insertResources);
     }
 
     private static class ResourceStoreTxContext implements TransactionContext<ResourceStore> {

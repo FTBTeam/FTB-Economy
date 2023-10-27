@@ -11,13 +11,14 @@ public class FTBCoinResourceKey extends TradeResourceKey.Simple<FTBCoinResourceK
     private static final Component DESC = Component.literal("FTBC");
 
     public static final FTBCoinResourceKey INSTANCE = new FTBCoinResourceKey();
+    public static final FTBCoinResourceSerializer SERIALIZER = new FTBCoinResourceSerializer();
 
     private FTBCoinResourceKey() {
         super(ID, DESC, new FTBCoinResourceSerializer());
     }
 
     public static class FTBCoinResourceSerializer extends TradeResourceSerializer.Simple<FTBCoinResourceKey> {
-        public FTBCoinResourceSerializer() {
+        private FTBCoinResourceSerializer() {
             super(ID, FTBCoinResourceKey::new);
         }
     }

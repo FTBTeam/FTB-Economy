@@ -6,10 +6,13 @@ import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
@@ -24,6 +27,11 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     @Override
     public AccountManager getAccountManager() {
         return AccountManagerImpl.INSTANCE;
+    }
+
+    @Override
+    public ShopManager getShopManager() {
+        return ShopManagerImpl.INSTANCE;
     }
 
     @Override
@@ -53,6 +61,11 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
         return ShopManagerImpl.INSTANCE.getOrCreatePurchasingAgent(playerId);
     }
 
+    @Override
+    public TradeResourceKey<?> makeItemResourceKey(ItemStack stack) {
+        return new ItemTradeResourceKey(stack);
+    }
+
     /*---------------------------------
      * Sources and sinks
      */
@@ -73,6 +86,11 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     }
 
     @Override
+    public ResourceSource shopReservedSource(UUID playerId, UUID reservedForId) {
+        return new StorageSourceSink(shop(playerId).getReservedStore(reservedForId));
+    }
+
+    @Override
     public ResourceSink shopStockSink(UUID playerId) {
         return new StorageSourceSink(shop(playerId).getStock());
     }
@@ -85,6 +103,11 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     @Override
     public ResourceSink shopPlayerPendingSink(UUID playerId) {
         return new StorageSourceSink(shop(playerId).getPlayerPendingStore());
+    }
+
+    @Override
+    public ResourceSink shopReservedSink(UUID playerId, UUID reservedForId) {
+        return new StorageSourceSink(shop(playerId).getReservedStore(reservedForId));
     }
 
     @NotNull

@@ -1,8 +1,9 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
+import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -78,6 +79,49 @@ public class ResourceStoreImpl implements ResourceStore {
     public void clear() {
         store.clear();
         onChanged.run();
+    }
+
+    @Override
+    public boolean moveResources(ResourceStore other, Shipment<?> shipment, int units) {
+        try {
+            Shipment<?> shipment1 = shipment.multipleOf(units);
+            ResourceSource source = new StorageSourceSink(this);
+            source.startTransaction();
+
+            ResourceSink sink = new StorageSourceSink(other);
+            sink.startTransaction();
+
+            boolean ok = source.extractResources(shipment1) && sink.insertResources(shipment1);
+
+            source.endTransaction(ok);
+            sink.endTransaction(ok);
+
+            return ok;
+        } catch (ArithmeticException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units) {
+        ResourceSource source = new StorageSourceSink(this);
+        source.startTransaction();
+
+        ResourceSink sink = new StorageSourceSink(other);
+        sink.startTransaction();
+
+        boolean ok;
+        try {
+            ok = bundle.getResources().stream()
+                    .map(shipment -> shipment.multipleOf(units))
+                    .allMatch(shipment -> source.extractResources(shipment) && sink.insertResources(shipment));
+        } catch (ArithmeticException e) {
+            ok = false;
+        }
+        source.endTransaction(ok);
+        sink.endTransaction(ok);
+
+        return ok;
     }
 
     static boolean doAdjustment(TradeResourceKey<?> resource, long adjustment, Map<TradeResourceKey<?>, Long> map, boolean removeIfZero) {

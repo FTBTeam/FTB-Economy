@@ -21,4 +21,6 @@ public interface ResourceSink extends Transactable {
      * @return true if the shipment was inserted and the stored amount incremented, false otherwise
      */
     boolean insertResources(Shipment<?> shipment);
+
+    boolean insertResources(TradeResourceBundle bundle);
 }

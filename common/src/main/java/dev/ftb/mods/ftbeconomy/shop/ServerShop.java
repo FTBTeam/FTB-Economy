@@ -22,8 +22,8 @@ public class ServerShop extends AbstractShop {
         return SERVER_PATH;
     }
 
-    private ServerShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID,TradeOfferImpl> tradeOffers, Map<UUID, ResourceStoreImpl> reserved) {
-        super(ownerId, stock, paymentReceived, playerPending, tradeOffers, reserved);
+    private ServerShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
+        super(ownerId, stock, paymentReceived, playerPending, reserved);
     }
 
     public static ServerShop fromNBT(CompoundTag tag) {

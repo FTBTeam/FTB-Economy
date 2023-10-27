@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.account.Account;
 import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,50 +14,48 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class AccountTest {
+    private static FTBEconomyAPI.API api;
 
     @BeforeAll
     public static void setupAll() {
-        Common.basicInit();
+        api = Common.basicInit();
+    }
+
+    @BeforeEach
+    public void setupTest() {
+        Common.setupTestEnvironment();
     }
 
     @Test
     @DisplayName("Test Account creation and simple transactions")
     void testCreation() {
-        FTBEconomyAPI.API api = FTBEconomyAPI.api();
-
         assertNotNull(api.getAccountManager());
 
-        Account account1 = api.getAccountManager().getOrCreatePlayerAccount(Common.PLAYER1_ID);
-        assertEquals(0L, account1.getBalance());
+        Account p1Account = PlayerAccount.forPlayer(Common.PLAYER1_ID);
+        assertEquals(0L, p1Account.getBalance());
 
-        assertThrows(IllegalArgumentException.class, () -> account1.depositFunds(-20L));
-        assertThrows(IllegalArgumentException.class, () -> account1.withdrawFunds(-20L));
+        assertThrows(IllegalArgumentException.class, () -> p1Account.depositFunds(-20L));
+        assertThrows(IllegalArgumentException.class, () -> p1Account.withdrawFunds(-20L));
 
-        assertTrue(account1.depositFunds(100L));
-        assertEquals(100L, account1.getBalance());
+        assertTrue(p1Account.depositFunds(100L));
+        assertEquals(100L, p1Account.getBalance());
 
-        assertFalse(account1.withdrawFunds(150L));
-        assertEquals(100L, account1.getBalance());
+        assertFalse(p1Account.withdrawFunds(150L));
+        assertEquals(100L, p1Account.getBalance());
 
-        assertFalse(account1.depositFunds(Long.MAX_VALUE - 20));
-        assertEquals(100L, account1.getBalance());
-
-        clearAndVerify(account1);
+        assertFalse(p1Account.depositFunds(Long.MAX_VALUE - 20));
+        assertEquals(100L, p1Account.getBalance());
     }
 
     @Test
     @DisplayName("Test Account transfers")
     void testTransfers() {
-        FTBEconomyAPI.API api = FTBEconomyAPI.api();
-
-        assertNotNull(api.getAccountManager());
-
-        Account account1 = api.getAccountManager().getOrCreatePlayerAccount(Common.PLAYER1_ID);
-        Account account2 = api.getAccountManager().getOrCreatePlayerAccount(Common.PLAYER2_ID);
-        Account account3 = api.getAccountManager().getOrCreatePlayerAccount(Common.PLAYER3_ID);
+        Account account1 = PlayerAccount.forPlayer(Common.PLAYER1_ID);
+        Account account2 = PlayerAccount.forPlayer(Common.PLAYER2_ID);
+        Account account3 = PlayerAccount.forPlayer(Common.PLAYER3_ID);
         assertEquals(0L, account1.getBalance());
-        assertEquals(0L, account2.getBalance());
-        assertEquals(0L, account3.getBalance());
+        assertEquals(20_000L, account2.getBalance());
+        assertEquals(300L, account3.getBalance());
 
         assertFalse(account1.transferFunds(account2, 1000L));
         assertEquals(0L, account1.getBalance());
@@ -65,25 +64,19 @@ public class AccountTest {
         assertEquals(10000L, account1.getBalance());
 
         assertTrue(account1.transferFunds(account2, 1000L));
-        assertEquals(9000L, account1.getBalance());
-        assertEquals(1000L, account2.getBalance());
+        assertEquals(9_000L, account1.getBalance());
+        assertEquals(21_000L, account2.getBalance());
 
         account2.transferFunds(account3, 50L);
         account2.transferFunds(account1, 75L);
-        assertEquals(9075L, account1.getBalance());
-        assertEquals(875L, account2.getBalance());
-        assertEquals(50L, account3.getBalance());
-
-        clearAndVerify(account1, account2, account3);
+        assertEquals(9_075L, account1.getBalance());
+        assertEquals(20_875L, account2.getBalance());
+        assertEquals(350L, account3.getBalance());
     }
 
     @Test
     @DisplayName("Test Savings Accounts")
     void testSavings() {
-        FTBEconomyAPI.API api = FTBEconomyAPI.api();
-
-        assertNotNull(api.getAccountManager());
-
         PlayerAccount account1 = api.getAccountManager().getOrCreatePlayerAccount(Common.PLAYER1_ID);
         assertEquals(0L, account1.getBalance());
 
@@ -109,12 +102,5 @@ public class AccountTest {
         }
         BigInteger savings = account1.getSavingsBalance();
         assertEquals(savings.divide(BigInteger.valueOf(iterations)), BigInteger.valueOf(Long.MAX_VALUE - 10L));
-    }
-
-    private void clearAndVerify(Account... accounts) {
-        Arrays.stream(accounts).forEach(account -> {
-            assertTrue(account.withdrawFunds(account.getBalance()));
-            assertEquals(0L, account.getBalance());
-        });
     }
 }

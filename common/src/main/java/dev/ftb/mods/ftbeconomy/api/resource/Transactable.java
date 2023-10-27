@@ -36,4 +36,24 @@ public interface Transactable {
      * @throws IllegalStateException if no transaction is in progress
      */
     void rollback();
+
+    default void endTransaction(boolean commit) {
+        if (commit) {
+            commit();
+        } else {
+            rollback();
+        }
+    }
+
+    /**
+     * Convenience method to start a transaction on a transactable object.
+     *
+     * @param object a transactable object
+     * @return the object, with a transaction started
+     * @param <T> the object type
+     */
+    static <T extends Transactable> T start(T object) {
+        object.startTransaction();
+        return object;
+    }
 }

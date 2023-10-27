@@ -1,24 +1,22 @@
 package dev.ftb.mods.ftbeconomy.resource;
 
-import dev.ftb.mods.ftbeconomy.api.resource.ResourceSink;
-import dev.ftb.mods.ftbeconomy.api.resource.ResourceSource;
-import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
+import com.google.common.math.LongMath;
+import dev.ftb.mods.ftbeconomy.api.resource.*;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import org.apache.commons.lang3.Validate;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class TradeResourceBundleImpl implements TradeResourceBundle {
     private final List<Shipment<?>> shipments;
 
     public TradeResourceBundleImpl(Collection<Shipment<?>> shipments) {
+        // TODO coalesce shipments of duplicate trade resource?
         this.shipments = List.copyOf(shipments);
     }
 
@@ -28,8 +26,10 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
     }
 
     @Override
-    public boolean isAffordable(ResourceSource source) {
-        return shipments.stream().allMatch(source::canProvide);
+    public Map<TradeResourceKey<?>, Long> getResourcesAsMap(int units) {
+        Map<TradeResourceKey<?>, Long> res = new HashMap<>();
+        shipments.forEach(shipment -> res.put(shipment.key(), LongMath.checkedMultiply(shipment.amount(), units)));
+        return res;
     }
 
     @Override
@@ -63,6 +63,13 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
         }
 
         return true;
+    }
+
+    @Override
+    public TradeResourceBundle multipleOf(int units) {
+        return new TradeResourceBundleImpl(
+            shipments.stream().map(s -> s.multipleOf(units)).collect(Collectors.toList())
+        );
     }
 
     @Override

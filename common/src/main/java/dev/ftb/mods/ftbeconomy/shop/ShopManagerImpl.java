@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
+import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import org.jetbrains.annotations.NotNull;
@@ -79,5 +80,9 @@ public enum ShopManagerImpl implements ShopManager {
     public void saveShops() {
         playerShops.values().forEach(AbstractShop::saveIfNeeded);
         serverShops.values().forEach(AbstractShop::saveIfNeeded);
+    }
+
+    public void onOfferWithdrawn(TradeOffer offer) {
+        agents.values().forEach(agent -> agent.removeFromBasket(offer));
     }
 }

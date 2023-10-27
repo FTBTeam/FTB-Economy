@@ -103,7 +103,7 @@ public class ShopCommands {
         Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
 
         shop.getOfferById(offerId).ifPresentOrElse(
-                offer -> offer.getDisplayStrings().forEach(c -> source.sendSuccess(() -> c, false)),
+                offer -> offer.getDisplayStrings(true).forEach(c -> source.sendSuccess(() -> c, false)),
                 () -> source.sendFailure(Component.literal("No such offer: " + offerId))
         );
 

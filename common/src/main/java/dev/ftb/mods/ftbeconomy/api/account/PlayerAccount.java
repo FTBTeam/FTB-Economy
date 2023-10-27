@@ -1,6 +1,10 @@
 package dev.ftb.mods.ftbeconomy.api.account;
 
+import dev.ftb.mods.ftbeconomy.FTBEconomy;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+
 import java.math.BigInteger;
+import java.util.UUID;
 
 /**
  * Represents a player's bank account in FTB Economy, tracking their funds.
@@ -35,4 +39,8 @@ public interface PlayerAccount extends Account {
      * @throws IllegalArgumentException if the amount provided is negative
      */
     boolean transferSavingsToMain(long amount);
+
+    static PlayerAccount forPlayer(UUID playerId) {
+        return FTBEconomyAPI.api().getAccountManager().getOrCreatePlayerAccount(playerId);
+    }
 }

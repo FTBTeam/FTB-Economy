@@ -7,6 +7,7 @@ import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -43,14 +44,11 @@ public class ModLootTableProvider extends LootTableProvider {
         protected void generate() {
             ModBlocks.BLOCKS.forEach(blockSupplier -> {
                 Block block = blockSupplier.get();
-                if (block instanceof BaseEntityBlock) {
+                if (block instanceof EntityBlock) {
                     LootPool.Builder builder = LootPool.lootPool()
                             .when(ExplosionCondition.survivesExplosion())
                             .setRolls(ConstantValue.exactly(1))
-                            .add(LootItem.lootTableItem(block)
-                                    .apply(CopyNameFunction.copyName(CopyNameFunction.NameSource.BLOCK_ENTITY))
-                                    .apply(CopyNbtFunction.copyData(ContextNbtProvider.BLOCK_ENTITY)
-                                            .copy("ownerId", "BlockEntityTag.ownerId", CopyNbtFunction.MergeStrategy.REPLACE)));
+                            .add(LootItem.lootTableItem(block));
                     add(block, LootTable.lootTable().withPool(builder));
                 }
             });

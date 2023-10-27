@@ -1,0 +1,25 @@
+package dev.ftb.mods.ftbeconomy.resource.keys;
+
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceSerializer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+public class PlayerXPResourceKey extends TradeResourceKey.Simple<PlayerXPResourceKey> {
+    public static final ResourceLocation ID = FTBEconomyAPI.rl("playerxp");
+    private static final Component DESC = Component.literal("XP");
+
+    public static final PlayerXPResourceKey INSTANCE = new PlayerXPResourceKey();
+    public static final PlayerXPResourceSerializer SERIALIZER = new PlayerXPResourceSerializer();
+
+    private PlayerXPResourceKey() {
+        super(ID, DESC, new PlayerXPResourceSerializer());
+    }
+
+    public static class PlayerXPResourceSerializer extends TradeResourceSerializer.Simple<PlayerXPResourceKey> {
+        private PlayerXPResourceSerializer() {
+            super(ID, PlayerXPResourceKey::new);
+        }
+    }
+}

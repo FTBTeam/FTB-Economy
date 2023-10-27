@@ -1,2 +1,6 @@
 {
+  "ftbeconomy": "FTB Economy",
+  "ftbeconomy.misc.offering": "Offering",
+  "ftbeconomy.misc.asking": "Asking",
+  "ftbeconomy.misc.offer_id": "Offer ID: %s"
 }

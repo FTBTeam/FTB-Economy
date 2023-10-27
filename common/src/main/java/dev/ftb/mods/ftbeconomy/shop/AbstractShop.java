@@ -1,6 +1,8 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import dev.architectury.event.EventResult;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
+import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
@@ -33,17 +35,17 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     private boolean needSave;
 
     public AbstractShop(UUID ownerId) {
-        this(ownerId, new ResourceStoreImpl(), new ResourceStoreImpl(), new ResourceStoreImpl(), new HashMap<>(), new HashMap<>());
+        this(ownerId, new ResourceStoreImpl(), new ResourceStoreImpl(), new ResourceStoreImpl(), new HashMap<>());
     }
 
-    protected AbstractShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID,TradeOfferImpl> tradeOffers, Map<UUID, ResourceStoreImpl> reserved) {
+    protected AbstractShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
         this.ownerId = ownerId;
         this.stock = stock.onChanged(this::needSave);
         this.paymentReceived = paymentReceived.onChanged(this::needSave);
         this.playerPending = playerPending.onChanged(this::needSave);
         this.reserved = reserved;
         reserved.forEach((id, store) -> store.onChanged(this::needSave));
-        this.tradeOffers = tradeOffers;
+        this.tradeOffers = new HashMap<>();
     }
 
     public static <T extends AbstractShop> T fromNBT(CompoundTag tag, ShopFactory<T> factory) {
@@ -54,21 +56,28 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         ResourceStoreImpl stock = ResourceStoreImpl.fromNBT(tag.getCompound("stock"));
         ResourceStoreImpl paymentReceived = ResourceStoreImpl.fromNBT(tag.getCompound("payment_received"));
         ResourceStoreImpl playerPending = ResourceStoreImpl.fromNBT(tag.getCompound("player_pending"));
-        Map<UUID, TradeOfferImpl> tradeOffers = new HashMap<>();
-        ListTag offersTag = tag.getList("offers", Tag.TAG_COMPOUND);
-        for (Tag key : offersTag) {
-            if (key instanceof CompoundTag c) {
-                TradeOfferImpl offer = TradeOfferImpl.Serializer.fromNBT(c);
-                tradeOffers.put(offer.getOfferId(), offer);
-            }
-        }
         Map<UUID, ResourceStoreImpl> reserved = new HashMap<>();
         CompoundTag reservedTag = tag.getCompound("reserved");
         for (String key : reservedTag.getAllKeys()) {
             reserved.put(UUID.fromString(key), ResourceStoreImpl.fromNBT(reservedTag.getCompound(key)));
         }
 
-        return factory.createShop(id, stock, paymentReceived, playerPending, tradeOffers, reserved);
+        T shop = factory.createShop(id, stock, paymentReceived, playerPending, reserved);
+
+        ListTag offersTag = tag.getList("offers", Tag.TAG_COMPOUND);
+        for (Tag key : offersTag) {
+            if (key instanceof CompoundTag c) {
+                TradeOfferImpl offer = TradeOfferImpl.Serializer.fromNBT(shop, c);
+                shop.addExistingOffer(offer);
+            }
+        }
+
+        return shop;
+    }
+
+    final void addExistingOffer(TradeOfferImpl offer) {
+        // for adding offers deserialized from NBT/network
+        tradeOffers.put(offer.getOfferId(), offer);
     }
 
     public CompoundTag toNBT() {
@@ -122,6 +131,9 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
             invalidateIndexes();
             needSave();
 
+            // fire this before stock is ejected so any basket-reserved resources get moved back before ejection
+            TradeOfferEvent.TRADE_OFFER_WITHDRAWN.invoker().after(offer);
+
             if (ejectUnusedStock) {
                 ejectStockIfNotOffered(offer.offering().getResources().stream()
                         .map(Shipment::key)
@@ -157,10 +169,15 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     @Override
     public Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking) {
         if (tradeOffers.size() < FTBEconomyServerConfig.getMaxTradeOffers(ownerId)) {
-            TradeOfferImpl offer = TradeOfferImpl.create(offering, asking);
+            TradeOfferImpl offer = TradeOfferImpl.create(this, offering, asking);
+            EventResult result = TradeOfferEvent.TRADE_OFFER_ADDED_PRE.invoker().before(offer);
+            if (result.isFalse()) {
+                return Optional.empty();
+            }
             tradeOffers.put(offer.getOfferId(), offer);
             invalidateIndexes();
             needSave();
+            TradeOfferEvent.TRADE_OFFER_ADDED_POST.invoker().after(offer);
             return Optional.of(offer);
         }
 
@@ -251,8 +268,18 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         }
     }
 
+    public void clearAll() {
+        // reset the shop's contents completely; intended for test environment setup
+        getStock().clear();
+        getPaymentReceivedStore().clear();
+        getPlayerPendingStore().clear();
+        reserved.values().forEach(ResourceStoreImpl::clear);
+        reserved.clear();
+        tradeOffers.clear();
+    }
+
     @FunctionalInterface
     protected interface ShopFactory<T extends AbstractShop> {
-        T createShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID,TradeOfferImpl> tradeOffers, Map<UUID, ResourceStoreImpl> reserved);
+        T createShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved);
     }
 }

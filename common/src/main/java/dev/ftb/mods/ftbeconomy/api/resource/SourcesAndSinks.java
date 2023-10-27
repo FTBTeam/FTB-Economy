@@ -12,9 +12,14 @@ public interface SourcesAndSinks {
 
     ResourceSource shopPlayerPendingSource(UUID playerId);
 
+    ResourceSource shopReservedSource(UUID playerId, UUID reservedForId);
+
     ResourceSink shopStockSink(UUID playerId);
 
     ResourceSink shopPaymentReceivedSink(UUID playerId);
 
     ResourceSink shopPlayerPendingSink(UUID playerId);
+
+    ResourceSink shopReservedSink(UUID playerId, UUID reservedForId);
+
 }

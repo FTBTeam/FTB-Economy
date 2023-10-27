@@ -3,6 +3,8 @@ package dev.ftb.mods.ftbeconomy;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
+import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
+import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
@@ -16,6 +18,8 @@ public class FTBEconomyEventHandler {
         LifecycleEvent.SERVER_LEVEL_SAVE.register(FTBEconomyEventHandler::onLevelSave);
 
         CommandRegistrationEvent.EVENT.register(FTBEconomyCommands::register);
+
+        TradeOfferEvent.TRADE_OFFER_WITHDRAWN.register(ShopManagerImpl.INSTANCE::onOfferWithdrawn);
     }
 
     private static void onServerStarting(MinecraftServer server) {
