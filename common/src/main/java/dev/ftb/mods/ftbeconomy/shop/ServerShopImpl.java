@@ -1,0 +1,113 @@
+package dev.ftb.mods.ftbeconomy.shop;
+
+import dev.ftb.mods.ftbeconomy.FTBEconomy;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.api.shop.ServerShop;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import net.minecraft.Util;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public class ServerShopImpl extends AbstractShop implements ServerShop {
+    public static final String SERVER_PATH = "server";
+
+    private final List<RestockRule> restockRules = new ArrayList<>();
+    private final Object2LongMap<TradeResourceKey<?>> lastRestock = new Object2LongOpenHashMap<>();
+    private String displayName;  // for display purposes
+
+    public ServerShopImpl(UUID ownerId) {
+        super(ownerId);
+    }
+
+    @Override
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    @Override
+    public void setDisplayName(String displayName) {
+        ShopManagerImpl.INSTANCE.updateServerShopName(this, displayName);
+        this.displayName = displayName;
+    }
+
+    @Override
+    public boolean isServerShop() {
+        return true;
+    }
+
+    @Override
+    protected String getSaveSubPath() {
+        return SERVER_PATH;
+    }
+
+    private ServerShopImpl(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
+        super(ownerId, stock, paymentReceived, playerPending, reserved);
+    }
+
+    public void runRestockRules() {
+        ResourceStore stock = getStock();
+        long now = System.currentTimeMillis();
+
+        restockRules.forEach(rule -> {
+            TradeResourceKey<?> key = rule.key();
+            long stored = stock.getStoredAmount(key);
+            if (stored < rule.maxAmount() && lastRestock.getLong(key) < now - rule.interval()) {
+                stock.adjustStock(key, Math.min(rule.amount(), rule.maxAmount() - stored));
+                lastRestock.put(key, now);
+            }
+        });
+    }
+
+    public static ServerShopImpl fromNBT(CompoundTag tag) {
+        ServerShopImpl shop = AbstractShop.fromNBT(tag, ServerShopImpl::new);
+
+        if (shop != null) {
+            tag.getList("restock_rules", Tag.TAG_COMPOUND).forEach(el -> {
+                if (el instanceof CompoundTag c) {
+                    RestockRule.fromNBT(c).ifPresentOrElse(rule -> {
+                        shop.restockRules.add(rule);
+                        shop.lastRestock.put(rule.key(), c.getLong("last_restock"));
+                    }, () -> FTBEconomy.LOGGER.error("failed to deserialize restock rule for server shop {}", shop.getOwnerId()));
+                }
+            });
+            shop.setDisplayName(tag.getString("display_name"));
+        }
+
+        return shop;
+    }
+
+    public CompoundTag toNBT() {
+        CompoundTag tag = super.toNBT();
+
+        tag.put("restock_rules", Util.make(new ListTag(), list ->
+                restockRules.forEach(rule ->
+                        list.add(Util.make(rule.toNBT(), t -> {
+                            if (lastRestock.containsKey(rule.key())) {
+                                t.putLong("last_restock", lastRestock.getLong(rule.key()));
+                            }
+                        }))
+                )
+        ));
+        tag.putString("display_name", displayName);
+
+        return tag;
+    }
+
+    public void onDeleted() {
+        try {
+            Files.delete(getSavePath());
+        } catch (IOException e) {
+            FTBEconomy.LOGGER.error("can't delete server shop file {}: {}", getSavePath(), e.getMessage());
+        }
+    }
+}

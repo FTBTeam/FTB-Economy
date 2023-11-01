@@ -2,12 +2,12 @@ package dev.ftb.mods.ftbeconomy.resource;
 
 import com.google.common.math.LongMath;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import org.apache.commons.lang3.Validate;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -27,7 +27,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
 
     @Override
     public Map<TradeResourceKey<?>, Long> getResourcesAsMap(int units) {
-        Map<TradeResourceKey<?>, Long> res = new HashMap<>();
+        Map<TradeResourceKey<?>, Long> res = new Object2LongOpenHashMap<>();
         shipments.forEach(shipment -> res.put(shipment.key(), LongMath.checkedMultiply(shipment.amount(), units)));
         return res;
     }
@@ -116,7 +116,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
             List<Shipment<?>> shipments = new ArrayList<>();
             list.forEach(el -> {
                 if (el instanceof CompoundTag c) {
-                    shipments.add(Shipment.fromNBT(c));
+                    Shipment.fromNBT(c).ifPresent(shipments::add);
                 }
             });
             return new TradeResourceBundleImpl(shipments);

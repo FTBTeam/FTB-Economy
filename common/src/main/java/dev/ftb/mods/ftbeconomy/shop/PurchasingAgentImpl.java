@@ -9,6 +9,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 public class PurchasingAgentImpl implements PurchasingAgent {
     private final UUID buyerID;
 
-    private final Map<TradeOffer, BasketEntry> shoppingBasket = new HashMap<>();
+    private final Map<TradeOffer, BasketEntry> shoppingBasket = new Object2ObjectOpenHashMap<>();
 
     public UUID getBuyerID() {
         return buyerID;
@@ -191,7 +192,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
     }
 
     private Map<TradeResourceKey<?>,TransferContext> toTakeFromPlayer(@Nullable ServerPlayer buyer, TradeResourceBundle bundle) {
-        Map<TradeResourceKey<?>,TransferContext> toTake = new HashMap<>();
+        Map<TradeResourceKey<?>,TransferContext> toTake = new Object2ObjectOpenHashMap<>();
         for (Shipment<?> shipment : bundle.getResources()) {
             TransferContext ctx = shipment.amountExtractable(buyer, buyerID);
             if (ctx.successful() && ctx.transferred() > 0) {

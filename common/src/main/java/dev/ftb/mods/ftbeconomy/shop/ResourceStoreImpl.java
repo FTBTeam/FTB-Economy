@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -11,7 +12,6 @@ import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 
 public class ResourceStoreImpl implements ResourceStore {
@@ -19,15 +19,15 @@ public class ResourceStoreImpl implements ResourceStore {
     private Runnable onChanged = () -> { };
 
     public ResourceStoreImpl() {
-        store = new HashMap<>();
+        store = new Object2LongOpenHashMap<>();
     }
 
     public ResourceStoreImpl(Map<TradeResourceKey<?>,Long> map) {
-        store = new HashMap<>(map);
+        store = new Object2LongOpenHashMap<>(map);
     }
 
     public static ResourceStoreImpl fromNBT(CompoundTag tag) {
-        Map<TradeResourceKey<?>,Long> map = new HashMap<>();
+        Map<TradeResourceKey<?>,Long> map = new Object2LongOpenHashMap<>();
 
         ListTag list = tag.getList("resources", Tag.TAG_COMPOUND);
         list.forEach(el -> {

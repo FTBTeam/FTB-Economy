@@ -1,7 +1,7 @@
 package dev.ftb.mods.ftbeconomy.impl;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceSerializer;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceTypeRegistry;
 import net.minecraft.resources.ResourceLocation;

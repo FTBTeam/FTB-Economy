@@ -3,12 +3,13 @@ package dev.ftb.mods.ftbeconomy.resource.keys;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceSerializer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class FTBCoinResourceKey extends TradeResourceKey.Simple<FTBCoinResourceKey> {
     public static final ResourceLocation ID = FTBEconomyAPI.rl("ftbcoin");
-    private static final Component DESC = Component.literal("FTBC");
+    private static final Component DESC = Component.literal("FTB¢");
 
     public static final FTBCoinResourceKey INSTANCE = new FTBCoinResourceKey();
     public static final FTBCoinResourceSerializer SERIALIZER = new FTBCoinResourceSerializer();
@@ -19,7 +20,13 @@ public class FTBCoinResourceKey extends TradeResourceKey.Simple<FTBCoinResourceK
 
     public static class FTBCoinResourceSerializer extends TradeResourceSerializer.Simple<FTBCoinResourceKey> {
         private FTBCoinResourceSerializer() {
-            super(ID, FTBCoinResourceKey::new);
+            super(ID, () -> INSTANCE);
         }
+    }
+
+    @Override
+    public Component getDescription(long amount) {
+        return Component.literal(Long.toString(amount)).withStyle(ChatFormatting.YELLOW)
+                .append(" ").append(DESC.copy().withStyle(ChatFormatting.GREEN));
     }
 }

@@ -1,24 +1,24 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
 import net.minecraft.nbt.CompoundTag;
 
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.UUID;
 
-public class PlayerShop extends AbstractShop {
+public class PlayerShopImpl extends AbstractShop implements PlayerShop {
     public static final String PLAYER_PATH = "player";
 
-    public PlayerShop(UUID ownerId) {
+    public PlayerShopImpl(UUID ownerId) {
         super(ownerId);
     }
 
-    private PlayerShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
+    private PlayerShopImpl(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
         super(ownerId, stock, paymentReceived, playerPending, reserved);
     }
 
-    public static PlayerShop fromNBT(CompoundTag tag) {
-        PlayerShop shop = AbstractShop.fromNBT(tag, PlayerShop::new);
+    public static PlayerShopImpl fromNBT(CompoundTag tag) {
+        PlayerShopImpl shop = AbstractShop.fromNBT(tag, PlayerShopImpl::new);
 
         // TODO player shop specific fields
 

@@ -1,11 +1,12 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKeys;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
-import dev.ftb.mods.ftbeconomy.shop.PlayerShop;
+import dev.ftb.mods.ftbeconomy.shop.PlayerShopImpl;
 import dev.ftb.mods.ftbeconomy.shop.ResourceStoreImpl;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,7 +68,7 @@ public class ShopTest {
         assertEquals(500L, stoneOffer.offering().getResourcesAsMap(1).get(Common.STONE.get()));
 
         // check that 2 offers ask for ftbcoin & no offers offer diamonds
-        assertEquals(2, shop.getTradesAsking(FTBCoinResourceKey.INSTANCE).size());
+        assertEquals(2, shop.getTradesAsking(TradeResourceKeys.ftbCoin()).size());
         assertEquals(0, shop.getTradesOffering(Common.DIAMOND.get()).size());
 
         // check the stone offer can be withdrawn
@@ -104,10 +105,10 @@ public class ShopTest {
         // check serialization for a whole shop
         assertEquals(2, shop.allOffers().size());
 
-        CompoundTag tag2 = ((PlayerShop) shop).toNBT();
+        CompoundTag tag2 = ((PlayerShopImpl) shop).toNBT();
         assertNotNull(tag2);
 
-        PlayerShop shop2 = PlayerShop.fromNBT(tag2);
+        PlayerShopImpl shop2 = PlayerShopImpl.fromNBT(tag2);
         assertNotNull(shop2);
 
         assertEquals(2, shop2.allOffers().size());
@@ -121,7 +122,7 @@ public class ShopTest {
         );
 
         // check deserialization from invalid nbt
-        PlayerShop shop3 = PlayerShop.fromNBT(new CompoundTag());
+        PlayerShopImpl shop3 = PlayerShopImpl.fromNBT(new CompoundTag());
         assertNull(shop3);
     }
 }

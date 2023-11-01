@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 /**
  * A trade resource serializer. Many serializers are quite trivial; if the trade resource is just a simple numeric
  * quantity (e.g. amount of energy), then the serializer can return an empty {@code CompoundTag} and deserialize
- * to a static instance of the resource key object.
+ * to a static instance of the resource key object (see {@link Simple}).
  *
  * @param <T> the trade resource
  */
@@ -35,7 +35,12 @@ public interface TradeResourceSerializer<T extends TradeResourceKey<?>> {
      */
     CompoundTag toNBT(T resourceKey);
 
-    abstract class Simple<T extends TradeResourceKey<T>> implements TradeResourceSerializer<T> {
+    /**
+     * A convenience base class for simple keys which depend on nothing more than their ID to make them unique.
+     *
+     * @param <T> the key type
+     */
+    class Simple<T extends TradeResourceKey<T>> implements TradeResourceSerializer<T> {
         private final ResourceLocation id;
         private final Supplier<T> instance;
 

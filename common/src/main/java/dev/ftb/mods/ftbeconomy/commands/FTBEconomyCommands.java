@@ -2,12 +2,17 @@ package dev.ftb.mods.ftbeconomy.commands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
+import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.*;
+
+import java.util.UUID;
+import java.util.function.Function;
 
 import static net.minecraft.commands.Commands.literal;
 
@@ -17,14 +22,60 @@ public class FTBEconomyCommands {
                 .then(literal("playeraccount")
                         .then(AccountCommands.makeAccountBalanceCommands())
                 )
-                .then(literal("shop")
-                        .then(ShopCommands.makeShowCommands())
-                        .then(ShopCommands.makeTradeCommands())
+                .then(literal("player-shop")
+                        .then(PlayerShopCommands.makeShowCommands())
+                        .then(PlayerShopCommands.makeTradeCommands())
+                )
+                .then(literal("server-shop")
+                        .then(ServerShopCommands.makeCreateCommand())
+                        .then(ServerShopCommands.makeDeleteCommand())
+                        .then(ServerShopCommands.makeListCommand())
+                        .then(ServerShopCommands.makeShowCommands())
+                        .then(ServerShopCommands.makeTradeCommands())
                 )
         );
     }
 
     static void headerLine(CommandSourceStack source, MutableComponent line) {
         source.sendSuccess(() -> line.withStyle(ChatFormatting.UNDERLINE, ChatFormatting.YELLOW), false);
+    }
+
+    static int displayStoreContents(CommandSourceStack source, ResourceStore store) {
+        headerLine(source, Component.literal("Resource types: " + store.getAllStored().size()));
+
+        store.getAllStored().forEach((resource, amount) -> {
+            source.sendSuccess(() -> resource.getDescription(amount), false);
+        });
+
+        return 1;
+    }
+
+    static int displayOffers(CommandSourceStack source, Shop shop, Function<TradeOffer, String> showCommandCreator) {
+        headerLine(source, Component.literal(shop.allOffers().size() + " offer(s)"));
+        shop.allOffers().forEach(offer -> {
+            source.sendSuccess(() -> Component.literal("• ")
+                    .append(Component.literal(offer.getOfferId().toString()))
+                    .withStyle(Style.EMPTY.withColor(0x00FF00)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, showCommandCreator.apply(offer)))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, offerDetails(offer)))
+                    ), false);
+        });
+
+        return 0;
+    }
+
+    static Component offerDetails(TradeOffer offer) {
+        MutableComponent res = Component.empty();
+        offer.getDisplayStrings(true).forEach(c -> res.append(c).append("\n"));
+        return res;
+    }
+
+    static int displayOfferDetails(CommandSourceStack source, Shop shop, UUID offerId) {
+        shop.getOfferById(offerId).ifPresentOrElse(
+                offer -> offer.getDisplayStrings(true).forEach(c -> source.sendSuccess(() -> c, false)),
+                () -> source.sendFailure(Component.literal("No such offer: " + offerId))
+        );
+
+        return 1;
     }
 }

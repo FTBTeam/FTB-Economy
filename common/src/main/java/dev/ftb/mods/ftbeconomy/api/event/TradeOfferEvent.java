@@ -5,8 +5,6 @@ import dev.architectury.event.EventFactory;
 import dev.architectury.event.EventResult;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 
-import java.util.function.Consumer;
-
 public interface TradeOfferEvent {
     /**
      * Fired when a trade offer is about to be added. Can be cancelled to prevent addition.

@@ -4,9 +4,9 @@ import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
 
 public class ShadowResourceStore implements ResourceStore {
@@ -17,7 +17,7 @@ public class ShadowResourceStore implements ResourceStore {
     public ShadowResourceStore(ResourceStore wrapped) {
         this.wrapped = wrapped;
 
-        shadow = new HashMap<>();
+        shadow = new Object2LongOpenHashMap<>();
     }
 
     @Override
@@ -45,7 +45,7 @@ public class ShadowResourceStore implements ResourceStore {
 
     private Map<TradeResourceKey<?>, Long> getAllStoreView() {
         if (allStoreView == null) {
-            allStoreView = new HashMap<>(wrapped.getAllStored());
+            allStoreView = new Object2LongOpenHashMap<>(wrapped.getAllStored());
             shadow.forEach((resource,amount) ->
                     allStoreView.merge(resource, amount, (l1, l2) -> l2));
         }

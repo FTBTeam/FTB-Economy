@@ -59,11 +59,6 @@ public class StockManagerBlockEntity extends BlockEntity {
         ItemTradeResourceKey key = new ItemTradeResourceKey(stack);
         ResourceStore stock = shop.getStock();
 
-        // we only accept items for which there's already a trade added
-//        if (shop.getTradesOffering(key).isEmpty() || stock.usedSlots() >= stock.maxSlots()) {
-//            return stack;
-//        }
-
         int toStore = (int) Math.min(stack.getCount(), stock.maxSlotSize() - stock.getStoredAmount(key));
 
         if (simulate || stock.adjustStock(key, toStore)) {

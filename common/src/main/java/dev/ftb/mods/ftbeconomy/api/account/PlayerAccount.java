@@ -1,6 +1,5 @@
 package dev.ftb.mods.ftbeconomy.api.account;
 
-import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 
 import java.math.BigInteger;

@@ -154,13 +154,19 @@ public class FTBEconomyAPI {
         PurchasingAgent getPurchasingAgent(UUID playerId);
 
         /**
-         * Create a resource key usable for keying item resources in {@link dev.ftb.mods.ftbeconomy.api.shop.ResourceStore}
-         * and related objects. The item and possible NBT of the supplied item stack are used to make the key unique.
-         * The number of items in the stack is irrelevant, and ignored.
-         *
-         * @param stack the item stack to use in the key
-         * @return a resource key usable to key item resources
+         * See {@link TradeResourceKeys#item(ItemStack)}
          */
         TradeResourceKey<?> makeItemResourceKey(ItemStack stack);
+
+        /**
+         * See {@link TradeResourceKeys#ftbCoin()}
+         */
+        TradeResourceKey<?> ftbCoinResourceKey();
+
+        /**
+         * See {@link TradeResourceKeys#playerXP()}
+         */
+        TradeResourceKey<?> playerXPResourceKey();
+
     }
 }

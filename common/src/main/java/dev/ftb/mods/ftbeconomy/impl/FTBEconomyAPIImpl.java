@@ -9,7 +9,9 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
+import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResourceKey;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
@@ -64,6 +66,16 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     @Override
     public TradeResourceKey<?> makeItemResourceKey(ItemStack stack) {
         return new ItemTradeResourceKey(stack);
+    }
+
+    @Override
+    public TradeResourceKey<?> ftbCoinResourceKey() {
+        return FTBCoinResourceKey.INSTANCE;
+    }
+
+    @Override
+    public TradeResourceKey<?> playerXPResourceKey() {
+        return PlayerXPResourceKey.INSTANCE;
     }
 
     /*---------------------------------

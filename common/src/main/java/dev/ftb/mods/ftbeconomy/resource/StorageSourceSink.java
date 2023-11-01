@@ -6,7 +6,6 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TransactionContext;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
-import dev.ftb.mods.ftbeconomy.shop.ResourceStoreImpl;
 import dev.ftb.mods.ftbeconomy.shop.ShadowResourceStore;
 
 public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {

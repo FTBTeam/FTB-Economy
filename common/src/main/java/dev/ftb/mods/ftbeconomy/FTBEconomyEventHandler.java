@@ -2,9 +2,9 @@ package dev.ftb.mods.ftbeconomy;
 
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.LifecycleEvent;
+import dev.architectury.event.events.common.TickEvent;
 import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
-import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
@@ -14,8 +14,9 @@ import net.minecraft.server.level.ServerLevel;
 public class FTBEconomyEventHandler {
     public static void init() {
         LifecycleEvent.SERVER_STARTING.register(FTBEconomyEventHandler::onServerStarting);
-        LifecycleEvent.SERVER_STOPPING.register(FTBEconomyEventHandler::onServerStopping);
+        LifecycleEvent.SERVER_STOPPED.register(FTBEconomyEventHandler::onServerStopped);
         LifecycleEvent.SERVER_LEVEL_SAVE.register(FTBEconomyEventHandler::onLevelSave);
+        TickEvent.SERVER_POST.register(FTBEconomyEventHandler::onServerTickPost);
 
         CommandRegistrationEvent.EVENT.register(FTBEconomyCommands::register);
 
@@ -29,12 +30,16 @@ public class FTBEconomyEventHandler {
         ShopManagerImpl.INSTANCE.loadShops();
     }
 
-    private static void onServerStopping(MinecraftServer server) {
+    private static void onServerStopped(MinecraftServer server) {
         FTBEconomyAPIImpl.INSTANCE.setServer(null);
     }
 
     private static void onLevelSave(ServerLevel serverLevel) {
         AccountManagerImpl.INSTANCE.saveAccounts();
         ShopManagerImpl.INSTANCE.saveShops();
+    }
+
+    private static void onServerTickPost(MinecraftServer server) {
+        ShopManagerImpl.INSTANCE.tickShops(server);
     }
 }

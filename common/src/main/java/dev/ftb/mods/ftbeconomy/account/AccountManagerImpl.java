@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
 import dev.ftb.mods.ftbeconomy.api.account.ServerAccount;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -14,8 +15,8 @@ import java.util.*;
 public enum AccountManagerImpl implements AccountManager {
     INSTANCE;
 
-    private final Map<UUID, PlayerAccountImpl> playerAccounts = new HashMap<>();
-    private final Map<UUID, ServerAccountImpl> serverAccounts = new HashMap<>();
+    private final Map<UUID, PlayerAccountImpl> playerAccounts = new Object2ObjectOpenHashMap<>();
+    private final Map<UUID, ServerAccountImpl> serverAccounts = new Object2ObjectOpenHashMap<>();
 
     @Override
     public PlayerAccount getOrCreatePlayerAccount(UUID playerId) {

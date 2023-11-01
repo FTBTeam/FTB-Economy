@@ -8,6 +8,7 @@ import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKeys;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceTypeRegistry;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
@@ -95,7 +96,7 @@ public class Common {
         assertTrue(stock.adjustStock(SWORD.get(), 5L));
         assertTrue(stock.adjustStock(ENCH_SWORD.get(), 1L));
 
-        assertEquals(500L, stock.getStoredAmount(FTBCoinResourceKey.INSTANCE));
+        assertEquals(500L, stock.getStoredAmount(TradeResourceKeys.ftbCoin()));
         assertEquals(123456L, stock.getStoredAmount(STONE.get()));
         assertEquals(10L, stock.getStoredAmount(DIAMOND.get()));
         assertEquals(5L, stock.getStoredAmount(SWORD.get()));
@@ -107,7 +108,7 @@ public class Common {
         stock.adjustStock(Common.DIAMOND.get(), 10L);
         stock.adjustStock(Common.SWORD.get(), 1L);
 
-        assertEquals(100_000L, stock.getStoredAmount(FTBCoinResourceKey.INSTANCE));
+        assertEquals(100_000L, stock.getStoredAmount(TradeResourceKeys.ftbCoin()));
         assertEquals(10L, stock.getStoredAmount(DIAMOND.get()));
         assertEquals(1L, stock.getStoredAmount(SWORD.get()));
     }

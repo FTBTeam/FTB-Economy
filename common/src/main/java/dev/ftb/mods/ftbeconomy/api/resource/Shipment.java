@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.Validate;
 import org.jetbrains.annotations.ApiStatus;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -81,10 +82,9 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
     }
 
     @ApiStatus.Internal
-    public static Shipment<?> fromNBT(CompoundTag c) {
+    public static Optional<Shipment<?>> fromNBT(CompoundTag c) {
         return TradeResourceKey.fromNBT(c.getCompound("key"))
-                .map(key -> dev.ftb.mods.ftbeconomy.api.resource.Shipment.untyped(key, c.getLong("amount")))
-                .orElse(null);
+                .map(key -> untyped(key, c.getLong("amount")));
     }
 
     private static Shipment<?> untyped(TradeResourceKey<?> key, long amount) {

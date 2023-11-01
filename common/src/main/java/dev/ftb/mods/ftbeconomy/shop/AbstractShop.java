@@ -12,6 +12,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -35,7 +36,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     private boolean needSave;
 
     public AbstractShop(UUID ownerId) {
-        this(ownerId, new ResourceStoreImpl(), new ResourceStoreImpl(), new ResourceStoreImpl(), new HashMap<>());
+        this(ownerId, new ResourceStoreImpl(), new ResourceStoreImpl(), new ResourceStoreImpl(), new Object2ObjectOpenHashMap<>());
     }
 
     protected AbstractShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
@@ -45,7 +46,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         this.playerPending = playerPending.onChanged(this::needSave);
         this.reserved = reserved;
         reserved.forEach((id, store) -> store.onChanged(this::needSave));
-        this.tradeOffers = new HashMap<>();
+        this.tradeOffers = new Object2ObjectOpenHashMap<>();
     }
 
     public static <T extends AbstractShop> T fromNBT(CompoundTag tag, ShopFactory<T> factory) {
@@ -56,7 +57,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         ResourceStoreImpl stock = ResourceStoreImpl.fromNBT(tag.getCompound("stock"));
         ResourceStoreImpl paymentReceived = ResourceStoreImpl.fromNBT(tag.getCompound("payment_received"));
         ResourceStoreImpl playerPending = ResourceStoreImpl.fromNBT(tag.getCompound("player_pending"));
-        Map<UUID, ResourceStoreImpl> reserved = new HashMap<>();
+        Map<UUID, ResourceStoreImpl> reserved = new Object2ObjectOpenHashMap<>();
         CompoundTag reservedTag = tag.getCompound("reserved");
         for (String key : reservedTag.getAllKeys()) {
             reserved.put(UUID.fromString(key), ResourceStoreImpl.fromNBT(reservedTag.getCompound(key)));
@@ -226,8 +227,8 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     private void buildIndexes() {
-        offeringIndex = new HashMap<>();
-        askingIndex = new HashMap<>();
+        offeringIndex = new Object2ObjectOpenHashMap<>();
+        askingIndex = new Object2ObjectOpenHashMap<>();
 
         for (TradeOffer to : tradeOffers.values()) {
             for (Shipment<?> s : to.offering().getResources()) {
@@ -244,7 +245,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         askingIndex = null;
     }
 
-    private Path getSavePath() {
+    protected Path getSavePath() {
         Path root = ShopManagerImpl.INSTANCE.getPath();
         Path subDir = Path.of(getSaveSubPath(), getLoaderId().toString() + ".snbt");
 
@@ -279,7 +280,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     @FunctionalInterface
-    protected interface ShopFactory<T extends AbstractShop> {
+    public interface ShopFactory<T extends AbstractShop> {
         T createShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved);
     }
 }

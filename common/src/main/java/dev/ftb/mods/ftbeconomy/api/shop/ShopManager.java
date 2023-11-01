@@ -3,19 +3,26 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface ShopManager {
-    default Optional<Shop> getPlayerShop(Player player) {
+    default Optional<PlayerShop> getPlayerShop(Player player) {
         return getPlayerShop(player.getUUID());
     }
 
-    Optional<Shop> getPlayerShop(UUID playerId);
+    Optional<PlayerShop> getPlayerShop(UUID playerId);
 
-    Optional<Shop> getServerShop(UUID shopId);
+    Optional<ServerShop> getServerShop(UUID shopId);
 
-    @NotNull Shop getOrCreatePlayerShop(UUID playerId);
+    Optional<ServerShop> getServerShopByName(String shopName);
 
-    @NotNull Shop getOrCreateServerShop(UUID shopId);
+    @NotNull PlayerShop getOrCreatePlayerShop(UUID playerId);
+
+    @NotNull ServerShop getOrCreateServerShop(UUID shopId);
+
+    boolean deleteServerShop(ServerShop serverShop);
+
+    Collection<ServerShop> allServerShops();
 }

@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -45,8 +46,8 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
     Component getDescription(long amount);
 
     /**
-     * Get any extra NBT data that needs to be serialized along with the key to make it unique. Simple numeric resources
-     * can just use the default implementation, but resources such as item resources need to include the item type and
+     * Get any extra NBT data that needs to be serialized along with the key to make it unique. Simple resource keys
+     * can just use this default implementation, but resources such as item resources need to include the item type and
      * possible itemstack NBT.
      *
      * @return extra data for the resource key, or {@code Optional.empty()} for simple keys
@@ -56,19 +57,21 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
     }
 
     /**
-     * Convenience method to serialize a trade resource key to NBT
+     * Convenience method to serialize a trade resource key to NBT.
+     *
      * @param key the key to serialize
      * @return the serialized NBT
      */
     static CompoundTag toNBT(TradeResourceKey<?> key) {
-        return Util.make(new CompoundTag(), tag -> {
+        return Util.make(MiscUtil.singleLineSNBT(), tag -> {
             tag.putString("id", key.getId().toString());
             key.extraNBT().ifPresent(extra -> tag.put("extra", extra));
         });
     }
 
     /**
-     * Convenience method to deserialize a trade resource key from NBT
+     * Convenience method to deserialize a trade resource key from NBT.
+     *
      * @param tag the NBT
      * @return the deserialized key, or {@code Optional.empty()} if the NBT did not deserialize
      */
@@ -81,19 +84,15 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
         );
     }
 
-    default T getResource() {
-        return (T) this;
-    }
-
     default Shipment<T> makeShipment(long amount) {
-        return new Shipment<>(getResource(), amount);
+        //noinspection unchecked
+        return new Shipment<>((T)this, amount);
     }
 
     /**
      * A simple trade resource key implementation which can be extended, for keys which don't have any extra data.
-     * Simple keys are expected to be singleton objects; implementations should create a single instance object which
+     * Simple keys must be immutable singleton objects; implementations should create a single instance object which
      * can be re-used.
-     *
      * <p>
      * See also {@link TradeResourceSerializer.Simple} for a corresponding serializer implementation.
      *

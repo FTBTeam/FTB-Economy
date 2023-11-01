@@ -2,14 +2,14 @@ package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.event.ResourceTypeRegistrationEvent;
-import dev.ftb.mods.ftbeconomy.api.resource.*;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceTypeRegistry;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.net.FTBEconomyNet;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.ModBlocks;
 import dev.ftb.mods.ftbeconomy.registry.ModItems;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
-import dev.ftb.mods.ftbeconomy.net.FTBEconomyNet;
 import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerItemTransferHandler;

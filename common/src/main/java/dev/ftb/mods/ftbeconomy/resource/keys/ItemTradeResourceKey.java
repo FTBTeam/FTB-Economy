@@ -4,7 +4,6 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceSerializer;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
-import dev.ftb.mods.ftblibrary.snbt.SNBTCompoundTag;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;

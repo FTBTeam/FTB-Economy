@@ -8,25 +8,21 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
-import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
-import static dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands.headerLine;
+import static dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands.displayOfferDetails;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-public class ShopCommands {
+public class PlayerShopCommands {
     static LiteralArgumentBuilder<CommandSourceStack> makeShowCommands() {
         return literal("show")
                 .then(argument("player", EntityArgument.player())
@@ -73,41 +69,19 @@ public class ShopCommands {
 
     private static int showResourceStore(CommandSourceStack source, Function<Shop, ResourceStore> storeGetter) throws CommandSyntaxException {
         Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(source.getPlayerOrException());
-        ResourceStore store = storeGetter.apply(shop);
-
-        headerLine(source, Component.literal("Resource types: " + store.getAllStored().size()));
-
-        store.getAllStored().forEach((resource, amount) -> {
-            source.sendSuccess(() -> resource.getDescription(amount), false);
-        });
-
-        return 1;
+        return FTBEconomyCommands.displayStoreContents(source, storeGetter.apply(shop));
     }
 
     private static int listOffers(CommandSourceStack source, ServerPlayer player) {
         Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
-
-        headerLine(source, Component.literal(shop.allOffers().size() + " offer(s)"));
-        shop.allOffers().forEach(offer -> {
-            source.sendSuccess(() -> Component.literal("• ")
-                    .append(Component.literal(offer.getOfferId().toString()))
-                    .withStyle(Style.EMPTY.withColor(0x00FF00).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
-                            "/ftbeconomy shop offers show " + player.getGameProfile().getName() + " " + offer.getOfferId())
-                    )), false);
-        });
-
-        return 0;
+        return FTBEconomyCommands.displayOffers(source, shop,
+                offer -> "/ftbeconomy player-shop offers show " + player.getGameProfile().getName() + " " + offer.getOfferId()
+        );
     }
 
     private static int showOffer(CommandSourceStack source, ServerPlayer player, UUID offerId) {
         Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
-
-        shop.getOfferById(offerId).ifPresentOrElse(
-                offer -> offer.getDisplayStrings(true).forEach(c -> source.sendSuccess(() -> c, false)),
-                () -> source.sendFailure(Component.literal("No such offer: " + offerId))
-        );
-
-        return 1;
+        return displayOfferDetails(source, shop, offerId);
     }
 
     private static int addTestOffer(CommandSourceStack source) throws CommandSyntaxException {
@@ -124,11 +98,10 @@ public class ShopCommands {
         ));
 
         FTBEconomyAPI.api().getOrCreatePlayerShop(player).addOffer(offering, asking).ifPresentOrElse(offer ->
-                        source.sendSuccess(() -> Component.literal("Added new trade offer: " + offer.getOfferId()), false),
-                () -> source.sendFailure(Component.literal("Could not add trade offer!"))
+                        source.sendSuccess(() -> Component.translatable("ftbeconomy.commands.added_trade_offer", offer.getOfferId()), false),
+                () -> source.sendFailure(Component.translatable("ftbeconomy.commands.could_not_add_trade_offer"))
         );
 
         return 1;
     }
-
 }
