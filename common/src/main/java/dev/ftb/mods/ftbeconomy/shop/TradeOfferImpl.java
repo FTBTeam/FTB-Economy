@@ -6,18 +6,18 @@ import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.RandomSource;
 
 import java.util.Objects;
-import java.util.UUID;
 
 public class TradeOfferImpl implements TradeOffer {
-    private final UUID id;
+    private final long id;
     private final TradeResourceBundle offering;
     private final TradeResourceBundle asking;
     private final Shop shop;
     private final int hash;
 
-    private TradeOfferImpl(Shop shop, UUID id, TradeResourceBundle offering, TradeResourceBundle asking) {
+    private TradeOfferImpl(Shop shop, long id, TradeResourceBundle offering, TradeResourceBundle asking) {
         this.shop = shop;
         this.id = id;
         this.offering = offering;
@@ -27,7 +27,15 @@ public class TradeOfferImpl implements TradeOffer {
     }
 
     public static TradeOfferImpl create(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking) {
-        return new TradeOfferImpl(shop, UUID.randomUUID(), offering, asking);
+        return new TradeOfferImpl(shop, makeRandomId(shop), offering, asking);
+    }
+
+    private static long makeRandomId(Shop shop) {
+        long id;
+        do {
+            id = Math.abs(RandomSource.create().nextLong());
+        } while (shop.getOfferById(id).isPresent());
+        return id;
     }
 
     @Override
@@ -36,7 +44,7 @@ public class TradeOfferImpl implements TradeOffer {
     }
 
     @Override
-    public UUID getOfferId() {
+    public long getOfferId() {
         return id;
     }
 
@@ -66,14 +74,14 @@ public class TradeOfferImpl implements TradeOffer {
     static class Serializer {
         public static CompoundTag toNBT(TradeOffer offer) {
             return Util.make(new CompoundTag(), tag -> {
-                tag.putString("id", offer.getOfferId().toString());
+                tag.putLong("id", offer.getOfferId());
                 tag.put("offering", TradeResourceBundleImpl.Serializer.toNBT(offer.offering()));
                 tag.put("asking", TradeResourceBundleImpl.Serializer.toNBT(offer.asking()));
             });
         }
 
         public static TradeOfferImpl fromNBT(Shop shop, CompoundTag tag) {
-            UUID id = UUID.fromString(tag.getString("id"));
+            long id = tag.getLong("id");
             TradeResourceBundle offering = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("offering"));
             TradeResourceBundle asking = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("asking"));
             return new TradeOfferImpl(shop, id, offering, asking);

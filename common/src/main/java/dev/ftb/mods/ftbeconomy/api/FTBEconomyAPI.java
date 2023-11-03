@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbeconomy.api;
 
 import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
+import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
@@ -35,7 +36,7 @@ public class FTBEconomyAPI {
     }
 
     /**
-     * Convenience method to get a resource location in the FTB Teams namespace
+     * Convenience method to get a resource location in the FTB Economy namespace
      *
      * @param path the resource location path component
      * @return a new resource location
@@ -134,8 +135,7 @@ public class FTBEconomyAPI {
          * @param playerId the player ID
          * @return the player's shop
          */
-        @NotNull
-        Shop getOrCreatePlayerShop(UUID playerId);
+        PlayerShop getOrCreatePlayerShop(UUID playerId);
 
         /**
          * Create a new trade resource bundle from the given shipments.

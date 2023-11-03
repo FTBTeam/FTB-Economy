@@ -1,14 +1,19 @@
 package dev.ftb.mods.ftbeconomy;
 
+import dev.architectury.utils.Env;
+import dev.architectury.utils.EnvExecutor;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.event.ResourceTypeRegistrationEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceTypeRegistry;
+import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.net.FTBEconomyNet;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.ModBlocks;
 import dev.ftb.mods.ftbeconomy.registry.ModItems;
+import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
@@ -37,12 +42,15 @@ public class FTBEconomy {
 		registerTradeResourceTypes();
 
 		initRegistries();
+
+		EnvExecutor.runInEnv(Env.CLIENT, () -> FTBEconomyClient::init);
 	}
 
 	private void initRegistries() {
 		ModBlocks.BLOCKS.register();
 		ModBlockEntities.BLOCK_ENTITIES.register();
 		ModItems.ITEMS.register();
+		ModMenuTypes.MENU_TYPES.register();
 	}
 
 	private void registerTradeResourceTypes() {
@@ -55,6 +63,8 @@ public class FTBEconomy {
 
 	private static void registerBuiltinTypes(TradeResourceTypeRegistry reg) {
 		reg.registerTradeResourceKey(ItemTradeResourceKey.ID, ItemTradeResourceKey.SERIALIZER, PlayerItemTransferHandler.INSTANCE);
+		// TODO decide if we want a player transfer handler here
+		reg.registerTradeResourceKey(FluidTradeResourceKey.ID, FluidTradeResourceKey.SERIALIZER, null);
 		reg.registerTradeResourceKey(FTBCoinResourceKey.ID, FTBCoinResourceKey.SERIALIZER, PlayerCoinTransferHandler.INSTANCE);
 		reg.registerTradeResourceKey(PlayerXPResourceKey.ID, PlayerXPResourceKey.SERIALIZER, PlayerXPTransferHandler.INSTANCE);
 	}

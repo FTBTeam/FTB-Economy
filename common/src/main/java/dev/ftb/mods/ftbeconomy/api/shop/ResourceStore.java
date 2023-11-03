@@ -34,6 +34,15 @@ public interface ResourceStore {
     boolean adjustStock(TradeResourceKey<?> resource, long adjustment);
 
     /**
+     * Directly set the stock level for the given resource to the given level.
+     *
+     * @param resource the resource to change
+     * @param level the level to set
+     * @return the previous stock level
+     */
+    long setStock(TradeResourceKey<?> resource, long level);
+
+    /**
      * Get the maximum number of slots this store supports. By default, this is {@code Integer.MAX_VALUE} but may be
      * reduced by server configuration.
      *
@@ -80,14 +89,33 @@ public interface ResourceStore {
      *
      * @param other the other store
      * @param bundle the resource bundle to move
+     * @param units the number of units of this bundle to move
      * @return true if resources were moved, false otherwise
      */
     boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units);
 
+    /**
+     * Try to move one unit of the given bundle from this store to the other one. This store must have sufficient resources,
+     * and the other store must have sufficient space to store the resources moved. Every shipment in the bundle
+     * must be movable, or none of the bundle will be moved; no partial transfers.
+     *
+     * @param other the other store
+     * @param bundle the resource bundle to move
+     * @return true if resources were moved, false otherwise
+     */
     default boolean moveResources(ResourceStore other, TradeResourceBundle bundle) {
         return moveResources(other, bundle, 1);
     }
 
+    /**
+     * Check if this resource store has space to store the given shipment. If the resource is already present, then its
+     * slot must not be full; if the resource is not present, then the store must have a free slot. The maximum amount
+     * of resources per slot, and the maximum number of usable slots is defined in the server configuration for this
+     * game instance.
+     *
+     * @param shipment the shipment to check
+     * @return true if there is space to store the shipment, false otherwise
+     */
     default boolean hasSpace(Shipment<?> shipment) {
         return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.key());
     }

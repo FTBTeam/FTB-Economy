@@ -35,7 +35,7 @@ public interface Shop {
      * @param offerId the offer ID
      * @return the offer, or {@code Optional.empty()} if no such offer exists
      */
-    Optional<? extends TradeOffer> getOfferById(UUID offerId);
+    Optional<? extends TradeOffer> getOfferById(long offerId);
 
     /**
      * Get all the offers in this shop which currently offer the given trade resource.
@@ -136,5 +136,32 @@ public interface Shop {
     @NotNull
     static Shop forPlayer(UUID playerId) {
         return FTBEconomyAPI.api().getOrCreatePlayerShop(playerId);
+    }
+
+    /**
+     * Add the given player as an observer for the given resource store type in this shop. Any changes to this
+     * resource store will cause a synchronisation to be sent to that player's client. Should be called when the
+     * player opens a GUI which needs to display levels for the given resource store.
+     *
+     * @param player the player
+     * @param type the resource store to observe
+     */
+    void addObservingPlayer(ServerPlayer player, StoreType type);
+
+    /**
+     * Remove the given player as a resource store observer; see {@link #addObservingPlayer(ServerPlayer, StoreType)}.
+     * Should be called when the player closes a GUI which was display levels for the given resource store.
+     *
+     * @param player the player
+     * @param type the resource store to stop observing
+     */
+    void removeObservingPlayer(ServerPlayer player, StoreType type);
+
+    enum StoreType {
+        UNKNOWN,
+        STOCK,
+        PAYMENT_RECEIVED,
+        PLAYER_PENDING,
+        RESERVED
     }
 }

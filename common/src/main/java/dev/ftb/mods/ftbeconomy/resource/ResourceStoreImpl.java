@@ -1,32 +1,36 @@
-package dev.ftb.mods.ftbeconomy.shop;
+package dev.ftb.mods.ftbeconomy.resource;
 
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
-import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.Map;
 
 public class ResourceStoreImpl implements ResourceStore {
     private final Map<TradeResourceKey<?>, Long> store;
-    private Runnable onChanged = () -> { };
+    private ChangeListener changeListener = (store, key, val) -> { };
+    private final Shop.StoreType storeType;
 
-    public ResourceStoreImpl() {
+    public ResourceStoreImpl(Shop.StoreType storeType) {
+        this.storeType = storeType;
         store = new Object2LongOpenHashMap<>();
     }
 
-    public ResourceStoreImpl(Map<TradeResourceKey<?>,Long> map) {
+    public ResourceStoreImpl(Shop.StoreType storeType, Map<TradeResourceKey<?>,Long> map) {
+        this.storeType = storeType;
         store = new Object2LongOpenHashMap<>(map);
     }
 
-    public static ResourceStoreImpl fromNBT(CompoundTag tag) {
+    public static ResourceStoreImpl fromNBT(Shop.StoreType storeType, CompoundTag tag) {
         Map<TradeResourceKey<?>,Long> map = new Object2LongOpenHashMap<>();
 
         ListTag list = tag.getList("resources", Tag.TAG_COMPOUND);
@@ -39,15 +43,17 @@ public class ResourceStoreImpl implements ResourceStore {
             }
         });
 
-        return new ResourceStoreImpl(map);
+        return new ResourceStoreImpl(storeType, map);
     }
 
     public CompoundTag toNBT() {
         ListTag list = new ListTag();
         store.forEach((key, amount) -> {
-            CompoundTag subTag = TradeResourceKey.toNBT(key);
-            subTag.putLong("amount", amount);
-            list.add(subTag);
+            if (amount > 0L) {
+                CompoundTag subTag = TradeResourceKey.toNBT(key);
+                subTag.putLong("amount", amount);
+                list.add(subTag);
+            }
         });
 
         return Util.make(new CompoundTag(), tag -> tag.put("resources", list));
@@ -66,8 +72,18 @@ public class ResourceStoreImpl implements ResourceStore {
     @Override
     public boolean adjustStock(TradeResourceKey<?> resource, long adjustment) {
         boolean adjusted = doAdjustment(resource, adjustment, store, true);
-        if (adjusted) onChanged.run();
+        if (adjusted) changeListener.onChanged(this, resource, getStoredAmount(resource));
         return adjusted;
+    }
+
+    @Override
+    public long setStock(TradeResourceKey<?> resource, long level) {
+        long prev = getStoredAmount(resource);
+        if (level != prev) {
+            store.put(resource, level);
+            changeListener.onChanged(this, resource, level);
+        }
+        return prev;
     }
 
     @Override
@@ -78,7 +94,7 @@ public class ResourceStoreImpl implements ResourceStore {
     @Override
     public void clear() {
         store.clear();
-        onChanged.run();
+        changeListener.onChanged(this, null, 0L);
     }
 
     @Override
@@ -139,8 +155,17 @@ public class ResourceStoreImpl implements ResourceStore {
         }
     }
 
-    public ResourceStoreImpl onChanged(@NotNull Runnable onChanged) {
-        this.onChanged = onChanged;
+    public ResourceStoreImpl onChanged(@NotNull ChangeListener changeListener) {
+        this.changeListener = changeListener;
         return this;
+    }
+
+    public Shop.StoreType getStoreType() {
+        return storeType;
+    }
+
+    @FunctionalInterface
+    public interface ChangeListener {
+        void onChanged(ResourceStoreImpl store, @Nullable TradeResourceKey<?> key, long newAmount);
     }
 }

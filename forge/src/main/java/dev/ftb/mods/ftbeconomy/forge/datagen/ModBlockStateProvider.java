@@ -22,6 +22,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     @Override
     protected void registerStatesAndModels() {
         registerOrientableBlock(ModBlocks.STOCK_MANAGER.get(), ModBlocks.BLOCKS.getRegistrar());
+        registerOrientableBlock(ModBlocks.RECEIVING_STATION.get(), ModBlocks.BLOCKS.getRegistrar());
     }
 
     private void registerOrientableBlock(Block block, Registrar<Block> registrar) {
@@ -31,9 +32,6 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .texture("front", modid("block/%s_front", name))
                 .texture("side", modid("block/%s_side", name))
                 .texture("top", modid("block/%s_top", name));
-//                .element()
-//                .allFaces((dir, faceBuilder) -> faceBuilder.texture(dirToFace(dir)).cullface(dir).end())
-//                .end();
 
         VariantBlockStateBuilder.PartialBlockstate builder = getVariantBuilder(block).partialState();
         for (Direction d : HORIZONTALS) {

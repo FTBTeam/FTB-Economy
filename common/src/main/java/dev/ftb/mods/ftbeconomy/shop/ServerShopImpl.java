@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.ServerShop;
+import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.Util;

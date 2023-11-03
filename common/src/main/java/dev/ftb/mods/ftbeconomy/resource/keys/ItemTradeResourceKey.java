@@ -41,10 +41,19 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
         return stack;
     }
 
+    public ItemStack getStack(int amount) {
+        return stack.copyWithCount(Math.min(amount, stack.getMaxStackSize()));
+    }
+
     @Override
     public Component getDescription(long amount) {
         // TODO a better formatting method for the amount?
         return Component.literal(Long.toString(amount)).append(" x ").append(stack.getDisplayName());
+    }
+
+    @Override
+    public Component getDescription() {
+        return stack.getItem().getDescription();
     }
 
     @Override
@@ -61,8 +70,17 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
     }
 
     @Override
+    public String toString() {
+        return "ItemTradeResource[" + stack.getItem().arch$registryName() + "]";
+    }
+
+    @Override
     public Optional<CompoundTag> extraNBT() {
         return Optional.ofNullable(getSerializer().toNBT(this));
+    }
+
+    public static ItemStack getStack(TradeResourceKey<?> key) {
+        return key instanceof ItemTradeResourceKey ik ? ik.getStack() : ItemStack.EMPTY;
     }
 
     public static class ItemTradeResourceSerializer implements TradeResourceSerializer<ItemTradeResourceKey> {

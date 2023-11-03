@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.resource.ResourceSyncTracker;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -41,5 +42,6 @@ public class FTBEconomyEventHandler {
 
     private static void onServerTickPost(MinecraftServer server) {
         ShopManagerImpl.INSTANCE.tickShops(server);
+        ResourceSyncTracker.INSTANCE.syncPending();
     }
 }

@@ -73,6 +73,22 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
         return units == 1 ? this : new Shipment<>(key, LongMath.checkedMultiply(amount, units));
     }
 
+    /**
+     * Attempt to deliver this shipment to the given player, using a registered {@link PlayerTransferHandler} for the
+     * trade resource key. This doesn't immediately deliver the shipment, but returns a transfer context, which can be
+     * used to apply the transfer; <em>do not cache the transfer context for later</em>.
+     *
+     * @param player the player to delivery to
+     * @param requireExact if true, the entire shipment must be deliverable (if not, nothing is delivered);
+     *                     if false, as much as possible will be delivered
+     * @return a transfer context indicating the success or failure of the operation
+     */
+    public TransferContext deliverToPlayer(ServerPlayer player, boolean requireExact) {
+        return FTBEconomyAPI.api().getTradeResourceTypeRegistry().getTransferHandler(key)
+                .map(h -> h.deliver(this, player, player.getUUID(), requireExact))
+                .orElse(TransferContext.FAILURE);
+    }
+
     @ApiStatus.Internal
     public CompoundTag toNBT() {
         return Util.make(MiscUtil.singleLineSNBT(), tag -> {
@@ -84,11 +100,12 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
     @ApiStatus.Internal
     public static Optional<Shipment<?>> fromNBT(CompoundTag c) {
         return TradeResourceKey.fromNBT(c.getCompound("key"))
-                .map(key -> untyped(key, c.getLong("amount")));
+//                .map(key -> untyped(key, c.getLong("amount")));
+                .map(key -> key.makeShipment(c.getLong("amount")));
     }
 
-    private static Shipment<?> untyped(TradeResourceKey<?> key, long amount) {
-        //noinspection rawtypes,unchecked
-        return new Shipment(key, amount);
-    }
+//    private static Shipment<?> untyped(TradeResourceKey<?> key, long amount) {
+//        //noinspection rawtypes,unchecked
+//        return new Shipment(key, amount);
+//    }
 }

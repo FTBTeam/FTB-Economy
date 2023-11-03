@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -45,6 +46,8 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      */
     Component getDescription(long amount);
 
+    Component getDescription();
+
     /**
      * Get any extra NBT data that needs to be serialized along with the key to make it unique. Simple resource keys
      * can just use this default implementation, but resources such as item resources need to include the item type and
@@ -57,7 +60,7 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
     }
 
     /**
-     * Convenience method to serialize a trade resource key to NBT.
+     * Serialize a trade resource key to NBT.
      *
      * @param key the key to serialize
      * @return the serialized NBT
@@ -70,15 +73,42 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
     }
 
     /**
-     * Convenience method to deserialize a trade resource key from NBT.
+     * Deserialize a trade resource key from NBT.
      *
      * @param tag the NBT
-     * @return the deserialized key, or {@code Optional.empty()} if the NBT did not deserialize
+     * @return the deserialized key, or {@code Optional.empty()} if the key did not deserialize
      */
     static Optional<TradeResourceKey<?>> fromNBT(CompoundTag tag) {
         TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
         ResourceLocation id = new ResourceLocation(tag.getString("id"));
         CompoundTag extra = tag.getCompound("extra");
+        return Optional.ofNullable(
+                reg.getSerializer(id).map(serializer -> serializer.fromNBT(extra)).orElse(null)
+        );
+    }
+
+    /**
+     * Serialize a trade resource key to the network.
+     *
+     * @param buf the network buffer
+     * @param key the key to serialize
+     */
+    static void toNetwork(FriendlyByteBuf buf, TradeResourceKey<?> key) {
+        buf.writeResourceLocation(key.getId());
+        buf.writeNbt(key.extraNBT().orElse(null));
+    }
+
+    /**
+     * Deserialize a trade resource key from NBT.
+     *
+     * @param buf the network buffer
+     * @return the deserialized key, or {@code Optional.empty()} if the key did not deserialize
+     */
+    static Optional<TradeResourceKey<?>> fromNetwork(FriendlyByteBuf buf) {
+        TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
+        ResourceLocation id = buf.readResourceLocation();
+        CompoundTag e = buf.readNbt();
+        CompoundTag extra = e == null ? new CompoundTag() : e;
         return Optional.ofNullable(
                 reg.getSerializer(id).map(serializer -> serializer.fromNBT(extra)).orElse(null)
         );

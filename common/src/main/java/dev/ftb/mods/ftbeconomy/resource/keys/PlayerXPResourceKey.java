@@ -29,4 +29,9 @@ public class PlayerXPResourceKey extends TradeResourceKey.Simple<PlayerXPResourc
         return Component.literal(Long.toString(amount)).withStyle(ChatFormatting.YELLOW)
                 .append(" ").append(DESC.copy().withStyle(ChatFormatting.GREEN));
     }
+
+    @Override
+    public Component getDescription() {
+        return DESC;
+    }
 }

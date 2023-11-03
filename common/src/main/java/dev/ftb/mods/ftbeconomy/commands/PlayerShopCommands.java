@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.commands;
 
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
@@ -10,12 +11,10 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Function;
 
 import static dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands.displayOfferDetails;
@@ -60,8 +59,8 @@ public class PlayerShopCommands {
                 )
                 .then(literal("show")
                         .then(argument("player", EntityArgument.player())
-                                .then(argument("id", UuidArgument.uuid())
-                                        .executes(ctx -> showOffer(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), UuidArgument.getUuid(ctx, "id")))
+                                .then(argument("id", LongArgumentType.longArg())
+                                        .executes(ctx -> showOffer(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), LongArgumentType.getLong(ctx, "id")))
                                 )
                         )
                 );
@@ -79,7 +78,7 @@ public class PlayerShopCommands {
         );
     }
 
-    private static int showOffer(CommandSourceStack source, ServerPlayer player, UUID offerId) {
+    private static int showOffer(CommandSourceStack source, ServerPlayer player, long offerId) {
         Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
         return displayOfferDetails(source, shop, offerId);
     }

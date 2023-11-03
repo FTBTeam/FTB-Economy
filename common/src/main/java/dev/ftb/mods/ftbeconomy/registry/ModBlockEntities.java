@@ -3,7 +3,10 @@ package dev.ftb.mods.ftbeconomy.registry;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
-import dev.ftb.mods.ftbeconomy.block.entity.StockManagerBlockEntity;
+import dev.ftb.mods.ftbeconomy.registry.block.ReceivingStationBlock;
+import dev.ftb.mods.ftbeconomy.registry.block.StockManagerBlock;
+import dev.ftb.mods.ftbeconomy.registry.block.entity.ReceivingStationBlockEntity;
+import dev.ftb.mods.ftbeconomy.registry.block.entity.StockManagerBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -25,5 +28,7 @@ public class ModBlockEntities {
     }
 
     public static final RegistrySupplier<BlockEntityType<StockManagerBlockEntity>> STOCK_MANAGER
-            = register("barrier", StockManagerBlockEntity::new, ModBlocks.STOCK_MANAGER);
+            = register("stock_manager", StockManagerBlock.blockEntityProvider(), ModBlocks.STOCK_MANAGER);
+    public static final RegistrySupplier<BlockEntityType<ReceivingStationBlockEntity>> RECEIVING_STATION
+            = register("receiving_station", ReceivingStationBlock.blockEntityProvider(), ModBlocks.RECEIVING_STATION);
 }

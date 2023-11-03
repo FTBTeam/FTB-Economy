@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Represents a trade offer which has been added to a shop.
@@ -24,9 +23,8 @@ public interface TradeOffer {
      * Get the unique ID for this offer.
      *
      * @return the offer ID
-     *
      */
-    UUID getOfferId();
+    long getOfferId();
 
     /**
      * Get the resource being offered.

@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
 import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
+import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.Map;

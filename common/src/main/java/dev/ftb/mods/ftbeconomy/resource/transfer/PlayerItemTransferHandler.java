@@ -32,13 +32,9 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler<ItemTrade
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack inSlot = items.get(slot);
             //noinspection ConstantValue
-            if (inSlot.isEmpty() || PlatformUtil.canItemStacksStack(inSlot, stack)) {
+            if (inSlot.isEmpty() || PlatformUtil.canItemStacksStack(inSlot, stack) && inSlot.getCount() < inSlot.getMaxStackSize()) {
                 int toGive = (int) Math.min(toDeliver, stack.getMaxStackSize() - inSlot.getCount());
-                if (inSlot.isEmpty()) {
-                    slotsOfInterest.put(slot, toGive);
-                } else {
-                    slotsOfInterest.put(slot, toGive - inSlot.getCount());
-                }
+                slotsOfInterest.put(slot, toGive);
                 toDeliver -= toGive;
                 if (toDeliver <= 0) {
                     break;

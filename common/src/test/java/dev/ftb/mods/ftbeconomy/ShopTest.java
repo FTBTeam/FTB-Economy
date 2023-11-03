@@ -7,7 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.shop.PlayerShopImpl;
-import dev.ftb.mods.ftbeconomy.shop.ResourceStoreImpl;
+import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,7 +95,7 @@ public class ShopTest {
         CompoundTag tag = ((ResourceStoreImpl) stock).toNBT();
         assertNotNull(tag);
 
-        ResourceStore stock1 = ResourceStoreImpl.fromNBT(tag);
+        ResourceStore stock1 = ResourceStoreImpl.fromNBT(Shop.StoreType.STOCK, tag);
         assertNotNull(stock1);
 
         stock.getAllStored().keySet().forEach(key ->

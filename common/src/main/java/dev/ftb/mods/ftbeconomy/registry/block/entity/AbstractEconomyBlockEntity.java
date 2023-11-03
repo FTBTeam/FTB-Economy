@@ -1,0 +1,74 @@
+package dev.ftb.mods.ftbeconomy.registry.block.entity;
+
+import dev.architectury.registry.menu.ExtendedMenuProvider;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public abstract class AbstractEconomyBlockEntity extends BlockEntity implements ExtendedMenuProvider {
+    protected UUID ownerId;
+    protected Shop shop;
+
+    public AbstractEconomyBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
+        super(blockEntityType, blockPos, blockState);
+    }
+
+    public boolean isGuiUseableByPlayer(Player player) {
+        return level != null && level.getBlockEntity(getBlockPos()) == this
+                && player.distanceToSqr(Vec3.atCenterOf(getBlockPos())) <= 64.0D;
+    }
+
+    public Optional<Shop> getConnectedShop() {
+        if (shop == null) {
+            shop = FTBEconomyAPI.api().getShopManager().getServerShop(ownerId).orElse(null);
+            if (shop == null) {
+                shop = FTBEconomyAPI.api().getOrCreatePlayerShop(ownerId);
+            }
+        }
+        return Optional.ofNullable(shop);
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(UUID ownerId) {
+        this.ownerId = ownerId;
+        this.shop = ownerId == null ? null : FTBEconomyAPI.api().getOrCreatePlayerShop(ownerId);
+    }
+
+    public void setOwner(ServerPlayer player) {
+        this.ownerId = player.getUUID();
+        this.shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+
+        tag.putString("ownerId", ownerId.toString());
+    }
+
+    @Override
+    public void load(CompoundTag compoundTag) {
+        super.load(compoundTag);
+
+        ownerId = UUID.fromString(compoundTag.getString("ownerId"));
+    }
+
+    @Override
+    public void saveExtraData(FriendlyByteBuf buf) {
+        buf.writeBlockPos(getBlockPos());
+    }
+}

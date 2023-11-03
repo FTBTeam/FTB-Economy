@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Responsible for moving resources from a shop's player-pending area (see {@link Shop#getPlayerPendingStore()}) to
@@ -112,5 +113,9 @@ public interface PlayerTransferHandler<T extends TradeResourceKey<T>> {
          *     (which should only occur if the underlying storage was changed between getting and applying the context)
          */
         void apply();
+
+        default void onSuccess(Consumer<TransferContext> consumer) {
+            if (successful()) consumer.accept(this);
+        }
     }
 }

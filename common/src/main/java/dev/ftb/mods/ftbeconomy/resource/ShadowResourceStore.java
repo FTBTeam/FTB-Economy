@@ -1,4 +1,4 @@
-package dev.ftb.mods.ftbeconomy.shop;
+package dev.ftb.mods.ftbeconomy.resource;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
@@ -39,6 +39,13 @@ public class ShadowResourceStore implements ResourceStore {
     }
 
     @Override
+    public long setStock(TradeResourceKey<?> resource, long level) {
+        long prev = getStoredAmount(resource);
+        shadow.put(resource, level);
+        return prev;
+    }
+
+    @Override
     public int usedSlots() {
         return getAllStoreView().size();
     }
@@ -74,9 +81,6 @@ public class ShadowResourceStore implements ResourceStore {
     }
 
     public void commit() {
-        shadow.forEach((resource, amount) -> {
-            long delta = shadow.get(resource) - wrapped.getStoredAmount(resource);
-            wrapped.adjustStock(resource, delta);
-        });
+        shadow.forEach(wrapped::setStock);
     }
 }

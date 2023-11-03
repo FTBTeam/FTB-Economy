@@ -11,7 +11,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.*;
 
-import java.util.UUID;
 import java.util.function.Function;
 
 import static net.minecraft.commands.Commands.literal;
@@ -54,7 +53,7 @@ public class FTBEconomyCommands {
         headerLine(source, Component.literal(shop.allOffers().size() + " offer(s)"));
         shop.allOffers().forEach(offer -> {
             source.sendSuccess(() -> Component.literal("• ")
-                    .append(Component.literal(offer.getOfferId().toString()))
+                    .append(Component.literal(Long.toString(offer.getOfferId())))
                     .withStyle(Style.EMPTY.withColor(0x00FF00)
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, showCommandCreator.apply(offer)))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, offerDetails(offer)))
@@ -70,7 +69,7 @@ public class FTBEconomyCommands {
         return res;
     }
 
-    static int displayOfferDetails(CommandSourceStack source, Shop shop, UUID offerId) {
+    static int displayOfferDetails(CommandSourceStack source, Shop shop, long offerId) {
         shop.getOfferById(offerId).ifPresentOrElse(
                 offer -> offer.getDisplayStrings(true).forEach(c -> source.sendSuccess(() -> c, false)),
                 () -> source.sendFailure(Component.literal("No such offer: " + offerId))

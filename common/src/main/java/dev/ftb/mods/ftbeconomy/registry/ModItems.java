@@ -33,9 +33,11 @@ public class ModItems {
     }
 
     public static final RegistrySupplier<Item> STOCK_MANAGER = blockItem("stock_manager", ModBlocks.STOCK_MANAGER);
+    public static final RegistrySupplier<Item> RECEIVING_STATION = blockItem("receiving_station", ModBlocks.RECEIVING_STATION);
 
     public static final List<RegistrySupplier<Item>> BASE_ITEMS = List.of(
-            STOCK_MANAGER
+            STOCK_MANAGER,
+            RECEIVING_STATION
     );
 
     public static Item.Properties defaultProps() {

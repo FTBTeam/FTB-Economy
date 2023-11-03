@@ -39,8 +39,12 @@ public class FakeItemResourceKey implements TradeResourceKey<FakeItemResourceKey
 
     @Override
     public Component getDescription(long amount) {
-        // TODO a better formatting method for the amount?
-        return Component.literal(Long.toString(amount)).append(" x ").append(stack.name());
+        return Component.literal(Long.toString(amount)).append(" x ").append(getDescription());
+    }
+
+    @Override
+    public Component getDescription() {
+        return Component.literal(stack.name());
     }
 
     @Override

@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.commands;
 
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -104,8 +105,8 @@ public class ServerShopCommands {
                                 .executes(ctx -> listOffers(ctx.getSource(), getShopName(ctx)))
                         )
                         .then(literal("show")
-                                .then(argument("id", UuidArgument.uuid())
-                                        .executes(ctx -> showOffer(ctx.getSource(), getShopName(ctx), UuidArgument.getUuid(ctx, "id")))
+                                .then(argument("id", LongArgumentType.longArg())
+                                        .executes(ctx -> showOffer(ctx.getSource(), getShopName(ctx), LongArgumentType.getLong(ctx, "id")))
                                 )
                         )
                 );
@@ -174,7 +175,7 @@ public class ServerShopCommands {
         return 1;
     }
 
-    private static int showOffer(CommandSourceStack source, String shopName, UUID offerId) throws CommandSyntaxException {
+    private static int showOffer(CommandSourceStack source, String shopName, long offerId) throws CommandSyntaxException {
         ServerShop shop = FTBEconomyAPI.api().getShopManager().getServerShopByName(shopName)
                 .orElseThrow(() -> UNKNOWN_SHOP.create(shopName));
         shop.getOfferById(offerId).ifPresentOrElse(

@@ -1,7 +1,6 @@
-package dev.ftb.mods.ftbeconomy.block.entity.forge;
+package dev.ftb.mods.ftbeconomy.registry.block.entity.forge;
 
-import dev.ftb.mods.ftbeconomy.block.entity.StockManagerBlockEntity;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.registry.block.entity.ReceivingStationBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -13,11 +12,11 @@ import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class ForgeStockManagerBlockEntity extends StockManagerBlockEntity {
-    private final StockItemHandler lootCrateHandler = new StockItemHandler();
-    private final LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> lootCrateHandler);
+public class ForgeReceivingStationBlockEntity extends ReceivingStationBlockEntity {
+    private final StockItemHandler stockItemHandler = new StockItemHandler();
+    private final LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> stockItemHandler);
 
-    public ForgeStockManagerBlockEntity(BlockPos blockPos, BlockState blockState) {
+    public ForgeReceivingStationBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(blockPos, blockState);
     }
 
@@ -50,12 +49,12 @@ public class ForgeStockManagerBlockEntity extends StockManagerBlockEntity {
 
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            return _insertItem(slot, stack, simulate);
+            return stack; // no inserting
         }
 
         @Override
         public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return ItemStack.EMPTY;
+            return _extractItem(slot, amount, simulate);
         }
 
         @Override
@@ -65,7 +64,7 @@ public class ForgeStockManagerBlockEntity extends StockManagerBlockEntity {
 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return getShop().map(shop -> !shop.getTradesOffering(new ItemTradeResourceKey(stack)).isEmpty()).orElse(false);
+            return true;
         }
     }
 }

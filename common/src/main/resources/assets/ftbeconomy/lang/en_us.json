@@ -8,5 +8,12 @@
   "ftbeconomy.commands.unknown_server_shop": "Unknown server shop: %s",
   "ftbeconomy.commands.added_trade_offer": "Added new trade offer: %s",
   "ftbeconomy.commands.could_not_add_trade_offer": "Could not add trade offer!",
-  "ftbeconomy.resource_type.playerxp": "Player Experience"
+  "ftbeconomy.resource_type.playerxp": "Player XP",
+  "ftbeconomy.gui.display_order": "Sort",
+  "ftbeconomy.gui.display_order.amount_asc": "Amount \u25b2",
+  "ftbeconomy.gui.display_order.amount_desc": "Amount \u25bc",
+  "ftbeconomy.gui.display_order.name_asc": "Name \u25b2",
+  "ftbeconomy.gui.display_order.name_desc": "Name \u25bc",
+  "ftbeconomy.gui.eject.tooltip": "Eject to Receiving\n§7Shift: Eject 64\n§7Ctrl: Eject All\n\n§7Collect with a Receiving Station",
+  "ftbeconomy.gui.extract.tooltip": "Extract to Inventory\n§7Shift: Take 64\n§7Ctrl: Take Max"
 }

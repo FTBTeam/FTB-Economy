@@ -10,13 +10,19 @@ import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
+import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
+import dev.ftb.mods.ftbeconomy.resource.ResourceSyncTracker;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -29,24 +35,30 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     private final ResourceStoreImpl paymentReceived;
     private final ResourceStoreImpl playerPending;
     private final Map<UUID, ResourceStoreImpl> reserved;
-    private final Map<UUID, TradeOfferImpl> tradeOffers;
+    private final Long2ObjectMap<TradeOfferImpl> tradeOffers;
 
     private Map<TradeResourceKey<?>, Set<TradeOffer>> offeringIndex;
     private Map<TradeResourceKey<?>, Set<TradeOffer>> askingIndex;
+    private final Map<StoreType, Set<ServerPlayer>> observingPlayers = new EnumMap<>(StoreType.class);
     private boolean needSave;
 
     public AbstractShop(UUID ownerId) {
-        this(ownerId, new ResourceStoreImpl(), new ResourceStoreImpl(), new ResourceStoreImpl(), new Object2ObjectOpenHashMap<>());
+        this(ownerId,
+                new ResourceStoreImpl(StoreType.STOCK),
+                new ResourceStoreImpl(StoreType.PAYMENT_RECEIVED),
+                new ResourceStoreImpl(StoreType.PLAYER_PENDING),
+                new Object2ObjectOpenHashMap<>()
+        );
     }
 
     protected AbstractShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
         this.ownerId = ownerId;
-        this.stock = stock.onChanged(this::needSave);
-        this.paymentReceived = paymentReceived.onChanged(this::needSave);
-        this.playerPending = playerPending.onChanged(this::needSave);
+        this.stock = stock.onChanged(this::onResourceChanged);
+        this.paymentReceived = paymentReceived.onChanged(this::onResourceChanged);
+        this.playerPending = playerPending.onChanged(this::onResourceChanged);
         this.reserved = reserved;
-        reserved.forEach((id, store) -> store.onChanged(this::needSave));
-        this.tradeOffers = new Object2ObjectOpenHashMap<>();
+        reserved.values().forEach(store -> store.onChanged(this::onResourceChanged));
+        this.tradeOffers = new Long2ObjectOpenHashMap<>();
     }
 
     public static <T extends AbstractShop> T fromNBT(CompoundTag tag, ShopFactory<T> factory) {
@@ -54,13 +66,13 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
             return null;
         }
         UUID id = UUID.fromString(tag.getString("owner"));
-        ResourceStoreImpl stock = ResourceStoreImpl.fromNBT(tag.getCompound("stock"));
-        ResourceStoreImpl paymentReceived = ResourceStoreImpl.fromNBT(tag.getCompound("payment_received"));
-        ResourceStoreImpl playerPending = ResourceStoreImpl.fromNBT(tag.getCompound("player_pending"));
+        ResourceStoreImpl stock = ResourceStoreImpl.fromNBT(StoreType.STOCK, tag.getCompound("stock"));
+        ResourceStoreImpl paymentReceived = ResourceStoreImpl.fromNBT(StoreType.PAYMENT_RECEIVED, tag.getCompound("payment_received"));
+        ResourceStoreImpl playerPending = ResourceStoreImpl.fromNBT(StoreType.PLAYER_PENDING, tag.getCompound("player_pending"));
         Map<UUID, ResourceStoreImpl> reserved = new Object2ObjectOpenHashMap<>();
         CompoundTag reservedTag = tag.getCompound("reserved");
         for (String key : reservedTag.getAllKeys()) {
-            reserved.put(UUID.fromString(key), ResourceStoreImpl.fromNBT(reservedTag.getCompound(key)));
+            reserved.put(UUID.fromString(key), ResourceStoreImpl.fromNBT(StoreType.RESERVED, reservedTag.getCompound(key)));
         }
 
         T shop = factory.createShop(id, stock, paymentReceived, playerPending, reserved);
@@ -121,8 +133,8 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     @Override
-    public Optional<? extends TradeOffer> getOfferById(UUID offerId) {
-        return Optional.of(tradeOffers.get(offerId));
+    public Optional<? extends TradeOffer> getOfferById(long offerId) {
+        return Optional.ofNullable(tradeOffers.get(offerId));
     }
 
     @Override
@@ -202,7 +214,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     @Override
     public ResourceStore getReservedStore(UUID playerId) {
-        return reserved.computeIfAbsent(playerId, k -> new ResourceStoreImpl());
+        return reserved.computeIfAbsent(playerId, k -> new ResourceStoreImpl(StoreType.RESERVED));
     }
 
     @Override
@@ -254,6 +266,16 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     protected abstract String getSaveSubPath();
 
+    protected final void onResourceChanged(ResourceStoreImpl store, @Nullable TradeResourceKey<?> key, long newAmount) {
+        if (observingPlayers.containsKey(store.getStoreType())) {
+            // sync changes to any players currently observing this resource store
+            observingPlayers.get(store.getStoreType()).forEach(player ->
+                    ResourceSyncTracker.INSTANCE.addPendingUpdate(player, store.getStoreType(), key, newAmount));
+        }
+
+        needSave();
+    }
+
     protected final void needSave() {
         needSave = true;
     }
@@ -279,8 +301,21 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         tradeOffers.clear();
     }
 
+    @Override
+    public void addObservingPlayer(ServerPlayer player, StoreType type) {
+        observingPlayers.computeIfAbsent(type, k -> new HashSet<>()).add(player);
+    }
+
+    @Override
+    public void removeObservingPlayer(ServerPlayer player, StoreType type) {
+        if (observingPlayers.containsKey(type)) {
+            observingPlayers.get(type).remove(player);
+        }
+    }
+
     @FunctionalInterface
     public interface ShopFactory<T extends AbstractShop> {
         T createShop(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved);
     }
+
 }
