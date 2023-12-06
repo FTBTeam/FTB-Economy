@@ -5,6 +5,7 @@ import dev.architectury.registry.menu.MenuRegistry;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
+import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.ReceivingStationBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ import java.util.List;
 
 import static net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
 
-public class ReceivingStationBlock extends Block implements EntityBlock {
+public class ReceivingStationBlock extends AbstractEconomyBlock implements EntityBlock {
     public ReceivingStationBlock() {
         super(Properties.of().mapColor(DyeColor.GRAY).strength(0.3f));
     }
@@ -59,17 +60,6 @@ public class ReceivingStationBlock extends Block implements EntityBlock {
     @ExpectPlatform
     public static BlockEntityType.BlockEntitySupplier<ReceivingStationBlockEntity> blockEntityProvider() {
         throw new AssertionError();
-    }
-
-    @Override
-    public InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
-        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(blockPos) instanceof ReceivingStationBlockEntity be) {
-            Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(serverPlayer);
-            new SyncResourcesMessage(shop.getPaymentReceivedStore(), List.of()).sendTo(serverPlayer);
-            shop.addObservingPlayer(serverPlayer, Shop.StoreType.PAYMENT_RECEIVED);
-            MenuRegistry.openExtendedMenu(serverPlayer, be);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package dev.ftb.mods.ftbeconomy.registry.menu;
 
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -12,16 +14,31 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+import java.util.UUID;
+
 public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> extends AbstractContainerMenu {
     protected T blockEntity;
     protected int playerSlotsStart;
+    private UUID shopId = Util.NIL_UUID;
+    private String shopDisplayName = "";
+    private boolean serverShop;
 
     public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, FriendlyByteBuf extraData) {
-        this(type, windowId, invPlayer, getTilePos(extraData));
+        // see AbstractEconomyBlockEntity#saveExtraData() for corresponding write
+        this(type, windowId, invPlayer, extraData.readBlockPos());
+
+        shopDisplayName = extraData.readUtf(Short.MAX_VALUE);
+        shopId = extraData.readUUID();
+        serverShop = extraData.readBoolean();
+
+        addSlots(invPlayer);
     }
 
     public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer) {
         this(type, windowId, invPlayer, (BlockPos) null);
+
+        addSlots(invPlayer);
     }
 
     protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, BlockPos pos) {
@@ -38,6 +55,26 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         } else {
             blockEntity = null;
         }
+
+        addSlots(inventory);
+    }
+
+    public Optional<Shop> getConnectedShop() {
+        return Optional.ofNullable(blockEntity).flatMap(AbstractEconomyBlockEntity::getConnectedShop);
+    }
+
+    protected abstract void addSlots(Inventory inventory);
+
+    public String getShopDisplayName() {
+        return shopDisplayName;
+    }
+
+    public UUID getShopOwnerId() {
+        return shopId;
+    }
+
+    public boolean isServerShop() {
+        return serverShop;
     }
 
     protected void addPlayerSlots(Inventory inventory, int xOffset, int yOffset) {
@@ -46,37 +83,21 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         // Add the player's inventory slots
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, xOffset + col * 18, yOffset + row * 18));
+                addSlot(new PositionableSlot.Basic(inventory, col + row * 9 + 9, xOffset + col * 18, yOffset - row * 18, PositionableSlot.Anchor.BOTTOM_LEFT));
             }
         }
 
         // Add the player's hotbar slots
         for (int hotbar = 0; hotbar < 9; ++hotbar) {
-            addSlot(new Slot(inventory, hotbar, xOffset + hotbar * 18, yOffset + 58));
+            addSlot(new PositionableSlot.Basic(inventory, hotbar, xOffset + hotbar * 18, yOffset - 58, PositionableSlot.Anchor.BOTTOM_LEFT));
         }
     }
 
-    public void repositionPlayerSlots(int imageHeight) {
-        // replace the slots connected to player inventory with new ones moved to the bottom of the
-        // (dynamically resizeable) screen window
-
-        int yOff = imageHeight - 80 - slots.get(playerSlotsStart).y;
-
-        for (int row = 0; row < 3; ++row) {
-            for (int col = 0; col < 9; ++col) {
-                int i = playerSlotsStart + row * 9 + col;
-                Slot current = slots.get(i);
-                Slot newSlot = new Slot(current.container, col + row * 9 + 9, current.x, current.y + yOff);
-                newSlot.index = current.index;
-                slots.set(i, newSlot);
+    public void repositionSlots(int guiWidth, int guiHeight) {
+        for (int i = 0; i < slots.size(); i++) {
+            if (slots.get(i) instanceof PositionableSlot ps) {
+                slots.set(i, ps.repositionSlot(guiWidth, guiHeight));
             }
-        }
-        for (int hotbar = 0; hotbar < 9; ++hotbar) {
-            int i = playerSlotsStart + 27 + hotbar;
-            Slot current = slots.get(i);
-            Slot newSlot = new Slot(current.container, hotbar, current.x, current.y + yOff);
-            newSlot.index = current.index;
-            slots.set(i, newSlot);
         }
     }
 
@@ -114,7 +135,11 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         return blockEntity.isGuiUseableByPlayer(player);
     }
 
-    static BlockPos getTilePos(FriendlyByteBuf buf) {
-        return buf.readBlockPos();
+    public T getBlockEntity() {
+        return blockEntity;
+    }
+
+    public BlockPos getBlockEntityPos() {
+        return getBlockEntity() == null ? null : getBlockEntity().getBlockPos();
     }
 }

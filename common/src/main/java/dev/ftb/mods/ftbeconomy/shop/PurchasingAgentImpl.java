@@ -10,6 +10,8 @@ import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +21,7 @@ import java.util.stream.Collectors;
 
 public class PurchasingAgentImpl implements PurchasingAgent {
     private final UUID buyerID;
+    private Component lastProblem = Component.empty();
 
     private final Map<TradeOffer, BasketEntry> shoppingBasket = new Object2ObjectOpenHashMap<>();
 
@@ -37,6 +40,10 @@ public class PurchasingAgentImpl implements PurchasingAgent {
 
     @Override
     public boolean addToBasket(TradeOffer offer, int units) {
+        if (units == 0) {
+            return failed("ftbeconomy.message.basket.basket.zero_units");
+        }
+
         Shop sellerShop = offer.getShop();
 
         long now = System.currentTimeMillis();
@@ -44,7 +51,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
 
         int actualUnits = Math.min(units, Integer.MAX_VALUE - existing.units());
         if (actualUnits == 0) {
-            return false;
+            return failed("ftbeconomy.message.basket.basket_full");
         }
 
         ServerPlayer buyer = getBuyingPlayer();
@@ -52,7 +59,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         // Verify the buyer can afford to pay, either directly from their person, or from their stock
         // Note: we don't take resources from the buyer yet; not until they actually try to buy the offer
         // But this prevents them reserving possibly large amounts of stock that they can't afford to buy
-        TradeResourceBundle asking = offer.asking().multipleOf(actualUnits);
+        TradeResourceBundle asking = offer.asking().multipleOf(actualUnits + existing.units());
         Map<TradeResourceKey<?>,Long> toCheck = asking.getResourcesAsMap();
 
         // first see what we can extract directly from the player
@@ -70,12 +77,12 @@ public class PurchasingAgentImpl implements PurchasingAgent {
 
         if (!toCheck.values().stream().allMatch(v -> v == 0L)) {
             // buyer can't cover it, oh well
-            return false;
+            return failed("ftbeconomy.message.basket.buyer_not_enough");
         }
 
         // attempt to move items from seller's stock to seller's reserved-for-player
         if (!sellerShop.getStock().moveResources(sellerShop.getReservedStore(buyerID), offer.offering().multipleOf(actualUnits))) {
-            return false;
+            return failed("ftbeconomy.message.basket.seller_not_enough");
         }
 
         // all good; update the basket
@@ -89,7 +96,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         BasketEntry entry = shoppingBasket.get(offer);
 
         if (entry == null) {
-            return false;
+            return failed("ftbeconomy.message.basket.not_in_basket");
         }
 
         int toRemove = Math.min(units, entry.units());
@@ -97,7 +104,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         ResourceStore reserved = offer.getShop().getReservedStore(buyerID);
         if (!reserved.moveResources(stock, offer.offering(), toRemove)) {
             // TODO better failure handling here
-            return false;
+            return failed("ftbeconomy.message.basket.cannot_move_resources");
         }
         if (toRemove == entry.units()) {
             shoppingBasket.remove(offer);
@@ -106,6 +113,11 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         }
 
         return true;
+    }
+
+    @Override
+    public Component getLastProblem() {
+        return lastProblem;
     }
 
     @Override
@@ -157,7 +169,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
 
             TradeResourceBundle extractBundle = new TradeResourceBundleImpl(
                     resourcesNeeded.entrySet().stream()
-                    .map(e -> e.getKey().makeShipment(e.getValue()))
+                    .map(e -> e.getKey().createShipment(e.getValue()))
                     .collect(Collectors.toList())
             );
             TradeResourceBundle insertBundle = offer.offering().multipleOf(entry.units());
@@ -194,11 +206,25 @@ public class PurchasingAgentImpl implements PurchasingAgent {
     private Map<TradeResourceKey<?>,TransferContext> toTakeFromPlayer(@Nullable ServerPlayer buyer, TradeResourceBundle bundle) {
         Map<TradeResourceKey<?>,TransferContext> toTake = new Object2ObjectOpenHashMap<>();
         for (Shipment<?> shipment : bundle.getResources()) {
-            TransferContext ctx = shipment.amountExtractable(buyer, buyerID);
+            TransferContext ctx = shipment.extractFromPlayer(buyer, buyerID);
             if (ctx.successful() && ctx.transferred() > 0) {
                 toTake.put(shipment.key(), ctx);
             }
         }
         return toTake;
     }
+
+    public static void writeBasket(FriendlyByteBuf buf, Map<? extends TradeOffer, BasketEntry> basket) {
+        buf.writeMap(basket, TradeOfferImpl.Serializer::toNetwork, (b, e) -> e.toNetwork(b));
+    }
+
+    public static Map<? extends TradeOffer, BasketEntry> readBasket(FriendlyByteBuf buf) {
+        return buf.readMap(TradeOfferImpl.Serializer::fromNetwork, BasketEntry::fromNetwork);
+    }
+
+    private boolean failed(String key, Object... args) {
+        lastProblem = Component.translatable(key, args);
+        return false;
+    }
+
 }

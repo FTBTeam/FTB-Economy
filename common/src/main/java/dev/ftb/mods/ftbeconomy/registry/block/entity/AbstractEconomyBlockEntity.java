@@ -3,9 +3,11 @@ package dev.ftb.mods.ftbeconomy.registry.block.entity;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -45,12 +47,11 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
 
     public void setOwnerId(UUID ownerId) {
         this.ownerId = ownerId;
-        this.shop = ownerId == null ? null : FTBEconomyAPI.api().getOrCreatePlayerShop(ownerId);
+        shop = null;
     }
 
     public void setOwner(ServerPlayer player) {
-        this.ownerId = player.getUUID();
-        this.shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
+        setOwnerId(player.getUUID());
     }
 
     @Override
@@ -69,6 +70,18 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
 
     @Override
     public void saveExtraData(FriendlyByteBuf buf) {
+        // see AbstractEconomyMenu ctor for corresponding read
         buf.writeBlockPos(getBlockPos());
+        buf.writeUtf(getConnectedShop().map(Shop::getDisplayName).orElse("<???>"));
+        buf.writeUUID(getConnectedShop().map(Shop::getOwnerId).orElse(Util.NIL_UUID));
+        buf.writeBoolean(getConnectedShop().map(Shop::isServerShop).orElse(false));
+    }
+
+    public abstract void onOpenGuiServerSide(ServerPlayer serverPlayer);
+
+    public void clientTick() {
+    }
+
+    public void serverTick() {
     }
 }

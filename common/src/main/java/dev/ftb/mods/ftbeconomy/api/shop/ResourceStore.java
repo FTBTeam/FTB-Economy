@@ -61,6 +61,11 @@ public interface ResourceStore {
         return Long.MAX_VALUE;
     }
 
+    /**
+     * Get the number of used slots in this store, which is the number of unique resource types currently stored.
+     *
+     * @return the used slot count
+     */
     int usedSlots();
 
     /**
@@ -74,10 +79,19 @@ public interface ResourceStore {
      *
      * @param other the other store
      * @param shipment the shipment to move
+     * @param units the number of units of the shipment to move
      * @return true if resources were moved, false otherwise
      */
     boolean moveResources(ResourceStore other, Shipment<?> shipment, int units);
 
+    /**
+     * Try to move one unit of the given shipment from this store to the other one. This store must have sufficient
+     * resources, and the other store must have sufficient space to store the resources moved.
+     *
+     * @param other the other store
+     * @param shipment the shipment to move
+     * @return true if resources were moved, false otherwise
+     */
     default boolean moveResources(ResourceStore other, Shipment<?> shipment) {
         return moveResources(other, shipment, 1);
     }

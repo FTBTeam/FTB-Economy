@@ -22,5 +22,14 @@ public interface ResourceSink extends Transactable {
      */
     boolean insertResources(Shipment<?> shipment);
 
+    /**
+     * Attempt to insert the given bundle to the source. The entire bundle must be insertable; if some resources
+     * can be inserted, and others not, this would leave the sink in an inconsistent state. For this reason, the
+     * source must have an active transaction, which should be rolled back if this method returns false.
+     *
+     * @param bundle the bundle to insert
+     * @return true if the entire bundle was inserted and the stored amount increment, false otherwise
+     * @throws IllegalStateException if the source does not have an active transaction
+     */
     boolean insertResources(TradeResourceBundle bundle);
 }

@@ -24,5 +24,7 @@ public interface ShopManager {
 
     boolean deleteServerShop(ServerShop serverShop);
 
+    Collection<PlayerShop> allPlayerShops();
+
     Collection<ServerShop> allServerShops();
 }

@@ -30,11 +30,11 @@ public class ExtractStockMessage extends AbstractC2SResourceMessage {
     public void handle(NetworkManager.PacketContext context) {
         if (key != null && context.getPlayer() instanceof ServerPlayer sp && sp.containerMenu instanceof ReceivingStationMenu menu) {
             FTBEconomy.LOGGER.info("extract stock {} {} x {}", context.getPlayer().getGameProfile().getName(), amount, key);
-            menu.getShop().ifPresent(shop -> {
+            menu.getConnectedShop().ifPresent(shop -> {
                 ResourceStore received = shop.getPaymentReceivedStore();
                 long toExtract = amount < 0 ? received.getStoredAmount(key) : Math.min(received.getStoredAmount(key), amount);
                 if (toExtract > 0) {
-                    key.makeShipment(toExtract)
+                    key.createShipment(toExtract)
                             .deliverToPlayer(sp, false)
                             .onSuccess(transferContext -> {
                                 received.adjustStock(key, -transferContext.transferred());

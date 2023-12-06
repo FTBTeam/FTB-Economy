@@ -33,8 +33,8 @@ public interface ResourceSource extends Transactable {
 
     /**
      * Attempt to extract the given bundle from the source. The entire bundle must be extractable; if some resources
-     * can be extracted, and others not, this will leave the source in an inconsistent state. For this reason, the
-     * source must have an active transaction.
+     * can be extracted, and others not, this would leave the source in an inconsistent state. For this reason, the
+     * source must have an active transaction, which should be rolled back if this method returns false.
      *
      * @param bundle the bundle to extract
      * @return true if the entire bundle was extracted and the stored amount decremented, false otherwise

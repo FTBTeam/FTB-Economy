@@ -10,4 +10,9 @@ public class PlatformUtilImpl {
                 && s1.hasTag() == s2.hasTag()
                 && (!s1.hasTag() || s1.getTag().equals(s2.getTag()));
     }
+
+    public static boolean isFluidTank(ItemStack stack) {
+        // TODO is there a suitable fabric API we can use here?
+        return false;
+    }
 }

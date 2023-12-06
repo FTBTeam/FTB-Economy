@@ -36,11 +36,11 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     private final ResourceStoreImpl playerPending;
     private final Map<UUID, ResourceStoreImpl> reserved;
     private final Long2ObjectMap<TradeOfferImpl> tradeOffers;
-
-    private Map<TradeResourceKey<?>, Set<TradeOffer>> offeringIndex;
-    private Map<TradeResourceKey<?>, Set<TradeOffer>> askingIndex;
+    private final TradeOfferIndex index;
     private final Map<StoreType, Set<ServerPlayer>> observingPlayers = new EnumMap<>(StoreType.class);
     private boolean needSave;
+
+    protected String displayName;
 
     public AbstractShop(UUID ownerId) {
         this(ownerId,
@@ -59,6 +59,8 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         this.reserved = reserved;
         reserved.values().forEach(store -> store.onChanged(this::onResourceChanged));
         this.tradeOffers = new Long2ObjectOpenHashMap<>();
+
+        index = new TradeOfferIndex(() -> tradeOffers);
     }
 
     public static <T extends AbstractShop> T fromNBT(CompoundTag tag, ShopFactory<T> factory) {
@@ -89,7 +91,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     final void addExistingOffer(TradeOfferImpl offer) {
-        // for adding offers deserialized from NBT/network
+        // for adding offers deserialized from NBT
         tradeOffers.put(offer.getOfferId(), offer);
     }
 
@@ -141,7 +143,6 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     public boolean withdrawOffer(TradeOffer offer, boolean ejectUnusedStock) {
         if (tradeOffers.containsKey(offer.getOfferId())) {
             tradeOffers.remove(offer.getOfferId());
-            invalidateIndexes();
             needSave();
 
             // fire this before stock is ejected so any basket-reserved resources get moved back before ejection
@@ -161,22 +162,12 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     @Override
     public Set<TradeOffer> getTradesOffering(TradeResourceKey<?> resource) {
-        if (offeringIndex == null) {
-            buildIndexes();
-        }
-
-        Set<TradeOffer> offers = offeringIndex.get(resource);
-        return offers == null ? Set.of() : Collections.unmodifiableSet(offers);
+        return index.getTradesOffering(resource);
     }
 
     @Override
     public Collection<TradeOffer> getTradesAsking(TradeResourceKey<?> resource) {
-        if (askingIndex == null) {
-            buildIndexes();
-        }
-
-        Set<TradeOffer> offers = askingIndex.get(resource);
-        return offers == null ? Set.of() : Collections.unmodifiableSet(offers);
+        return index.getTradesAsking(resource);
     }
 
     @Override
@@ -188,7 +179,6 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
                 return Optional.empty();
             }
             tradeOffers.put(offer.getOfferId(), offer);
-            invalidateIndexes();
             needSave();
             TradeOfferEvent.TRADE_OFFER_ADDED_POST.invoker().after(offer);
             return Optional.of(offer);
@@ -238,25 +228,6 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         return didWork;
     }
 
-    private void buildIndexes() {
-        offeringIndex = new Object2ObjectOpenHashMap<>();
-        askingIndex = new Object2ObjectOpenHashMap<>();
-
-        for (TradeOffer to : tradeOffers.values()) {
-            for (Shipment<?> s : to.offering().getResources()) {
-                offeringIndex.computeIfAbsent(s.key(), k -> new HashSet<>()).add(to);
-            }
-            for (Shipment<?> s : to.asking().getResources()) {
-                askingIndex.computeIfAbsent(s.key(), k -> new HashSet<>()).add(to);
-            }
-        }
-    }
-
-    private void invalidateIndexes() {
-        offeringIndex = null;
-        askingIndex = null;
-    }
-
     protected Path getSavePath() {
         Path root = ShopManagerImpl.INSTANCE.getPath();
         Path subDir = Path.of(getSaveSubPath(), getLoaderId().toString() + ".snbt");
@@ -277,6 +248,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     protected final void needSave() {
+        index.invalidate();
         needSave = true;
     }
 

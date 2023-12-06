@@ -21,7 +21,7 @@ public class IconWidget extends AbstractWidget {
     protected void updateWidgetNarration(NarrationElementOutput pNarrationElementOutput) {
     }
 
-    public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
+    protected void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         icon.draw(guiGraphics, getX(), getY(), width, height);
     }
 }

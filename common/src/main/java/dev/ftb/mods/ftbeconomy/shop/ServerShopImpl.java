@@ -24,7 +24,6 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
 
     private final List<RestockRule> restockRules = new ArrayList<>();
     private final Object2LongMap<TradeResourceKey<?>> lastRestock = new Object2LongOpenHashMap<>();
-    private String displayName;  // for display purposes
 
     public ServerShopImpl(UUID ownerId) {
         super(ownerId);

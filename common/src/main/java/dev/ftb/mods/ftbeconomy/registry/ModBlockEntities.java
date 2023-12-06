@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.registry.block.ReceivingStationBlock;
 import dev.ftb.mods.ftbeconomy.registry.block.StockManagerBlock;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.ReceivingStationBlockEntity;
+import dev.ftb.mods.ftbeconomy.registry.block.entity.ShopBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.StockManagerBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
@@ -31,4 +32,6 @@ public class ModBlockEntities {
             = register("stock_manager", StockManagerBlock.blockEntityProvider(), ModBlocks.STOCK_MANAGER);
     public static final RegistrySupplier<BlockEntityType<ReceivingStationBlockEntity>> RECEIVING_STATION
             = register("receiving_station", ReceivingStationBlock.blockEntityProvider(), ModBlocks.RECEIVING_STATION);
+    public static final RegistrySupplier<BlockEntityType<ShopBlockEntity>> SHOP
+            = register("shop", ShopBlockEntity::new, ModBlocks.SHOP);
 }

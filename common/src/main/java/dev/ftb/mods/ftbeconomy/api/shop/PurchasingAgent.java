@@ -2,7 +2,10 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 
 import com.google.common.math.IntMath;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
@@ -59,6 +62,44 @@ public interface PurchasingAgent {
     }
 
     /**
+     * Get the number of units of the given offer currently in the shopping basket
+     *
+     * @param offer the offer to check
+     * @return the number of units of the offer in the basket
+     */
+    default int getUnitsInBasket(TradeOffer offer) {
+        return getShoppingBasket().getOrDefault(offer, BasketEntry.EMPTY).units();
+    }
+
+    /**
+     * Convenience method to set the absolute number of units of the given offer in the basket.
+     *
+     * @param offer the offer to modify
+     * @param absUnits the absolute desired unit count
+     * @return true if the operation succeeded (including if the current level is the same as the desired level);
+     *         false otherwise
+     */
+    default boolean setCount(TradeOffer offer, int absUnits) {
+        int current = getUnitsInBasket(offer);
+        if (current < absUnits) {
+            return addToBasket(offer, absUnits - current);
+        } else if (current > absUnits) {
+            return removeFromBasket(offer, current - absUnits);
+        } else {
+            return true; // trivial case
+        }
+    }
+
+    /**
+     * Get a description of the last failed operation by this purchasing agent, suitable for reporting to clients. This
+     * field is set by any failed operation, but not reset by successful operations, so in general should only be called
+     * when another method in this class returns a false outcome.
+     *
+     * @return a problem description
+     */
+    Component getLastProblem();
+
+    /**
      * Remove all orders from the basket. All resources that were reserved will be released.
      */
     void clearBasket();
@@ -110,12 +151,25 @@ public interface PurchasingAgent {
      * @param units the number of units of the trade offer in the basket
      */
     record BasketEntry(long timeAdded, int units) {
+        public static final BasketEntry EMPTY = new BasketEntry(0L, 0);
+
         public BasketEntry add(long when, int adjust) {
             try {
                 return new BasketEntry(when, IntMath.checkedAdd(units, adjust));
             } catch (ArithmeticException e) {
                 return new BasketEntry(when, Integer.MAX_VALUE);
             }
+        }
+
+        @ApiStatus.Internal
+        public void toNetwork(FriendlyByteBuf buf) {
+            buf.writeLong(timeAdded);
+            buf.writeVarInt(units);
+        }
+
+        @ApiStatus.Internal
+        public static BasketEntry fromNetwork(FriendlyByteBuf buf) {
+            return new BasketEntry(buf.readLong(), buf.readVarInt());
         }
     }
 }

@@ -60,6 +60,11 @@ public enum ShopManagerImpl implements ShopManager {
     }
 
     @Override
+    public Collection<PlayerShop> allPlayerShops() {
+        return Collections.unmodifiableCollection(playerShops.values());
+    }
+
+    @Override
     public Collection<ServerShop> allServerShops() {
         return Collections.unmodifiableCollection(serverShops.values());
     }
@@ -96,6 +101,9 @@ public enum ShopManagerImpl implements ShopManager {
         Path serverDir = getPath().resolve(ServerShopImpl.SERVER_PATH);
         FileLoader.loadSNBTFiles(serverDir, serverShops, ServerShopImpl::fromNBT);
         serverShops.values().forEach(shop -> byName.put(shop.getDisplayName(), shop));
+
+        agents.clear();
+        // TODO decide if we want to persist shopping basket contents
     }
 
     public void saveShops() {

@@ -1,21 +1,40 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.StockManagerMenu;
+import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.util.ExtractionUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 public abstract class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
+    public final SimpleContainer insertingItemContainer;
+    public final SimpleContainer insertingFluidContainer;
+    public final SimpleContainer insertingEnergyContainer;
+
     public StockManagerBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.STOCK_MANAGER.get(), blockPos, blockState);
+
+        insertingItemContainer = new SimpleContainer(1);
+        insertingFluidContainer = new SimpleContainer(1);
+        insertingEnergyContainer = new SimpleContainer(1);
     }
 
     protected ItemStack _insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -42,5 +61,68 @@ public abstract class StockManagerBlockEntity extends AbstractEconomyBlockEntity
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
         return new StockManagerMenu(i, inventory, getBlockPos());
+    }
+
+    @Override
+    public void serverTick() {
+        getConnectedShop().ifPresent(shop -> {
+            ItemStack stack0 = insertingItemContainer.getItem(0);
+            if (!stack0.isEmpty()) {
+                ItemTradeResourceKey key = new ItemTradeResourceKey(stack0);
+                if (shop.getStock().adjustStock(key, stack0.getCount())) {
+                    insertingItemContainer.setItem(0, ItemStack.EMPTY);
+                    setChanged();
+                }
+            }
+            
+            ItemStack stack1 = insertingFluidContainer.getItem(0);
+            if (!stack1.isEmpty()) {
+                ExtractionUtil.FluidExtraction result = ExtractionUtil.extractFluid(stack1, 1000);
+                if (!result.fluidStack().isEmpty()) {
+                    FluidTradeResourceKey key = new FluidTradeResourceKey(result.fluidStack());
+                    if (shop.getStock().adjustStock(key, result.fluidStack().getAmount())) {
+                        insertingFluidContainer.setItem(0, result.updatedItemStack());
+                        setChanged();
+                    }
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+
+        writeStack(tag, "insert_item", insertingItemContainer.getItem(0));
+        writeStack(tag, "insert_fluid", insertingFluidContainer.getItem(0));
+        writeStack(tag, "insert_energy", insertingEnergyContainer.getItem(0));
+    }
+
+    @Override
+    public void load(CompoundTag compoundTag) {
+        super.load(compoundTag);
+
+        insertingItemContainer.setItem(0, readStack(compoundTag, "insert_item"));
+        insertingFluidContainer.setItem(0, readStack(compoundTag, "insert_fluid"));
+        insertingEnergyContainer.setItem(0, readStack(compoundTag, "insert_energy"));
+    }
+
+    @Override
+    public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
+        getConnectedShop().ifPresent(shop -> {
+            new SyncResourcesMessage(shop.getStock(), List.of()).sendTo(serverPlayer);
+            shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
+        });
+    }
+
+    private static void writeStack(CompoundTag tag, String key, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            tag.put(key, stack.save(new CompoundTag()));
+        }
+    }
+
+    @NotNull
+    private static ItemStack readStack(CompoundTag compoundTag, String key) {
+        return compoundTag.contains(key) ? ItemStack.of(compoundTag.getCompound(key)) : ItemStack.EMPTY;
     }
 }

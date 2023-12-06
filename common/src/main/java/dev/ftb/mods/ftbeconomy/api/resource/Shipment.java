@@ -3,9 +3,10 @@ package dev.ftb.mods.ftbeconomy.api.resource;
 import com.google.common.math.LongMath;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler.TransferContext;
-import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftblibrary.snbt.SNBTCompoundTag;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.Validate;
@@ -53,11 +54,32 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
      * @param player the player to check
      * @return the transfer context, which can be used to get the extractable amount
      */
-    public TransferContext amountExtractable(ServerPlayer player, UUID playerId) {
+    public TransferContext extractFromPlayer(ServerPlayer player, UUID playerId) {
         TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
         return reg.getTransferHandler(key())
                 .filter(PlayerTransferHandler::allowsExtraction)
                 .map(handler -> handler.extract(this, player, playerId, false))
+                .orElse(TransferContext.FAILURE);
+    }
+
+    /**
+     * Attempt to deliver this shipment to the given player, assuming a registered {@link PlayerTransferHandler} for the
+     * trade resource key. This doesn't immediately deliver the shipment, but returns a transfer context, which can be
+     * used to apply the transfer.
+     * <p>
+     * <strong>Important: do not cache the returned transfer context!</strong> It becomes invalid as soon as any
+     * changes are made to the underlying storage.
+     *
+     * @param player the player to delivery to
+     * @param requireExact if true, the entire shipment must be deliverable (if not, nothing is delivered);
+     *                     if false, as much as possible will be delivered
+     * @return a transfer context indicating the success or failure of the operation
+     * @apiNote use this in preference to {@link PlayerTransferHandler#deliver(Shipment, ServerPlayer, UUID, boolean)}
+     * when the shipment type isn't known, i.e. you have a {@code Shipment<?>} object.
+     */
+    public TransferContext deliverToPlayer(ServerPlayer player, boolean requireExact) {
+        return FTBEconomyAPI.api().getTradeResourceTypeRegistry().getTransferHandler(key)
+                .map(h -> h.deliver(this, player, player.getUUID(), requireExact))
                 .orElse(TransferContext.FAILURE);
     }
 
@@ -73,25 +95,11 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
         return units == 1 ? this : new Shipment<>(key, LongMath.checkedMultiply(amount, units));
     }
 
-    /**
-     * Attempt to deliver this shipment to the given player, using a registered {@link PlayerTransferHandler} for the
-     * trade resource key. This doesn't immediately deliver the shipment, but returns a transfer context, which can be
-     * used to apply the transfer; <em>do not cache the transfer context for later</em>.
-     *
-     * @param player the player to delivery to
-     * @param requireExact if true, the entire shipment must be deliverable (if not, nothing is delivered);
-     *                     if false, as much as possible will be delivered
-     * @return a transfer context indicating the success or failure of the operation
-     */
-    public TransferContext deliverToPlayer(ServerPlayer player, boolean requireExact) {
-        return FTBEconomyAPI.api().getTradeResourceTypeRegistry().getTransferHandler(key)
-                .map(h -> h.deliver(this, player, player.getUUID(), requireExact))
-                .orElse(TransferContext.FAILURE);
-    }
-
     @ApiStatus.Internal
     public CompoundTag toNBT() {
-        return Util.make(MiscUtil.singleLineSNBT(), tag -> {
+        SNBTCompoundTag nbt = new SNBTCompoundTag();
+        nbt.singleLine();
+        return Util.make(nbt, tag -> {
             tag.put("key", TradeResourceKey.toNBT(key));
             tag.putLong("amount", amount);
         });
@@ -100,12 +108,18 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
     @ApiStatus.Internal
     public static Optional<Shipment<?>> fromNBT(CompoundTag c) {
         return TradeResourceKey.fromNBT(c.getCompound("key"))
-//                .map(key -> untyped(key, c.getLong("amount")));
-                .map(key -> key.makeShipment(c.getLong("amount")));
+                .map(key -> key.createShipment(c.getLong("amount")));
     }
 
-//    private static Shipment<?> untyped(TradeResourceKey<?> key, long amount) {
-//        //noinspection rawtypes,unchecked
-//        return new Shipment(key, amount);
-//    }
+    @ApiStatus.Internal
+    public void toNetwork(FriendlyByteBuf buf) {
+        TradeResourceKey.toNetwork(buf, key);
+        buf.writeLong(amount);
+    }
+
+    @ApiStatus.Internal
+    public static Optional<Shipment<?>> fromNetwork(FriendlyByteBuf buf) {
+        return TradeResourceKey.fromNetwork(buf)
+                .map(key -> key.createShipment(buf.readLong()));
+    }
 }

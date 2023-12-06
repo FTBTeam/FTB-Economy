@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,6 +20,14 @@ public interface Shop {
      * @return the shop's owner ID
      */
     UUID getOwnerId();
+
+    /**
+     * Get this shop's display name; for player shops, this is the player's displayer name, and for server shops, it
+     * is a custom name which is set when the shop is created, and can be changed later.
+     *
+     * @return the shop's display name
+     */
+    String getDisplayName();;
 
     boolean isServerShop();
 

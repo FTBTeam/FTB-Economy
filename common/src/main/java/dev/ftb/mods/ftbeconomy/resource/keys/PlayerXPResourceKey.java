@@ -34,4 +34,9 @@ public class PlayerXPResourceKey extends TradeResourceKey.Simple<PlayerXPResourc
     public Component getDescription() {
         return DESC;
     }
+
+    @Override
+    public int naturalStackSize() {
+        return 10;
+    }
 }

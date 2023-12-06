@@ -114,10 +114,26 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
         );
     }
 
-    default Shipment<T> makeShipment(long amount) {
+    /**
+     * Create a {@link Shipment} of this resource key with the given amount.
+     *
+     * @param amount the amount of resources in the shipment
+     * @return the newly-created Shipment
+     * @apiNote this is preferable to using {@link Shipment#of(TradeResourceKey, long)} when the resource type isn't
+     * known (i.e. you have a {@code TradeResourceKey<?>}) to keep generics happy.
+     */
+    default Shipment<T> createShipment(long amount) {
         //noinspection unchecked
         return new Shipment<>((T)this, amount);
     }
+
+    /**
+     * Get this resource's natural stack size, which is number of resources extracted from the Stock Manager and
+     * Receiving Station when the button is Ctrl-clicked.
+     *
+     * @return the resource's natural stack size
+     */
+    int naturalStackSize();
 
     /**
      * A simple trade resource key implementation which can be extended, for keys which don't have any extra data.

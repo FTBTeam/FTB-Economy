@@ -37,7 +37,8 @@ public class ModLootTableProvider extends LootTableProvider {
         protected Iterable<Block> getKnownBlocks() {
             return List.of(
                     ModBlocks.STOCK_MANAGER.get(),
-                    ModBlocks.RECEIVING_STATION.get()
+                    ModBlocks.RECEIVING_STATION.get(),
+                    ModBlocks.SHOP.get()
             );
         }
 

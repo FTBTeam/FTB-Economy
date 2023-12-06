@@ -107,13 +107,19 @@ public interface PlayerTransferHandler<T extends TradeResourceKey<T>> {
         long transferred();
 
         /**
-         * Actually apply the transfer, making modifications to the player.
+         * Actually apply the transfer, making modifications to the player. If {@link #successful()} returns true and
+         * this is called promptly, i.e. before any other changes are made to the player, this is guaranteed to succeed.
          *
          * @throws IllegalStateException if called on an unsuccessful transfer context, or if the modification failed
          *     (which should only occur if the underlying storage was changed between getting and applying the context)
          */
         void apply();
 
+        /**
+         * Convenience method to run some code on the context, if it is a successful one.
+         *
+         * @param consumer consumer for code to run on the transfer context
+         */
         default void onSuccess(Consumer<TransferContext> consumer) {
             if (successful()) consumer.accept(this);
         }

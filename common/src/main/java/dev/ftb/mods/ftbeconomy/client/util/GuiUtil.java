@@ -1,7 +1,11 @@
 package dev.ftb.mods.ftbeconomy.client.util;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.gui.components.ImageWidget;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.resources.ResourceLocation;
 
 public class GuiUtil {
     public static void drawPanel(GuiGraphics graphics, Rect2i area, int bgColor, int borderColor, BorderStyle borderStyle, int borderWidth) {
@@ -11,6 +15,8 @@ public class GuiUtil {
         graphics.fill(area.getX(), area.getY(), xMax, yMax, bgColor);
 
         graphics.pose().pushPose();
+        // yeah I really want integer division here.  float division would look all mixely
+        //noinspection IntegerDivisionInFloatingPointContext
         graphics.pose().translate(-borderWidth / 2, -borderWidth / 2, 0);
 
         int brCol = borderStyle.bottomRight(bgColor, borderColor);
@@ -65,6 +71,10 @@ public class GuiUtil {
 
     private static int makeRGB(int a, int r, int g, int b) {
         return a << 24 | r << 16 | g << 8 | b;
+    }
+
+    public static ImageButton make16x16ImageButton(ResourceLocation texture, Button.OnPress onPress) {
+        return new ImageButton(0, 0, 16, 16, 0, 0, 0, texture, 16, 16, onPress);
     }
 
     public enum BorderStyle {

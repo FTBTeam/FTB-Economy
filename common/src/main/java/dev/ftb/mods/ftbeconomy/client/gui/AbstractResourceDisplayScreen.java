@@ -8,7 +8,6 @@ import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.IconWidget;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
-import dev.ftb.mods.ftbeconomy.client.util.GuiUtil;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
@@ -21,23 +20,22 @@ import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.LayoutSettings;
 import net.minecraft.client.gui.layouts.SpacerElement;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBlockEntity, M extends AbstractEconomyMenu<BE>>
-        extends AbstractContainerScreen<M>
+        extends AbstractEconomyScreen<BE, M>
         implements SyncListeningScreen
 {
+    private static final int LIST_WIDTH = 153;
+
     private static DisplayOrder displayOrder = DisplayOrder.AMOUNT_DESC; // remember across gui invocations
 
-    private StockList sdList;
+    private ResourceList resourceList;
     private EditBox searchBox;
 
     public AbstractResourceDisplayScreen(M containerMenu, Inventory inventory, Component component) {
@@ -46,18 +44,18 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
         imageWidth = 284;
         imageHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight() * 3 / 4;
 
-        menu.repositionPlayerSlots(imageHeight);
+        menu.repositionSlots(imageWidth, imageHeight);
     }
 
     @Override
     protected void init() {
         super.init();
 
-        sdList = new StockList(minecraft, 153, getListHeight(), topPos + 20, topPos + 20 + getListHeight());
-        sdList.setLeftPos(leftPos + 8);
-        sdList.setRenderBackground(false);
-        sdList.setRenderTopAndBottom(false);
-        addWidget(sdList);
+        resourceList = new ResourceList(minecraft, getListWidth(), getListHeight(), topPos + 20, topPos + 20 + getListHeight());
+        resourceList.setLeftPos(leftPos + 8);
+        resourceList.setRenderBackground(false);
+        resourceList.setRenderTopAndBottom(false);
+        addWidget(resourceList);
 
         GridLayout gridLayout = new GridLayout().rowSpacing(2);
         gridLayout.setPosition(leftPos + 175, topPos + 20);
@@ -72,62 +70,29 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
                 .withInitialValue(displayOrder)
                 .create(0, 0, 100, font.lineHeight + 8,
                         Component.translatable("ftbeconomy.gui.display_order"),
-                        (btn, val) -> sdList.setDisplayOrder(val)
+                        (btn, val) -> resourceList.setDisplayOrder(val)
                 ), 3, 0
         );
 
         gridLayout.arrangeElements();
         gridLayout.visitWidgets(this::addRenderableWidget);
 
-        searchBox.setResponder(sdList::onFilterChanged);
+        searchBox.setResponder(resourceList::onFilterChanged);
     }
 
-    private int getListHeight() {
+    @Override
+    protected int getListWidth() {
+        return LIST_WIDTH;
+    }
+
+    @Override
+    protected AbstractSelectionList<?> getList() {
+        return resourceList;
+    }
+
+    @Override
+    protected int getListHeight() {
         return imageHeight - 110;
-    }
-
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
-
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-
-        sdList.render(guiGraphics, mouseX, mouseY, partialTick);
-
-        renderTooltip(guiGraphics, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int i, int j) {
-        guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, NordColors.FROST_0.rgb(), false);
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos, topPos, imageWidth, imageHeight),
-                NordColors.POLAR_NIGHT_1.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_1.withAlpha(255).rgba(), GuiUtil.BorderStyle.OUTSET, 2);
-        GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos + 7, topPos + 20, 161, getListHeight()),
-                NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), GuiUtil.BorderStyle.INSET, 1);
-
-        for (Slot slot : menu.slots) {
-            GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos + slot.x - 1, topPos + slot.y - 1, 17, 17),
-                    NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), GuiUtil.BorderStyle.INSET, 1);
-        }
-    }
-
-    @Override
-    public void resize(Minecraft minecraft, int width, int height) {
-        this.width = width;
-        this.height = height;
-
-        imageHeight = height * 3 / 4;
-        topPos = (this.height - imageHeight) / 2;
-
-        menu.repositionPlayerSlots(imageHeight);
-        sdList.updateSize(161, getListHeight(), topPos + 20, topPos + 20 + getListHeight());
-        sdList.setLeftPos(leftPos);
-
-        this.repositionElements();
     }
 
     @Override
@@ -143,20 +108,14 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
     @Override
     public void onDataSynced() {
-        sdList.addChildren();
-    }
-
-    @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        // because AbstractContainerScreen swallows mouse drag events
-        return sdList.mouseDragged(mx, my, button, dx, dy) || super.mouseDragged(mx, my, button, dx, dy);
+        resourceList.addChildren();
     }
 
     protected abstract Optional<Button> createListEntryButton(TradeResourceKey<?> key);
 
     protected abstract Shop.StoreType storeType();
 
-    private class StockList extends AbstractSelectionList<StockList.StockElement> {
+    private class ResourceList extends AbstractSelectionList<ResourceList.StockElement> {
         private static final Comparator<Shipment<?>> AMOUNT_THEN_NAME = Comparator.<Shipment<?>>
                 comparingLong(Shipment::amount).thenComparing(s -> s.key().getDescription().getString());
         private static final Comparator<Shipment<?>> NAME_THEN_AMOUNT = Comparator.<Shipment<?>,String>
@@ -164,7 +123,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
         private String filter = "";
 
-        public StockList(Minecraft minecraft, int width, int height, int top, int bottom) {
+        public ResourceList(Minecraft minecraft, int width, int height, int top, int bottom) {
             super(minecraft, width, height, top, bottom, 25);
 
             addChildren();
@@ -175,7 +134,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
             SyncedResources.getStore(storeType()).getAllStored().forEach((key, amount) -> {
                 if (filter.isEmpty() || key.getDescription().getString().toLowerCase(Locale.ROOT).contains(filter)) {
-                    entries.add(new StockElement(key.makeShipment(amount)));
+                    entries.add(new StockElement(key.createShipment(amount)));
                 }
             });
 
@@ -194,7 +153,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
         @Override
         public int getRowWidth() {
-            return 153;
+            return LIST_WIDTH;
         }
 
         @Override
@@ -256,7 +215,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
             @Override
             public boolean mouseClicked(double x, double y, int button) {
-                AbstractResourceDisplayScreen.StockList.this.setSelected(this);
+                ResourceList.this.setSelected(this);
                 if (actionButton != null) {
                     actionButton.mouseClicked(x, y, button);
                 }

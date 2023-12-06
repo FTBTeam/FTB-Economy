@@ -26,12 +26,17 @@ public class FTBCoinResourceKey extends TradeResourceKey.Simple<FTBCoinResourceK
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(Long.toString(amount)).withStyle(ChatFormatting.YELLOW)
+        return Component.literal(Long.toString(amount))
                 .append(" ").append(DESC.copy().withStyle(ChatFormatting.GREEN));
     }
 
     @Override
     public Component getDescription() {
         return DESC;
+    }
+
+    @Override
+    public int naturalStackSize() {
+        return 1000;
     }
 }

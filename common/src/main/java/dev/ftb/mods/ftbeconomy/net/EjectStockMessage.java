@@ -34,7 +34,7 @@ public class EjectStockMessage extends AbstractC2SResourceMessage {
                 ResourceStore stock = shop.getStock();
                 long toEject = amount < 0 ? stock.getStoredAmount(key) : Math.min(amount, stock.getStoredAmount(key));
                 if (toEject > 0) {
-                    stock.moveResources(shop.getPaymentReceivedStore(), key.makeShipment(toEject));
+                    stock.moveResources(shop.getPaymentReceivedStore(), key.createShipment(toEject));
                 }
             });
         }

@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.resource.keys;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceSerializer;
+import dev.ftb.mods.ftbeconomy.client.util.GuiUtil;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -47,8 +48,7 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
 
     @Override
     public Component getDescription(long amount) {
-        // TODO a better formatting method for the amount?
-        return Component.literal(Long.toString(amount)).append(" x ").append(stack.getDisplayName());
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" x ").append(stack.getDisplayName());
     }
 
     @Override
@@ -77,6 +77,11 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
     @Override
     public Optional<CompoundTag> extraNBT() {
         return Optional.ofNullable(getSerializer().toNBT(this));
+    }
+
+    @Override
+    public int naturalStackSize() {
+        return stack.getMaxStackSize();
     }
 
     public static ItemStack getStack(TradeResourceKey<?> key) {

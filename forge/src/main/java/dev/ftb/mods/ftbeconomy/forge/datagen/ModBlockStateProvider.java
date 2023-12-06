@@ -23,6 +23,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     protected void registerStatesAndModels() {
         registerOrientableBlock(ModBlocks.STOCK_MANAGER.get(), ModBlocks.BLOCKS.getRegistrar());
         registerOrientableBlock(ModBlocks.RECEIVING_STATION.get(), ModBlocks.BLOCKS.getRegistrar());
+        registerOrientableBlock(ModBlocks.SHOP.get(), ModBlocks.BLOCKS.getRegistrar());
     }
 
     private void registerOrientableBlock(Block block, Registrar<Block> registrar) {

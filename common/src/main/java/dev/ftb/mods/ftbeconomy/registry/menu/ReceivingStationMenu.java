@@ -15,12 +15,10 @@ import java.util.Optional;
 public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBlockEntity> {
     public ReceivingStationMenu(int id, Inventory inventory, BlockPos pos) {
         super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, pos);
-
-        addPlayerSlots(inventory, 8, 84);
     }
 
     public ReceivingStationMenu(int id, Inventory inventory, FriendlyByteBuf buf) {
-        this(id, inventory, buf.readBlockPos());
+        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, buf);
     }
 
     @Override
@@ -28,7 +26,7 @@ public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBl
         super.removed(player);
 
         if (player instanceof ServerPlayer sp) {
-            blockEntity.getConnectedShop().ifPresent(shop -> {
+            getConnectedShop().ifPresent(shop -> {
                 if (shop instanceof AbstractShop as) {
                     as.removeObservingPlayer(sp, Shop.StoreType.PAYMENT_RECEIVED);
                 }
@@ -36,7 +34,8 @@ public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBl
         }
     }
 
-    public Optional<Shop> getShop() {
-        return blockEntity != null ? blockEntity.getConnectedShop() : Optional.empty();
+    @Override
+    protected void addSlots(Inventory inventory) {
+        addPlayerSlots(inventory, 8, 80);
     }
 }

@@ -7,7 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop.StoreType;
-import dev.ftb.mods.ftbeconomy.client.ClientUtil;
+import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -85,7 +85,7 @@ public class SyncResourcesMessage extends BaseS2CMessage {
             synced.clear();
         }
         resources.forEach(synced::setStock);
-        ClientUtil.refreshGuiIfOpen();
+        FTBEconomyClient.refreshGuiIfOpen();
     }
 
     public static void sync(ServerPlayer player, ResourceStore store) {

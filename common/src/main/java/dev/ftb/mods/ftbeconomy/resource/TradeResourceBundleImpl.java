@@ -7,6 +7,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 
 import java.util.*;
@@ -119,6 +120,20 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
                     Shipment.fromNBT(c).ifPresent(shipments::add);
                 }
             });
+            return new TradeResourceBundleImpl(shipments);
+        }
+
+        public static void toNetwork(FriendlyByteBuf buf, TradeResourceBundle bundle) {
+            buf.writeVarInt(bundle.getResources().size());
+            bundle.getResources().forEach(shipment -> shipment.toNetwork(buf));
+        }
+
+        public static TradeResourceBundle fromNetwork(FriendlyByteBuf buf) {
+            int n = buf.readVarInt();
+            List<Shipment<?>> shipments = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                Shipment.fromNetwork(buf).ifPresent(shipments::add);
+            }
             return new TradeResourceBundleImpl(shipments);
         }
     }

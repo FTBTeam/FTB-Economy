@@ -9,4 +9,9 @@ public class PlatformUtil {
     public static boolean canItemStacksStack(@NotNull ItemStack s1, @NotNull ItemStack s2) {
         throw new AssertionError();
     }
+
+    @ExpectPlatform
+    public static boolean isFluidTank(ItemStack stack) {
+        throw new AssertionError();
+    }
 }

@@ -47,8 +47,7 @@ public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourc
 
     @Override
     public Component getDescription(long amount) {
-        // TODO a better formatting method for the amount?
-        return Component.literal(Long.toString(amount)).append("mB ").append(stack.getName());
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append("mB ").append(stack.getName());
     }
 
     @Override
@@ -72,6 +71,11 @@ public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourc
     @Override
     public Optional<CompoundTag> extraNBT() {
         return Optional.ofNullable(getSerializer().toNBT(this));
+    }
+
+    @Override
+    public int naturalStackSize() {
+        return 1000;
     }
 
     public static class FluidTradeResourceSerializer implements TradeResourceSerializer<FluidTradeResourceKey> {
