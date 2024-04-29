@@ -5,8 +5,8 @@ import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage.OpenOp;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
+import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSelectionList;
@@ -44,7 +44,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
             // TODO handle case where no block entity (using shopping tablet)
             BlockPos pos = blockEntity == null ? null : blockEntity.getBlockPos();
             addRenderableWidget(Button.builder(txt, b -> new RequestGUIChangeMessage(pos, OpenOp.OPEN_SHOP_SELECT).sendToServer())
-                    .pos(leftPos + imageWidth - 10 - w, topPos + 2)
+                    .pos(leftPos + imageWidth - 12 - w, topPos + 4)
                     .size(w + 8, 16)
                     .tooltip(Tooltip.create(Component.literal("Change Connected Shop"))).build());
         } else {
@@ -90,8 +90,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
 
     @Override
     protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos, topPos, imageWidth, imageHeight),
-                NordColors.POLAR_NIGHT_1.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_1.withAlpha(255).rgba(), GuiUtil.BorderStyle.OUTSET, 2);
+        GuiUtil.drawBackground(guiGraphics, leftPos, topPos, imageWidth, imageHeight);
         GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos + 7, getListTop(), getListWidth() + 8, getListHeight()),
                 NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), GuiUtil.BorderStyle.INSET, 1);
 

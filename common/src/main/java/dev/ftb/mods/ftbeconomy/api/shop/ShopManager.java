@@ -27,4 +27,6 @@ public interface ShopManager {
     Collection<PlayerShop> allPlayerShops();
 
     Collection<ServerShop> allServerShops();
+
+    Optional<TradeOffer> getOfferById(long offerId);
 }

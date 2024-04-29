@@ -21,6 +21,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -236,6 +237,8 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     protected abstract String getSaveSubPath();
+
+    public abstract void tryDeliverPendingResources(MinecraftServer server);
 
     protected final void onResourceChanged(ResourceStoreImpl store, @Nullable TradeResourceKey<?> key, long newAmount) {
         if (observingPlayers.containsKey(store.getStoreType())) {

@@ -2,9 +2,7 @@ package dev.ftb.mods.ftbeconomy.client;
 
 import dev.architectury.event.events.client.ClientLifecycleEvent;
 import dev.architectury.event.events.client.ClientPlayerEvent;
-import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.registry.menu.MenuRegistry;
-import dev.ftb.mods.ftbeconomy.FTBEconomyEventHandler;
 import dev.ftb.mods.ftbeconomy.api.event.client.TradeResourceKeyIconEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
@@ -23,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -76,16 +75,22 @@ public class FTBEconomyClient {
         Minecraft.getInstance().setScreen(new ShopSelectionScreen(pos, serverNames));
     }
 
+    public static void openCheckoutScreen(BlockPos pos) {
+        Minecraft.getInstance().setScreen(new CheckoutScreen(pos));
+    }
+
     public static void refreshGuiIfOpen() {
         refreshGuiIfOpen(null);
     }
 
-    public static void refreshGuiIfOpen(Component problem) {
+    public static void refreshGuiIfOpen(@Nullable Component statusMsg) {
         if (Minecraft.getInstance().screen instanceof SyncListeningScreen s) {
             s.onDataSynced();
-            if (problem != null) {
-                s.notifyProblem(problem);
+            if (statusMsg != null) {
+                s.notifyProblem(statusMsg);
             }
+        } else if (statusMsg != null) {
+            Minecraft.getInstance().player.displayClientMessage(statusMsg, false);
         }
     }
 }

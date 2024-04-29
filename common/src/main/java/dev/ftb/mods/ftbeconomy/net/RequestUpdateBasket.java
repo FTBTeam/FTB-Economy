@@ -16,16 +16,16 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public class RequestUpdateBasket extends BaseC2SMessage {
     private final long offerId;
-    private final int count;
+    private final int adjustment;
 
-    public RequestUpdateBasket(long offerId, int count) {
+    public RequestUpdateBasket(long offerId, int adjustment) {
         this.offerId = offerId;
-        this.count = count;
+        this.adjustment = adjustment;
     }
 
     public RequestUpdateBasket(FriendlyByteBuf buf) {
         offerId = buf.readLong();
-        count = buf.readVarInt();
+        adjustment = buf.readVarInt();
     }
 
     @Override
@@ -36,17 +36,19 @@ public class RequestUpdateBasket extends BaseC2SMessage {
     @Override
     public void write(FriendlyByteBuf buf) {
         buf.writeLong(offerId);
-        buf.writeVarInt(count);
+        buf.writeVarInt(adjustment);
     }
 
     @Override
     public void handle(NetworkManager.PacketContext context) {
-        if (context.getPlayer() instanceof ServerPlayer serverPlayer && serverPlayer.containerMenu instanceof ShopMenu shopMenu) {
+        if (adjustment != 0 && context.getPlayer() instanceof ServerPlayer serverPlayer && serverPlayer.containerMenu instanceof ShopMenu shopMenu) {
             shopMenu.getConnectedShop().ifPresent(shop -> {
                 shop.getOfferById(offerId).ifPresentOrElse(offer -> {
                     PurchasingAgent purchasingAgent = FTBEconomyAPI.api().getPurchasingAgent(serverPlayer);
-                    boolean added = purchasingAgent.addToBasket(offer, count);
-                    SyncBasketMessage.syncTo(serverPlayer, added, added ? Component.empty() : purchasingAgent.getLastProblem());
+                    boolean ok = adjustment > 0 ?
+                            purchasingAgent.addToBasket(offer, adjustment) :
+                            purchasingAgent.removeFromBasket(offer, -adjustment);
+                    SyncBasketMessage.syncTo(serverPlayer, ok ? null : purchasingAgent.getLastProblem());
                 }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown offer " + offerId).withStyle(ChatFormatting.RED), false));
             });
         }

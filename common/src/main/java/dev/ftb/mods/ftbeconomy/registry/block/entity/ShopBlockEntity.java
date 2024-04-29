@@ -33,7 +33,7 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
                     new SyncTradeOffersMessage(shop.allOffers(), SyncTradeOffersMessage.SyncOp.REPLACE).sendTo(serverPlayer);
-                    SyncBasketMessage.syncTo(serverPlayer, true, Component.empty());
+                    SyncBasketMessage.syncTo(serverPlayer, null);
                 }
         );
     }

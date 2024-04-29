@@ -65,6 +65,11 @@ public class FakeItemResourceKey implements TradeResourceKey<FakeItemResourceKey
         return Optional.ofNullable(getSerializer().toNBT(this));
     }
 
+    @Override
+    public int naturalStackSize() {
+        return 64;
+    }
+
     public record FakeStack(String name, CompoundTag tag) {
         public CompoundTag save(CompoundTag compoundTag) {
             compoundTag.putString("name", name);

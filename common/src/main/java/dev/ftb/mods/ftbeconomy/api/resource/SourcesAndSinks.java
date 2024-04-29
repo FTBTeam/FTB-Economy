@@ -1,25 +1,27 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+
 import java.util.UUID;
 
 /**
  * Some convenience methods for obtaining source and sink objects for the various resource stores in a shop.
  */
 public interface SourcesAndSinks {
-    ResourceSource shopStockSource(UUID playerId);
+    ResourceSource shopStockSource(Shop shop);
 
-    ResourceSource shopPaymentReceivedSource(UUID playerId);
+    ResourceSource shopPaymentReceivedSource(Shop shop);
 
-    ResourceSource shopPlayerPendingSource(UUID playerId);
+    ResourceSource shopPlayerPendingSource(Shop shop);
 
-    ResourceSource shopReservedSource(UUID playerId, UUID reservedForId);
+    ResourceSource shopReservedSource(Shop shop, UUID reservedForId);
 
-    ResourceSink shopStockSink(UUID playerId);
+    ResourceSink shopStockSink(Shop shop);
 
-    ResourceSink shopPaymentReceivedSink(UUID playerId);
+    ResourceSink shopPaymentReceivedSink(Shop shop);
 
-    ResourceSink shopPlayerPendingSink(UUID playerId);
+    ResourceSink shopPlayerPendingSink(Shop shop);
 
-    ResourceSink shopReservedSink(UUID playerId, UUID reservedForId);
+    ResourceSink shopReservedSink(Shop shop, UUID reservedForId);
 
 }

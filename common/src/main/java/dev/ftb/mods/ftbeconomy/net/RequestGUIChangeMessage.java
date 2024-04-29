@@ -54,8 +54,8 @@ public class RequestGUIChangeMessage extends BaseC2SMessage {
                         new OpenShopSelectMessage(pos, shops).sendTo(sp);
                     }
                 }
-                case OPEN_ADD_TRADE, OPEN_BASKET -> {
-                    sp.closeContainer();
+                case OPEN_ADD_TRADE, OPEN_CHECKOUT -> {
+//                    sp.closeContainer();
                     new OpenNonMenuScreenMessage(pos, op).sendTo(sp);
                 }
                 case REOPEN_ORIGINAL -> {
@@ -75,7 +75,7 @@ public class RequestGUIChangeMessage extends BaseC2SMessage {
     public enum OpenOp {
         OPEN_SHOP_SELECT,
         OPEN_ADD_TRADE,
-        OPEN_BASKET,
+        OPEN_CHECKOUT,
         REOPEN_ORIGINAL
     }
 }

@@ -18,6 +18,7 @@ public interface FTBEconomyNet {
 	MessageType REQUEST_WITHDRAW_OFFER = NET.registerC2S("request_withdraw_offer", RequestWithdrawOfferMessage::new);
 	MessageType REQUEST_UPDATE_BASKET = NET.registerC2S("request_update_basket", RequestUpdateBasket::new);
 	MessageType SYNC_BASKET = NET.registerS2C("sync_basket", SyncBasketMessage::new);
+	MessageType PLACE_ORDER = NET.registerC2S("place_order", PlaceOrderMessage::new);
 
     static void init() {
 	}

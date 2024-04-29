@@ -11,6 +11,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,6 +28,10 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
 
     public ServerShopImpl(UUID ownerId) {
         super(ownerId);
+    }
+
+    private ServerShopImpl(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
+        super(ownerId, stock, paymentReceived, playerPending, reserved);
     }
 
     @Override
@@ -50,13 +55,20 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
         return SERVER_PATH;
     }
 
-    private ServerShopImpl(UUID ownerId, ResourceStoreImpl stock, ResourceStoreImpl paymentReceived, ResourceStoreImpl playerPending, Map<UUID, ResourceStoreImpl> reserved) {
-        super(ownerId, stock, paymentReceived, playerPending, reserved);
+    @Override
+    public void tryDeliverPendingResources(MinecraftServer server) {
+        // Server shops don't have a player to deliver to, so anything which turns up in player-pending
+        // (which doesn't normally happen) just gets moved into payment-received for extraction
+        ResourceStore pending = getPlayerPendingStore();
+        ResourceStore received = getPaymentReceivedStore();
+        pending.getAllStored().forEach((key, amount) ->
+                pending.moveResources(received, key.createShipment(amount))
+        );
     }
 
     public void runRestockRules() {
         ResourceStore stock = getStock();
-        long now = System.currentTimeMillis();
+        long now = Util.getEpochMillis();
 
         restockRules.forEach(rule -> {
             TradeResourceKey<?> key = rule.key();

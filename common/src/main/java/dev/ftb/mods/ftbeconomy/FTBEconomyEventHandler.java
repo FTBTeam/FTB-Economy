@@ -21,6 +21,7 @@ public class FTBEconomyEventHandler {
 
         CommandRegistrationEvent.EVENT.register(FTBEconomyCommands::register);
 
+        TradeOfferEvent.TRADE_OFFER_ADDED_POST.register(ShopManagerImpl.INSTANCE::onOfferAdded);
         TradeOfferEvent.TRADE_OFFER_WITHDRAWN.register(ShopManagerImpl.INSTANCE::onOfferWithdrawn);
     }
 

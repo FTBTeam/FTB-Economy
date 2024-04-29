@@ -4,6 +4,7 @@ import dev.architectury.networking.NetworkManager;
 import dev.architectury.networking.simple.BaseS2CMessage;
 import dev.architectury.networking.simple.MessageType;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
+import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 
@@ -38,9 +39,7 @@ public class OpenNonMenuScreenMessage extends BaseS2CMessage {
     @Override
     public void handle(NetworkManager.PacketContext context) {
         switch (op) {
-            case OPEN_BASKET -> {
-
-            }
+            case OPEN_CHECKOUT -> FTBEconomyClient.openCheckoutScreen(pos);
             case OPEN_ADD_TRADE -> {
 
             }

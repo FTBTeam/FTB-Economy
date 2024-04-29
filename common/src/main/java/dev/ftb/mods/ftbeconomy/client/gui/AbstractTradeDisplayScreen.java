@@ -97,7 +97,7 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
         gridLayout.visitWidgets(this::addRenderableWidget);
 
         boolean shouldAddOfferButton = isOwnShop() || getMenu().isServerShop() && minecraft.player.hasPermissions(2);
-        boolean shouldAddBasketButton = true; // !isOwnShop();
+        boolean shouldAddCheckoutButton = true; // !isOwnShop();
 
         if (shouldAddOfferButton) {
             Button addOfferButton = TextAndImageButton.builder(Component.translatable("ftbeconomy.gui.add_trade"), b -> requestOpenScreen(OpenOp.OPEN_ADD_TRADE))
@@ -106,8 +106,8 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
             addOfferButton.setWidth(imageWidth - LIST_WIDTH - 28);
             addRenderableWidget(addOfferButton);
         }
-        if (shouldAddBasketButton) {
-            Button basketButton = Button.builder(Component.translatable("ftbeconomy.gui.basket"), b -> requestOpenScreen(OpenOp.OPEN_BASKET))
+        if (shouldAddCheckoutButton) {
+            Button basketButton = Button.builder(Component.translatable("ftbeconomy.gui.checkout"), b -> requestOpenScreen(OpenOp.OPEN_CHECKOUT))
                     .build();
             basketButton.setPosition(leftPos + LIST_WIDTH + 22, topPos + imageHeight - (shouldAddOfferButton ? 48 : 24));
             basketButton.setWidth(imageWidth - LIST_WIDTH - 28);
@@ -229,26 +229,17 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
                 this.gridLayout = new GridLayout();
 
                 int nInBasket = SyncedResources.getBasket().getOrDefault(offer, PurchasingAgent.BasketEntry.EMPTY).units();
-                Component basketCount = nInBasket == 0 ? Component.empty() : Component.literal(String.valueOf(nInBasket)).withStyle(ChatFormatting.GREEN);
 
-                List<Component> tooltipLines = new ArrayList<>();
-                Component displayName = Component.literal(offer.getShop().getDisplayName()).withStyle(ChatFormatting.AQUA);
-                tooltipLines.add(Component.translatable("ftbeconomy.gui.is_selling", displayName).withStyle(ChatFormatting.YELLOW));
-                tooltipLines.addAll(offer.offering().getDisplayStrings());
-                tooltipLines.add(Component.translatable("ftbeconomy.gui.in_return_for").withStyle(ChatFormatting.YELLOW));
-                tooltipLines.addAll(offer.asking().getDisplayStrings());
-                if (nInBasket > 0) {
-                    tooltipLines.add(Component.empty());
-                    tooltipLines.add(Component.literal(nInBasket + " units in Shopping Basket").withStyle(ChatFormatting.GREEN));
-                }
+                List<Component> tooltipLines = buildInfoTooltip(offer, nInBasket);
 
                 GridLayout leftPanel = new GridLayout();
                 ImageButton infoButton = leftPanel.addChild(GuiUtil.make16x16ImageButton(Textures.INFO, b -> {}), 0, 0,  LayoutSettings.defaults().alignHorizontallyCenter());
+                infoButton.setTooltip(Tooltip.create(MiscUtil.multilineComponent(tooltipLines)));
                 if (nInBasket > 0) {
                     leftPanel.addChild(new IconWidget(16, 16, Icon.getIcon(Textures.BASKET1).withTint(NordColors.POLAR_NIGHT_4)), 1, 0, LayoutSettings.defaults().alignHorizontallyCenter());
                 }
+                Component basketCount = nInBasket == 0 ? Component.empty() : Component.literal(String.valueOf(nInBasket)).withStyle(ChatFormatting.GREEN);
                 leftPanel.addChild(new StringWidget(22, 16, basketCount, font), 1, 0);
-                infoButton.setTooltip(Tooltip.create(MiscUtil.multilineComponent(tooltipLines)));
                 gridLayout.addChild(leftPanel, 0, 0, LayoutSettings.defaults().alignVerticallyMiddle().paddingTop(1));
 
                 FrameLayout offeringGrid = new FrameLayout().setMinWidth(73);
@@ -278,6 +269,21 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
                 gridLayout.arrangeElements();
 
                 gridLayout.visitWidgets(children::add);
+            }
+
+            @NotNull
+            private static List<Component> buildInfoTooltip(TradeOffer offer, int nInBasket) {
+                List<Component> tooltipLines = new ArrayList<>();
+                Component displayName = Component.literal(offer.getShop().getDisplayName()).withStyle(ChatFormatting.AQUA);
+                tooltipLines.add(Component.translatable("ftbeconomy.gui.is_selling", displayName).withStyle(ChatFormatting.YELLOW));
+                tooltipLines.addAll(offer.offering().getDisplayStrings());
+                tooltipLines.add(Component.translatable("ftbeconomy.gui.in_return_for").withStyle(ChatFormatting.YELLOW));
+                tooltipLines.addAll(offer.asking().getDisplayStrings());
+                if (nInBasket > 0) {
+                    tooltipLines.add(Component.empty());
+                    tooltipLines.add(Component.literal(nInBasket + " units in Shopping Basket").withStyle(ChatFormatting.GREEN));
+                }
+                return tooltipLines;
             }
 
             private boolean shouldAddDelButton() {

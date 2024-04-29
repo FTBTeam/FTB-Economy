@@ -67,8 +67,7 @@ public class ShopSelectionScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(guiGraphics);
 
-        GuiUtil.drawPanel(guiGraphics, panelRect,
-                NordColors.POLAR_NIGHT_1.rgba(), NordColors.POLAR_NIGHT_1.rgba(), GuiUtil.BorderStyle.OUTSET, 2);
+        GuiUtil.drawBackground(guiGraphics, panelRect);
         GuiUtil.drawPanel(guiGraphics, listRect,
                 NordColors.POLAR_NIGHT_0.rgba(), NordColors.POLAR_NIGHT_0.rgba(), GuiUtil.BorderStyle.INSET, 1);
 

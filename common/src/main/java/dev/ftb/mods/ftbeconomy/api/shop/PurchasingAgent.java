@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 
 import com.google.common.math.IntMath;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import net.minecraft.Util;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,14 +15,23 @@ import java.util.UUID;
 /**
  * An agent which operates on behalf of a player (the "buyer") to carry out a purchase, handling all the necessary
  * transactions to swap offered and asking resources between the buyer and the shop(s) that the buyer is buying from.
+ * The purchasing agent also maintains a shopping basket for the buyer; items they are intending to buy but haven't
+ * committed to yet.
  */
 public interface PurchasingAgent {
+    /**
+     * Get the ID of the player that agent is operating for.
+     *
+     * @return the purchasing player's UUID
+     */
+    UUID getBuyerID();
+
     /**
      * Get an unmodifiable view of the buyer's current shopping basket; all the trade offers they have added, along
      * with the time the offer was added/modified, and the number of units of the offer in the basket.
      * <p>
      * Note that for every trade offer in the basket, resources for that offer will have been moved from the seller's
-     * stock to the reserved-for-player area in the seller's shop.
+     * stock to the reserved-for-player area in the seller's shop (see {@link Shop#getReservedStore(UUID)}).
      *
      * @return the player's shopping basket
      */
@@ -32,7 +42,7 @@ public interface PurchasingAgent {
      * temporarily reserved in the seller's shop for the buyer; they will be either transferred to the
      * buyer if they complete the purchase, or returned to the seller's stock if the purchase is cancelled.
      * <p>
-     * For this to be successful, the buyer must have sufficient resource to pay for the purchase, and the seller
+     * For this to be successful, the buyer must have sufficient resources to pay for the purchase, and the seller
      * must have sufficient resources in stock to reserve for the buyer.
      *
      * @param offer the trade offer to add to the basket
@@ -143,6 +153,14 @@ public interface PurchasingAgent {
     }
 
     /**
+     * Go through all shopping basket entries, and drop expiring entries; those entries which were last modified
+     * more than X milliseconds ago, where X is a threshold defined in the server config.
+     *
+     * @param now the current time, as returned by {@link Util#getMillis()}
+     */
+    void expireShoppingBasket(long now);
+
+    /**
      * Tracks the number of units of a particular trade offer which the buyer has added to their shopping basket,
      * along with the time of the most recent modification. The time may be used to expire basket entries for idle
      * players.
@@ -155,7 +173,7 @@ public interface PurchasingAgent {
 
         public BasketEntry add(long when, int adjust) {
             try {
-                return new BasketEntry(when, IntMath.checkedAdd(units, adjust));
+                return new BasketEntry(when, Math.max(0, IntMath.checkedAdd(units, adjust)));
             } catch (ArithmeticException e) {
                 return new BasketEntry(when, Integer.MAX_VALUE);
             }

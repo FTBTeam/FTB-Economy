@@ -1,9 +1,9 @@
 package dev.ftb.mods.ftbeconomy.client.util;
 
+import dev.ftb.mods.ftbeconomy.util.Textures;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.ImageWidget;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 
@@ -28,6 +28,14 @@ public class GuiUtil {
         graphics.fill(area.getX(), area.getY(), area.getX() + borderWidth, yMax, tlCol); // left
 
         graphics.pose().popPose();
+    }
+
+    public static void drawBackground(GuiGraphics graphics, Rect2i area) {
+        drawBackground(graphics, area.getX(), area.getY(), area.getWidth(), area.getHeight());
+    }
+
+    public static void drawBackground(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.blitNineSliced(Textures.BACKGROUND, x, y, width, height, 4, 32, 32, 0, 0);
     }
 
     public static int brighten(int color, float factor) {

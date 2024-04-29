@@ -22,11 +22,15 @@
   "ftbeconomy.gui.in_return_for": "in return for:",
   "ftbeconomy.gui.withdraw_offer": "Hold Shift to Withdraw Offer\n§7Ctrl-Shift: also eject unused stock for collection with a Receiving Station",
   "ftbeconomy.gui.add_trade": "Add Trade",
-  "ftbeconomy.gui.basket": "Basket & Checkout",
+  "ftbeconomy.gui.basket": "Basket",
+  "ftbeconomy.gui.checkout": "Checkout",
+  "ftbeconomy.gui.place_order": "Place Order",
   "ftbeconomy.message.basket.basket.zero_units": "Can't add zero units to basket!",
   "ftbeconomy.message.basket.basket_full": "Basket is full!",
   "ftbeconomy.message.basket.buyer_not_enough": "Buyer doesn't have enough resources!",
   "ftbeconomy.message.basket.seller_not_enough": "Seller doesn't have enough resources!",
   "ftbeconomy.message.basket.not_in_basket": "Order not in basket!",
-  "ftbeconomy.message.basket.cannot_move_resources": "Cannot restore resources from reserved to stock!?"
+  "ftbeconomy.message.basket.cannot_move_resources": "Cannot restore resources from reserved to stock!?",
+  "ftbeconomy.message.basket.expired": "One or more entries in your shopping basket expired",
+  "ftbeconomy.message.basket.order_placed": "%d/%d order(s) fulfilled!"
 }

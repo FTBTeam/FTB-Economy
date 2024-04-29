@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler.TransferContext;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
@@ -7,30 +8,45 @@ import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
+import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
+import dev.ftb.mods.ftbeconomy.util.FileLoader;
+import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import net.minecraft.Util;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.mutable.MutableInt;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class PurchasingAgentImpl implements PurchasingAgent {
+public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifiable<UUID> {
+    public static final String AGENT_PATH = "baskets";
+
     private final UUID buyerID;
     private Component lastProblem = Component.empty();
 
     private final Map<TradeOffer, BasketEntry> shoppingBasket = new Object2ObjectOpenHashMap<>();
-
-    public UUID getBuyerID() {
-        return buyerID;
-    }
+    private boolean needSave;
 
     public PurchasingAgentImpl(UUID buyerID) {
         this.buyerID = buyerID;
+    }
+
+    @Override
+    public UUID getBuyerID() {
+        return buyerID;
     }
 
     @Override
@@ -46,7 +62,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
 
         Shop sellerShop = offer.getShop();
 
-        long now = System.currentTimeMillis();
+        long now = Util.getEpochMillis();
         BasketEntry existing = shoppingBasket.getOrDefault(offer, new BasketEntry(now, 0));
 
         int actualUnits = Math.min(units, Integer.MAX_VALUE - existing.units());
@@ -88,6 +104,8 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         // all good; update the basket
         shoppingBasket.put(offer, existing.add(now, actualUnits));
 
+        needSave = true;
+
         return true;
     }
 
@@ -109,8 +127,10 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         if (toRemove == entry.units()) {
             shoppingBasket.remove(offer);
         } else {
-            shoppingBasket.put(offer, new BasketEntry(System.currentTimeMillis(), entry.units() - toRemove));
+            shoppingBasket.put(offer, new BasketEntry(Util.getEpochMillis(), entry.units() - toRemove));
         }
+
+        needSave = true;
 
         return true;
     }
@@ -128,19 +148,23 @@ public class PurchasingAgentImpl implements PurchasingAgent {
             ResourceStore stock = offer.getShop().getStock();
             ResourceStore reserved = offer.getShop().getReservedStore(buyerID);
 
-            // TODO it's possible for this fail: stock could be too full, or reserved was somehow interfered with
+            // TODO it's possible for this to fail: stock could be too full, or reserved was somehow interfered with
             //      decide how to handle cases where the reserved can't be moved back to stock successfully
             if (reserved.moveResources(stock, offer.offering(), entry.units())) {
                 toRemove.add(offer);
             }
         });
 
-        toRemove.forEach(shoppingBasket::remove);
+        if (!toRemove.isEmpty()) {
+            toRemove.forEach(shoppingBasket::remove);
+            needSave = true;
+        }
     }
 
     @Override
     public int completePurchase() {
         ServerPlayer buyer = getBuyingPlayer();
+        Shop buyerShop = FTBEconomyAPI.api().getOrCreatePlayerShop(buyerID);
         SourcesAndSinks sourcesAndSinks = FTBEconomyAPI.api().sourcesAndSinks();
 
         MutableInt successCount = new MutableInt(0);
@@ -151,7 +175,7 @@ public class PurchasingAgentImpl implements PurchasingAgent {
             TradeResourceBundle asking = offer.asking().multipleOf(entry.units());
             Map<TradeResourceKey<?>,Long> resourcesNeeded = asking.getResourcesAsMap();
 
-            // figure out what we can take from the player directly (assuming they're online)
+            // figure out what we can take from the buying player directly (assuming they're online)
             // don't extract it just yet, though (see below)
             Map<TradeResourceKey<?>,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
             fromPlayer.forEach((key, ctx) ->
@@ -160,12 +184,10 @@ public class PurchasingAgentImpl implements PurchasingAgent {
             resourcesNeeded.values().removeIf(v -> v == 0L);
             // what's left in resourcesNeeded now has to be found from the buyer's stock
 
-            UUID sellerId = offer.getShop().getOwnerId();
-
-            ResourceSource buyerStock = Transactable.start(sourcesAndSinks.shopStockSource(buyerID));
-            ResourceSource sellerReserved = Transactable.start(sourcesAndSinks.shopReservedSource(sellerId, buyerID));
-            ResourceSink sellerReceived = Transactable.start(sourcesAndSinks.shopPaymentReceivedSink(sellerId));
-            ResourceSink buyerPending = Transactable.start(sourcesAndSinks.shopPlayerPendingSink(buyerID));
+            ResourceSource buyerStock = Transactable.start(sourcesAndSinks.shopStockSource(buyerShop));
+            ResourceSource sellerReserved = Transactable.start(sourcesAndSinks.shopReservedSource(offer.getShop(), buyerID));
+            ResourceSink sellerReceived = Transactable.start(sourcesAndSinks.shopPaymentReceivedSink(offer.getShop()));
+            ResourceSink buyerPending = Transactable.start(sourcesAndSinks.shopPlayerPendingSink(buyerShop));
 
             TradeResourceBundle extractBundle = new TradeResourceBundleImpl(
                     resourcesNeeded.entrySet().stream()
@@ -174,12 +196,12 @@ public class PurchasingAgentImpl implements PurchasingAgent {
             );
             TradeResourceBundle insertBundle = offer.offering().multipleOf(entry.units());
 
-            boolean success = buyerStock.extractResources(extractBundle)
+            boolean isOK = buyerStock.extractResources(extractBundle)
                 && sellerReceived.insertResources(extractBundle)
                 && sellerReserved.extractResources(insertBundle)
                 && buyerPending.insertResources(insertBundle);
 
-            if (success) {
+            if (isOK) {
                 // extract any resources from the player that we checked for earlier
                 fromPlayer.values().forEach(TransferContext::apply);
 
@@ -188,12 +210,39 @@ public class PurchasingAgentImpl implements PurchasingAgent {
             }
 
             List.of(buyerStock, buyerPending, sellerReceived, sellerReserved)
-                    .forEach(t -> t.endTransaction(success));
+                    .forEach(t -> t.endTransaction(isOK));
         });
 
-        toRemove.forEach(shoppingBasket::remove);
+        if (!toRemove.isEmpty()) {
+            toRemove.forEach(shoppingBasket::remove);
+            needSave = true;
+        }
 
         return successCount.intValue();
+    }
+
+    @Override
+    public void expireShoppingBasket(long now) {
+        if (FTBEconomyServerConfig.getBasketTimeout() > 0) {
+            Set<TradeOffer> toRemove = new HashSet<>();
+            shoppingBasket.forEach((offer, entry) -> {
+                if (now - entry.timeAdded() > FTBEconomyServerConfig.getBasketTimeout()) {
+                    toRemove.add(offer);
+                }
+            });
+            boolean changed = false;
+            for (TradeOffer offer : toRemove) {
+                if (removeFromBasket(offer)) {
+                    changed = true;
+                }
+            }
+            if (changed) {
+                ServerPlayer player = getBuyingPlayer();
+                if (player != null) {
+                    SyncBasketMessage.syncTo(player, Component.translatable("ftbeconomy.message.basket.expired"));
+                }
+            }
+        }
     }
 
     @Nullable
@@ -227,4 +276,65 @@ public class PurchasingAgentImpl implements PurchasingAgent {
         return false;
     }
 
+    public void saveIfNeeded() {
+        if (needSave) {
+            Path root = ShopManagerImpl.INSTANCE.getPath();
+            Path subDir = Path.of(AGENT_PATH, getLoaderId().toString() + ".snbt");
+            Path savePath = root.resolve(subDir);
+
+            if (shoppingBasket.isEmpty()) {
+                try {
+                    FileUtils.delete(savePath.toFile());
+                } catch (IOException e) {
+                    FTBEconomy.LOGGER.error("can't delete shopping basket file {}: {}", savePath, e.getMessage());
+                }
+            } else {
+                try {
+                    SNBT.tryWrite(savePath, toNBT());
+                } catch (IOException e) {
+                    FTBEconomy.LOGGER.error("can't write shopping basket file {}: {}", savePath, e.getMessage());
+                }
+            }
+            needSave = false;
+        }
+    }
+
+    private CompoundTag toNBT() {
+        return Util.make(new CompoundTag(), tag -> {
+            tag.putString("owner_id", buyerID.toString());
+            ListTag list = new ListTag();
+            shoppingBasket.forEach((offer, entry) -> {
+                CompoundTag el = new CompoundTag();
+                el.putLong("offer_id", offer.getOfferId());
+                el.putInt("units", entry.units());
+                el.putLong("added", entry.timeAdded());
+                list.add(el);
+            });
+            tag.put("basket", list);
+        });
+    }
+
+    public static PurchasingAgentImpl fromNBT(CompoundTag tag) {
+        UUID ownerId = UUID.fromString(tag.getString("owner_id"));
+        PurchasingAgentImpl agent = new PurchasingAgentImpl(ownerId);
+
+        FTBEconomyAPI.api().getShopManager().getPlayerShop(ownerId).ifPresent(shop -> {
+            tag.getList("basket", Tag.TAG_COMPOUND).forEach(el -> {
+                if (el instanceof CompoundTag c) {
+                    long offerId = c.getLong("offer_id");
+                    ShopManagerImpl.INSTANCE.getOfferById(offerId).ifPresentOrElse(offer -> {
+                        BasketEntry entry = new BasketEntry(c.getLong("added"), c.getInt("units"));
+                        agent.shoppingBasket.put(offer, entry);
+                    }, () -> FTBEconomy.LOGGER.error("unknown offer ID {} in shopping basket file {}: ", offerId, ownerId));
+                }
+            });
+        });
+
+        return agent;
+    }
+
+    @Override
+    public UUID getLoaderId() {
+        return buyerID;
+    }
 }

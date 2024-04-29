@@ -11,7 +11,7 @@ test {
 sourceSets.main.resources.srcDirs += file("src/generated")
 
 architectury {
-	common()
+	common(rootProject.enabled_platforms.split(","))
 }
 
 configurations {

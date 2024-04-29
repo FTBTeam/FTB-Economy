@@ -38,8 +38,12 @@ public class TransferTest {
                 Shipment.of(FTBCoinResourceKey.INSTANCE, 500L)
         ));
 
-        ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(Common.PLAYER1_ID);
-        ResourceSource p3Source = api.sourcesAndSinks().shopStockSource(Common.PLAYER3_ID);
+
+        Shop p1Shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
+        Shop p3Shop = api.getOrCreatePlayerShop(Common.PLAYER3_ID);
+
+        ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(p1Shop);
+        ResourceSource p3Source = api.sourcesAndSinks().shopStockSource(p3Shop);
 
         assertFalse(p1Source.hasTransaction());
         assertFalse(p3Source.hasTransaction());
@@ -91,10 +95,11 @@ public class TransferTest {
 
         Shop p1Shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
         Shop p2Shop = api.getOrCreatePlayerShop(Common.PLAYER2_ID);
+        Shop p3Shop = api.getOrCreatePlayerShop(Common.PLAYER3_ID);
 
-        ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(Common.PLAYER1_ID);
-        ResourceSink p2Sink = api.sourcesAndSinks().shopStockSink(Common.PLAYER2_ID);
-        ResourceSource p3Source = api.sourcesAndSinks().shopStockSource(Common.PLAYER3_ID);
+        ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(p1Shop);
+        ResourceSink p2Sink = api.sourcesAndSinks().shopStockSink(p2Shop);
+        ResourceSource p3Source = api.sourcesAndSinks().shopStockSource(p3Shop);
 
         // should fail, source has no resources
         assertFalse(bundle.transfer(p3Source, p2Sink));

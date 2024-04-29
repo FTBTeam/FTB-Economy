@@ -83,48 +83,43 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
      */
 
     @Override
-    public ResourceSource shopStockSource(UUID playerId) {
-        return new StorageSourceSink(shop(playerId).getStock());
+    public ResourceSource shopStockSource(Shop shop) {
+        return new StorageSourceSink(shop.getStock());
     }
 
     @Override
-    public ResourceSource shopPaymentReceivedSource(UUID playerId) {
-        return new StorageSourceSink(shop(playerId).getPaymentReceivedStore());
+    public ResourceSource shopPaymentReceivedSource(Shop shop) {
+        return new StorageSourceSink(shop.getPaymentReceivedStore());
     }
 
     @Override
-    public ResourceSource shopPlayerPendingSource(UUID playerId) {
-        return new StorageSourceSink(shop(playerId).getPlayerPendingStore());
+    public ResourceSource shopPlayerPendingSource(Shop shop) {
+        return new StorageSourceSink(shop.getPlayerPendingStore());
     }
 
     @Override
-    public ResourceSource shopReservedSource(UUID playerId, UUID reservedForId) {
-        return new StorageSourceSink(shop(playerId).getReservedStore(reservedForId));
+    public ResourceSource shopReservedSource(Shop shop, UUID reservedForId) {
+        return new StorageSourceSink(shop.getReservedStore(reservedForId));
     }
 
     @Override
-    public ResourceSink shopStockSink(UUID playerId) {
-        return new StorageSourceSink(shop(playerId).getStock());
+    public ResourceSink shopStockSink(Shop shop) {
+        return new StorageSourceSink(shop.getStock());
     }
 
     @Override
-    public ResourceSink shopPaymentReceivedSink(UUID playerId) {
-        return new StorageSourceSink(shop(playerId).getPaymentReceivedStore());
+    public ResourceSink shopPaymentReceivedSink(Shop shop) {
+        return new StorageSourceSink(shop.getPaymentReceivedStore());
     }
 
     @Override
-    public ResourceSink shopPlayerPendingSink(UUID playerId) {
-        return new StorageSourceSink(shop(playerId).getPlayerPendingStore());
+    public ResourceSink shopPlayerPendingSink(Shop shop) {
+        return new StorageSourceSink(shop.getPlayerPendingStore());
     }
 
     @Override
-    public ResourceSink shopReservedSink(UUID playerId, UUID reservedForId) {
-        return new StorageSourceSink(shop(playerId).getReservedStore(reservedForId));
-    }
-
-    @NotNull
-    private static Shop shop(UUID playerId) {
-        return FTBEconomyAPI.api().getOrCreatePlayerShop(playerId);
+    public ResourceSink shopReservedSink(Shop shop, UUID reservedForId) {
+        return new StorageSourceSink(shop.getReservedStore(reservedForId));
     }
 
     /*---------------------------------

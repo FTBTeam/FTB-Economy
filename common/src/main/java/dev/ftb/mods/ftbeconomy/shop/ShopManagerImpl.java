@@ -4,7 +4,9 @@ import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.shop.*;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,6 +21,7 @@ public enum ShopManagerImpl implements ShopManager {
     private final Map<UUID, ServerShopImpl> serverShops = new Object2ObjectOpenHashMap<>();
     private final Map<UUID, PurchasingAgentImpl> agents = new Object2ObjectOpenHashMap<>();
     private final Map<String, ServerShopImpl> byName = new Object2ObjectOpenHashMap<>();
+    private final Map<Long,TradeOffer> globalOfferMap = new Long2ObjectOpenHashMap<>();
 
     @Override
     public Optional<PlayerShop> getPlayerShop(UUID playerId) {
@@ -69,6 +72,11 @@ public enum ShopManagerImpl implements ShopManager {
         return Collections.unmodifiableCollection(serverShops.values());
     }
 
+    @Override
+    public Optional<TradeOffer> getOfferById(long offerId) {
+        return Optional.ofNullable(globalOfferMap.get(offerId));
+    }
+
     private <T extends AbstractShop> T getOrCreateShop(UUID shopId, Map<UUID,T> map, Function<UUID,T> factory) {
         T shop = map.get(shopId);
         if (shop == null) {
@@ -92,6 +100,8 @@ public enum ShopManagerImpl implements ShopManager {
     }
 
     public void loadShops() {
+        // order is important here: load player & server shops first, then build global offers, then load basket data
+
         playerShops.clear();
         Path playerDir = getPath().resolve(PlayerShopImpl.PLAYER_PATH);
         FileLoader.loadSNBTFiles(playerDir, playerShops, PlayerShopImpl::fromNBT);
@@ -102,13 +112,21 @@ public enum ShopManagerImpl implements ShopManager {
         FileLoader.loadSNBTFiles(serverDir, serverShops, ServerShopImpl::fromNBT);
         serverShops.values().forEach(shop -> byName.put(shop.getDisplayName(), shop));
 
+        globalOfferMap.clear();
+        playerShops.values().forEach(shop -> shop.allOffers()
+                .forEach(offer -> globalOfferMap.put(offer.getOfferId(), offer)));
+        serverShops.values().forEach(shop -> shop.allOffers()
+                .forEach(offer -> globalOfferMap.put(offer.getOfferId(), offer)));
+
         agents.clear();
-        // TODO decide if we want to persist shopping basket contents
+        Path agentsDir = getPath().resolve(PurchasingAgentImpl.AGENT_PATH);
+        FileLoader.loadSNBTFiles(agentsDir, agents, PurchasingAgentImpl::fromNBT);
     }
 
     public void saveShops() {
         playerShops.values().forEach(AbstractShop::saveIfNeeded);
         serverShops.values().forEach(AbstractShop::saveIfNeeded);
+        agents.values().forEach(PurchasingAgentImpl::saveIfNeeded);
     }
 
     public void updateServerShopName(ServerShopImpl shop, String newName) {
@@ -118,16 +136,35 @@ public enum ShopManagerImpl implements ShopManager {
         byName.put(newName, shop);
     }
 
+    public void onOfferAdded(TradeOffer tradeOffer) {
+        globalOfferMap.put(tradeOffer.getOfferId(), tradeOffer);
+    }
+
     public void onOfferWithdrawn(TradeOffer offer) {
         agents.values().forEach(agent -> agent.removeFromBasket(offer));
+        globalOfferMap.remove(offer.getOfferId());
     }
 
     public void tickShops(MinecraftServer server) {
+        // TODO sort out timings for each housekeeping task here
 //        if (server.getTickCount() % 1200 == 0) {
         if (server.getTickCount() % 20 == 0) {
             // check for server shop restock once each minute
             serverShops.values().forEach(ServerShopImpl::runRestockRules);
+            // check for shopping basket expiry
+            checkForBasketExpiry();
+            // try to deliver any pending resources to players
+            deliverPendingResources(server);
         }
+    }
+
+    private void deliverPendingResources(MinecraftServer server) {
+        playerShops.values().forEach(shop -> shop.tryDeliverPendingResources(server));
+    }
+
+    private void checkForBasketExpiry() {
+        long now = Util.getEpochMillis();
+        agents.values().forEach(agent -> agent.expireShoppingBasket(now));
     }
 
     public Collection<String> allServerShopNames(boolean ids) {

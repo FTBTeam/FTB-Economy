@@ -14,4 +14,10 @@ public class FTBEconomyServerConfig {
         // TODO stub
         return 10;
     }
+
+    public static long getBasketTimeout() {
+        // TODO stub
+//        return 1000L * 10;  // 10 secs (for testing)
+        return 1000L * 300;  // 5 mins
+    }
 }
