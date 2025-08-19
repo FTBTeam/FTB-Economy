@@ -50,7 +50,7 @@ public class RequestGUIChangeMessage extends BaseC2SMessage {
                     if (sp.hasPermissions(2)) {
                         // only admins can change the shop a block is connected to
                         List<String> shops = FTBEconomyAPI.api().getShopManager().allServerShops().stream().map(Shop::getDisplayName).toList();
-                        sp.closeContainer();
+//                        sp.closeContainer();
                         new OpenShopSelectMessage(pos, shops).sendTo(sp);
                     }
                 }

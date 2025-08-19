@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.ContainerListener;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -18,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 import java.util.UUID;
 
-public abstract class AbstractEconomyBlockEntity extends BlockEntity implements ExtendedMenuProvider {
+public abstract class AbstractEconomyBlockEntity extends BlockEntity implements ExtendedMenuProvider, ContainerListener {
     protected UUID ownerId;
     protected Shop shop;
 

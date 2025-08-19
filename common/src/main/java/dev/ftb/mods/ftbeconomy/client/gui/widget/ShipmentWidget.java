@@ -3,40 +3,38 @@ package dev.ftb.mods.ftbeconomy.client.gui.widget;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
-import net.minecraft.client.gui.Font;
+import dev.ftb.mods.ftblibrary.ui.Panel;
+import dev.ftb.mods.ftblibrary.ui.Theme;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
 
 public class ShipmentWidget extends IconWidget {
+    private final Component tooltip;
     private final String amount;
-    private final Font font;
 
-    public ShipmentWidget(int pWidth, int pHeight, Shipment<?> shipment, Font font) {
-        this(0, 0, pWidth, pHeight, shipment, font);
-    }
+    public ShipmentWidget(Panel panel, int pWidth, int pHeight, Shipment<?> shipment) {
+        super(panel, pWidth, pHeight, FTBEconomyClient.getResourceKeyIcon(shipment.key()));
 
-    public ShipmentWidget(int pX, int pY, int pWidth, int pHeight, Shipment<?> shipment, Font font) {
-        super(pX, pY, pWidth, pHeight, FTBEconomyClient.getResourceKeyIcon(shipment.key()));
-        this.amount = MiscUtil.friendlyAmount(shipment.amount());
-        this.font = font;
-
-        setTooltip(Tooltip.create(shipment.getDisplayString()));
+        amount = MiscUtil.friendlyAmount(shipment.amount());
+        tooltip = shipment.getDisplayString();
     }
 
     @Override
-    protected void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        super.renderWidget(guiGraphics, pMouseX, pMouseY, pPartialTick);
+    public void addMouseOverText(TooltipList list) {
+        super.addMouseOverText(list);
 
-        int w = font.width(amount);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(getX() + width - w, getY() + height - font.lineHeight + 2, 200);
-//        guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
-        guiGraphics.drawString(font, amount, 0, 0, 0xFFFFFFFF);
-        guiGraphics.pose().popPose();
+        list.add(tooltip);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
+    public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        super.draw(graphics, theme, x, y, w, h);
+
+        int width = theme.getStringWidth(amount);
+        graphics.pose().pushPose();
+        graphics.pose().translate(getX() + w - width, getY() + height - theme.getFontHeight() + 2, 200);
+        theme.drawString(graphics, amount, 0, 0, Theme.SHADOW);
+        graphics.pose().popPose();
     }
 }

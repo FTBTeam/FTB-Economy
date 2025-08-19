@@ -6,6 +6,9 @@ import dev.architectury.registry.menu.MenuRegistry;
 import dev.ftb.mods.ftbeconomy.api.event.client.TradeResourceKeyIconEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
+import dev.ftb.mods.ftbeconomy.client.gui.old.CheckoutScreenOLD;
+import dev.ftb.mods.ftbeconomy.client.gui.old.ShopScreenOLD;
+import dev.ftb.mods.ftbeconomy.client.gui.old.ShopSelectionScreenOLD;
 import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
@@ -49,9 +52,9 @@ public class FTBEconomyClient {
     }
 
     private static void setupScreens() {
-        MenuRegistry.registerScreenFactory(ModMenuTypes.STOCK_MANAGER.get(), StockManagerScreen::new);
-        MenuRegistry.registerScreenFactory(ModMenuTypes.RECEIVING_STATION.get(), ReceivingStationScreen::new);
-        MenuRegistry.registerScreenFactory(ModMenuTypes.SHOP.get(), ShopScreen::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.STOCK_MANAGER.get(), StockManagerScreen.Wrapper::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.RECEIVING_STATION.get(), ReceivingStationScreen.Wrapper::new);
+        MenuRegistry.registerScreenFactory(ModMenuTypes.SHOP.get(), ShopScreen.Wrapper::new);
     }
 
     private static void registerIcons(TradeResourceKeyIconEvent event) {
@@ -72,11 +75,11 @@ public class FTBEconomyClient {
     }
 
     public static void openShopSelectionScreen(BlockPos pos, List<String> serverNames) {
-        Minecraft.getInstance().setScreen(new ShopSelectionScreen(pos, serverNames));
+        Minecraft.getInstance().setScreen(new ShopSelectionScreenOLD(pos, serverNames));
     }
 
     public static void openCheckoutScreen(BlockPos pos) {
-        Minecraft.getInstance().setScreen(new CheckoutScreen(pos));
+        Minecraft.getInstance().setScreen(new CheckoutScreenOLD(pos));
     }
 
     public static void refreshGuiIfOpen() {
@@ -84,13 +87,21 @@ public class FTBEconomyClient {
     }
 
     public static void refreshGuiIfOpen(@Nullable Component statusMsg) {
-        if (Minecraft.getInstance().screen instanceof SyncListeningScreen s) {
-            s.onDataSynced();
+        SyncListeningScreen screen = ClientUtils.getCurrentGuiAs(SyncListeningScreen.class);
+        if (screen != null) {
+            screen.onDataSynced();
             if (statusMsg != null) {
-                s.notifyProblem(statusMsg);
+                screen.notifyProblem(statusMsg);
             }
         } else if (statusMsg != null) {
             Minecraft.getInstance().player.displayClientMessage(statusMsg, false);
+        }
+    }
+
+    public static void showShopSelectionPanel(BlockPos pos, List<String> shopNames) {
+        AbstractEconomyScreen<?,?> screen = ClientUtils.getCurrentGuiAs(AbstractEconomyScreen.class);
+        if (screen != null) {
+            screen.showShopSelectionPanel(shopNames);
         }
     }
 }

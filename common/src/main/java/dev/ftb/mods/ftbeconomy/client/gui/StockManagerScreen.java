@@ -2,16 +2,15 @@ package dev.ftb.mods.ftbeconomy.client.gui;
 
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.client.util.GuiUtil;
 import dev.ftb.mods.ftbeconomy.net.EjectStockMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.StockManagerBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.StockManagerMenu;
 import dev.ftb.mods.ftbeconomy.util.Textures;
-import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
+import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.ui.*;
+import dev.ftb.mods.ftblibrary.util.TooltipList;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,15 +18,30 @@ import net.minecraft.world.entity.player.Inventory;
 import java.util.Optional;
 
 public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManagerBlockEntity,StockManagerMenu> implements SyncListeningScreen {
-    public StockManagerScreen(StockManagerMenu containerMenu, Inventory inventory, Component component) {
-        super(containerMenu, inventory, component);
+    private static final Icon ARROW = Icon.getIcon(Textures.ARROW_LEFT);
+    private static final Icon FLUID = Icon.getIcon(Textures.FLUID_ICON);
+    private static final Icon ENERGY = Icon.getIcon(Textures.ENERGY_ICON);
+    private static final Icon EJECT = Icon.getIcon(Textures.EJECT_BUTTON);
+
+    public static class Wrapper extends MenuScreenWrapper<StockManagerMenu> {
+        public Wrapper(StockManagerMenu menu, Inventory playerInventory, Component title) {
+            super(new StockManagerScreen(menu, playerInventory), menu, playerInventory, title);
+        }
+    }
+
+    public StockManagerScreen(StockManagerMenu menu, Inventory playerInventory) {
+        super(menu, playerInventory, Component.translatable("block.ftbeconomy.stock_manager"));
     }
 
     @Override
-    protected Optional<Button> createListEntryButton(TradeResourceKey<?> key) {
-        Button button = GuiUtil.make16x16ImageButton(Textures.EJECT_BUTTON, b -> requestEject(key));
-        button.setTooltip(Tooltip.create(Component.translatable("ftbeconomy.gui.eject.tooltip", key.naturalStackSize())));
-        return Optional.of(button);
+    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey<?> key) {
+        Button b = new SimpleButton(parent, Component.empty(), EJECT, (btn, mb) -> requestEject(key)) {
+            @Override
+            public void addMouseOverText(TooltipList list) {
+                list.add(Component.translatable("ftbeconomy.gui.eject.tooltip", key.naturalStackSize()));
+            }
+        };
+        return Optional.of(b);
     }
 
     @Override
@@ -46,21 +60,24 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        super.renderBg(guiGraphics, partialTick, mouseX, mouseY);
+    public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        super.drawBackground(graphics, theme, x, y, w, h);
 
-        int baseX = leftPos + menu.getSlot(0).x - 16;
-        int baseY = topPos + menu.getSlot(0).y - 27;
-        guiGraphics.setColor(NordColors.SNOW_STORM_0.redf(), NordColors.SNOW_STORM_0.greenf(),NordColors.SNOW_STORM_0.bluef(), 1f);
-        guiGraphics.blit(Textures.ARROW_LEFT, baseX, baseY, 0, 0, 16, 16, 16, 16);
-        guiGraphics.fill(baseX + 10, baseY + 6, baseX + 97, baseY + 9, 0xFFFFFFFF);
-        guiGraphics.fill(baseX + 22, baseY + 9, baseX + 25, baseY + 24, 0xFFFFFFFF);
-        guiGraphics.fill(baseX + 58, baseY + 9, baseX + 61, baseY + 24, 0xFFFFFFFF);
-        guiGraphics.fill(baseX + 94, baseY + 9, baseX + 97, baseY + 24, 0xFFFFFFFF);
+        int baseX = x + menu.getSlot(0).x - 16;
+        int baseY = y + menu.getSlot(0).y - 27;
 
-        guiGraphics.setColor(NordColors.POLAR_NIGHT_3.redf(), NordColors.POLAR_NIGHT_3.greenf(),NordColors.POLAR_NIGHT_3.bluef(), 0.7f);
-        guiGraphics.blit(Textures.FLUID_ICON, leftPos + menu.getSlot(1).x, topPos + menu.getSlot(1).y, 0, 0, 16, 16, 16, 16);
-        guiGraphics.blit(Textures.ENERGY_ICON, leftPos + menu.getSlot(2).x, topPos + menu.getSlot(2).y, 0, 0, 16, 16, 16, 16);
-        guiGraphics.setColor(1f, 1f, 1f, 1f);
+        ARROW.draw(graphics, baseX, baseY, 16, 16);
+        Color4I.WHITE.draw(graphics, baseX + 10, baseY + 6, 87, 3);
+        Color4I.WHITE.draw(graphics, baseX + 22, baseY + 9, 3, 15);
+        Color4I.WHITE.draw(graphics, baseX + 58, baseY + 9, 3, 15);
+        Color4I.WHITE.draw(graphics, baseX + 94, baseY + 9, 3, 15);
+    }
+
+    @Override
+    public void drawForeground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        super.drawForeground(graphics, theme, x, y, w, h);
+
+        FLUID.draw(graphics, x + menu.getSlot(1).x, y + menu.getSlot(1).y, 16, 16);
+        ENERGY.draw(graphics, x + menu.getSlot(2).x, y + menu.getSlot(2).y, 16, 16);
     }
 }

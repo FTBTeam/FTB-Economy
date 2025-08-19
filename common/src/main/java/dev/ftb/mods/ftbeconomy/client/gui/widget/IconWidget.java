@@ -1,27 +1,24 @@
 package dev.ftb.mods.ftbeconomy.client.gui.widget;
 
 import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.ui.Panel;
+import dev.ftb.mods.ftblibrary.ui.Theme;
+import dev.ftb.mods.ftblibrary.ui.Widget;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.network.chat.Component;
 
-public class IconWidget extends AbstractWidget {
+public class IconWidget extends Widget {
     private final Icon icon;
 
-    public IconWidget(int pWidth, int pHeight, Icon icon) {
-        this(0, 0, pWidth, pHeight, icon);
-    }
+    public IconWidget(Panel panel, int pWidth, int pHeight, Icon icon) {
+        super(panel);
 
-    public IconWidget(int pX, int pY, int pWidth, int pHeight, Icon icon) {
-        super(pX, pY, pWidth, pHeight, Component.empty());
         this.icon = icon;
+
+        setSize(pWidth, pHeight);
     }
 
-    protected void updateWidgetNarration(NarrationElementOutput pNarrationElementOutput) {
-    }
-
-    protected void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        icon.draw(guiGraphics, getX(), getY(), width, height);
+    @Override
+    public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        icon.draw(graphics, x, y, w, h);
     }
 }

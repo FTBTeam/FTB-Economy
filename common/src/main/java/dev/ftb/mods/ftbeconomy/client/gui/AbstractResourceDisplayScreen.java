@@ -1,83 +1,95 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
-import dev.ftb.mods.ftbeconomy.client.gui.widget.IconWidget;
+import dev.ftb.mods.ftbeconomy.client.gui.widget.OptionListButton;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
-import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.*;
-import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.LayoutSettings;
-import net.minecraft.client.gui.layouts.SpacerElement;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBlockEntity, M extends AbstractEconomyMenu<BE>>
-        extends AbstractEconomyScreen<BE, M>
+        extends AbstractEconomyScreen<BE,M>
         implements SyncListeningScreen
 {
     private static final int LIST_WIDTH = 153;
+    private static final int SCROLLBAR_WIDTH = 12;
 
     private static DisplayOrder displayOrder = DisplayOrder.AMOUNT_DESC; // remember across gui invocations
 
-    private ResourceList resourceList;
-    private EditBox searchBox;
+    private final ResourceListPanel resourceListPanel;
+    private final PanelScrollBar scrollBar;
+    private final RightSidePanel rightSidePanel;
 
-    public AbstractResourceDisplayScreen(M containerMenu, Inventory inventory, Component component) {
-        super(containerMenu, inventory, component);
+    public AbstractResourceDisplayScreen(M menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
 
-        imageWidth = 284;
-        imageHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight() * 3 / 4;
-
-        menu.repositionSlots(imageWidth, imageHeight);
+        resourceListPanel = new ResourceListPanel();
+        rightSidePanel = new RightSidePanel();
+        scrollBar = new PanelScrollBar(this, ScrollBar.Plane.VERTICAL, resourceListPanel);
     }
 
     @Override
-    protected void init() {
-        super.init();
+    public boolean onInit() {
+        setWidth(284);
+        setHeight(getScreen().getGuiScaledHeight() * 3 / 4);
+        return true;
+    }
 
-        resourceList = new ResourceList(minecraft, getListWidth(), getListHeight(), topPos + 20, topPos + 20 + getListHeight());
-        resourceList.setLeftPos(leftPos + 8);
-        resourceList.setRenderBackground(false);
-        resourceList.setRenderTopAndBottom(false);
-        addWidget(resourceList);
+    @Override
+    public void addWidgets() {
+        super.addWidgets();
 
-        GridLayout gridLayout = new GridLayout().rowSpacing(2);
-        gridLayout.setPosition(leftPos + 175, topPos + 20);
+        add(resourceListPanel);
+        add(scrollBar);
+        add(rightSidePanel);
+    }
 
-        gridLayout.addChild(new StringWidget(Component.literal("Filter"), font), 0, 0);
-        gridLayout.addChild(searchBox = new EditBox(font, 0, 0, 100, font.lineHeight + 2, Component.literal("Search")), 1, 0);
+    @Override
+    public void alignWidgets() {
+        super.alignWidgets();
 
-        gridLayout.addChild(new SpacerElement(1, 5), 2, 0);
+        resourceListPanel.setPosAndSize(8, getListTop(), getListWidth(), getListHeight());
+        resourceListPanel.alignWidgets();
 
-        gridLayout.addChild(CycleButton.builder(DisplayOrder::getDisplayName)
-                .withValues(DisplayOrder.values())
-                .withInitialValue(displayOrder)
-                .create(0, 0, 100, font.lineHeight + 8,
-                        Component.translatable("ftbeconomy.gui.display_order"),
-                        (btn, val) -> resourceList.setDisplayOrder(val)
-                ), 3, 0
-        );
+        scrollBar.setPosAndSize(resourceListPanel.getPosX() + LIST_WIDTH - SCROLLBAR_WIDTH,
+                resourceListPanel.getPosY(), SCROLLBAR_WIDTH, resourceListPanel.getHeight());
 
-        gridLayout.arrangeElements();
-        gridLayout.visitWidgets(this::addRenderableWidget);
+        int rx = resourceListPanel.posX + resourceListPanel.width + 5;
+        int rw = width - rx - 5;
+        rightSidePanel.setPosAndSize(rx, getListTop(), rw, getListHeight());
+        rightSidePanel.alignWidgets();
+    }
 
-        searchBox.setResponder(resourceList::onFilterChanged);
+    @Override
+    public void tick() {
+        super.tick();
+
+        int prevWidth = resourceListPanel.width;
+        int newWidth = (scrollBar.shouldDraw() ? LIST_WIDTH - SCROLLBAR_WIDTH : LIST_WIDTH) /*- mainPanelInset().getFirst() * 2*/;
+        if (prevWidth != newWidth) {
+            resourceListPanel.setWidth(newWidth);
+            resourceListPanel.alignWidgets();
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double scroll) {
+        return resourceListPanel.isMouseOver() || scrollBar.isMouseOver() ?
+                scrollBar.mouseScrolled(scroll) :
+                super.mouseScrolled(scroll);
     }
 
     @Override
@@ -86,36 +98,20 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
     }
 
     @Override
-    protected AbstractSelectionList<?> getList() {
-        return resourceList;
-    }
-
-    @Override
     protected int getListHeight() {
-        return imageHeight - 110;
-    }
-
-    @Override
-    public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
-        if (pKeyCode == InputConstants.KEY_ESCAPE) {
-            onClose();
-        }
-
-        return searchBox.keyPressed(pKeyCode, pScanCode, pModifiers)
-                || searchBox.canConsumeInput()
-                || super.keyPressed(pKeyCode, pScanCode, pModifiers);
+        return height - 110;
     }
 
     @Override
     public void onDataSynced() {
-        resourceList.addChildren();
+        resourceListPanel.refreshWidgets();
     }
 
-    protected abstract Optional<Button> createListEntryButton(TradeResourceKey<?> key);
+    protected abstract Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey<?> key);
 
     protected abstract Shop.StoreType storeType();
 
-    private class ResourceList extends AbstractSelectionList<ResourceList.StockElement> {
+    private class ResourceListPanel extends Panel {
         private static final Comparator<Shipment<?>> AMOUNT_THEN_NAME = Comparator.<Shipment<?>>
                 comparingLong(Shipment::amount).thenComparing(s -> s.key().getDescription().getString());
         private static final Comparator<Shipment<?>> NAME_THEN_AMOUNT = Comparator.<Shipment<?>,String>
@@ -123,23 +119,32 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
         private String filter = "";
 
-        public ResourceList(Minecraft minecraft, int width, int height, int top, int bottom) {
-            super(minecraft, width, height, top, bottom, 25);
-
-            addChildren();
+        public ResourceListPanel() {
+            super(AbstractResourceDisplayScreen.this);
         }
 
-        private void addChildren() {
-            List<StockElement> entries = new ArrayList<>();
+        @Override
+        public void addWidgets() {
+            List<StockElementPanel> entries = new ArrayList<>();
 
             SyncedResources.getStore(storeType()).getAllStored().forEach((key, amount) -> {
                 if (filter.isEmpty() || key.getDescription().getString().toLowerCase(Locale.ROOT).contains(filter)) {
-                    entries.add(new StockElement(key.createShipment(amount)));
+                    entries.add(new StockElementPanel(this, key.createShipment(amount)));
                 }
             });
 
-            children().clear();
-            children().addAll(entries.stream().sorted((e1, e2) -> compare(e1.shipment, e2.shipment)).toList());
+            addAll(entries.stream().sorted((e1, e2) -> compare(e1.shipment, e2.shipment)).toList());
+        }
+
+        @Override
+        public void alignWidgets() {
+            getWidgets().forEach(w -> {
+                w.setX(1);
+                w.setWidth(width - 2);
+                w.setHeight(25);
+                if (w instanceof Panel p) p.alignWidgets();
+            });
+            align(WidgetLayout.VERTICAL);
         }
 
         private int compare(Shipment<?> s1, Shipment<?> s2) {
@@ -151,87 +156,94 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
             };
         }
 
-        @Override
-        public int getRowWidth() {
-            return LIST_WIDTH;
-        }
-
-        @Override
-        protected int getScrollbarPosition() {
-            return leftPos + width + 8;
-        }
-
-        @Override
-        public void setSelected(@Nullable StockElement entry) {
-            super.setSelected(entry);
-        }
-
-        @Override
-        public void updateNarration(NarrationElementOutput narrationElementOutput) {
-        }
-
         private void onFilterChanged(String filter) {
             this.filter = filter;
-            addChildren();
+            refreshWidgets();
         }
 
         public void setDisplayOrder(DisplayOrder displayOrder) {
             AbstractResourceDisplayScreen.displayOrder = displayOrder;
-            addChildren();
+            refreshWidgets();
         }
 
-        private class StockElement extends Entry<StockElement> {
+        private class StockElementPanel extends Panel {
             private final Shipment<?> shipment;
-            private final GridLayout gridLayout;
-            private final List<AbstractWidget> children = new ArrayList<>();
-            private final Button actionButton;
+            private Button actionButton = null;
 
-            private StockElement(Shipment<?> shipment) {
+            public StockElementPanel(ResourceListPanel resourceListPanel, Shipment<?> shipment) {
+                super(resourceListPanel);
                 this.shipment = shipment;
-
-                Icon icon = FTBEconomyClient.getResourceKeyIcon(shipment.key());
-
-                gridLayout = new GridLayout();
-
-                gridLayout.addChild(new IconWidget(16, 16, icon), 0, 0, LayoutSettings.defaults().padding(2));
-                GridLayout subGrid = gridLayout.addChild(new GridLayout(), 0, 1);
-                subGrid.addChild(new StringWidget(shipment.key().getDescription(), font), 0, 0,
-                                LayoutSettings.defaults().paddingTop(2))
-                        .alignLeft().setWidth(107);
-                subGrid.addChild(new StringWidget(Component.literal(MiscUtil.friendlyAmount(shipment.amount()))
-                                        .withStyle(Style.EMPTY.withColor(NordColors.YELLOW.rgb())), font), 1, 0,
-                                LayoutSettings.defaults().paddingTop(2).paddingLeft(5))
-                        .alignLeft().setWidth(107);
-                actionButton = createListEntryButton(shipment.key())
-                        .map(button -> gridLayout.addChild(button, 0, 2, LayoutSettings.defaults().alignVerticallyMiddle()))
-                        .orElse(null);
-                gridLayout.addChild(new SpacerElement(16, 16), 0, 2);
-
-                subGrid.arrangeElements();
-                gridLayout.arrangeElements();
-
-                gridLayout.visitWidgets(children::add);
             }
 
             @Override
-            public boolean mouseClicked(double x, double y, int button) {
-                ResourceList.this.setSelected(this);
+            public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+                super.draw(graphics, theme, x, y, w, h);
+
+                NordColors.POLAR_NIGHT_4.draw(graphics, x, y - 2, width, 1);
+
+                FTBEconomyClient.getResourceKeyIcon(shipment.key()).draw(graphics, x + 1, y + (height - 16) / 2, 16, 16);
+
+                FormattedText name = theme.trimStringToWidth(shipment.key().getDescription(), width - 40);
+                Component amount = Component.literal(MiscUtil.friendlyAmount(shipment.amount()))
+                        .withStyle(Style.EMPTY.withColor(NordColors.YELLOW.rgb()));
+
+                theme.drawString(graphics, name, x + 20, y + 2, NordColors.SNOW_STORM_0, 0);
+                theme.drawString(graphics, amount, x + 25, y + 2 + theme.getFontHeight() + 1, NordColors.SNOW_STORM_0, 0);
+            }
+
+            @Override
+            public void addWidgets() {
+                createListEntryButton(this, shipment.key()).ifPresent(b -> {
+                    add(b);
+                    actionButton = b;
+                });
+            }
+
+            @Override
+            public void alignWidgets() {
                 if (actionButton != null) {
-                    actionButton.mouseClicked(x, y, button);
+                    actionButton.setPos(width - actionButton.width - 2, (height - actionButton.height) / 2);
                 }
-                return true;
             }
+        }
+    }
 
-            @Override
-            public void renderBack(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isMouseOver, float partialTick) {
-                guiGraphics.renderOutline(left - 2, top - 2, width - 1, 26, NordColors.POLAR_NIGHT_4.rgba());
-            }
+    private class RightSidePanel extends Panel {
+        private final TextBox searchBox;
+        private final OptionListButton<DisplayOrder> displayButton;
 
-            @Override
-            public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean isMouseOver, float partialTick) {
-                gridLayout.setPosition(left, top);
-                children.forEach(w -> w.render(guiGraphics, mouseX, mouseY, partialTick));
-            }
+        public RightSidePanel() {
+            super(AbstractResourceDisplayScreen.this);
+
+            searchBox = new TextBox(this) {
+                @Override
+                public void onTextChanged() {
+                    resourceListPanel.onFilterChanged(getText());
+                }
+            };
+            searchBox.ghostText = "Search";
+
+            displayButton = OptionListButton.builder(this, DisplayOrder::getDisplayName)
+                    .withValues(DisplayOrder.values())
+                    .withInitialValue(displayOrder)
+                    .create(Component.translatable("ftbeconomy.gui.display_order"),
+                            (btn, val) -> resourceListPanel.setDisplayOrder(val));
+        }
+
+        @Override
+        public void addWidgets() {
+            add(new TextField(this).setText(Component.literal("Filter")));
+            add(searchBox);
+            add(new VerticalSpaceWidget(this, 5));
+            add(displayButton);
+        }
+
+        @Override
+        public void alignWidgets() {
+            searchBox.setSize(width - 20, 16);
+            displayButton.setSize(width - 20, 20);
+            align(new WidgetLayout.Vertical(0, 2, 0));
+
         }
     }
 }

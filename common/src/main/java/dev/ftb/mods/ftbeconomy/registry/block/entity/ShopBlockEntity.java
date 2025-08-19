@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -16,6 +17,11 @@ import org.jetbrains.annotations.Nullable;
 public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     public ShopBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.SHOP.get(), blockPos, blockState);
+    }
+
+    @Override
+    public void containerChanged(Container container) {
+        setChanged();
     }
 
     @Override

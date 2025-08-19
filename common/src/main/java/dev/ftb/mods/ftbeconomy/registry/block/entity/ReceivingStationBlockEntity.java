@@ -10,6 +10,7 @@ import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -22,6 +23,11 @@ import java.util.List;
 public abstract class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
     public ReceivingStationBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.RECEIVING_STATION.get(), blockPos, blockState);
+    }
+
+    @Override
+    public void containerChanged(Container container) {
+        setChanged();
     }
 
     @Override

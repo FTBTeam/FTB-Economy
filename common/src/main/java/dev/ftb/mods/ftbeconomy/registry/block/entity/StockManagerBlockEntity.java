@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +36,17 @@ public abstract class StockManagerBlockEntity extends AbstractEconomyBlockEntity
         insertingItemContainer = new SimpleContainer(1);
         insertingFluidContainer = new SimpleContainer(1);
         insertingEnergyContainer = new SimpleContainer(1);
+
+        insertingItemContainer.addListener(this);
+        insertingFluidContainer.addListener(this);
+        insertingEnergyContainer.addListener(this);
+    }
+
+    @Override
+    public void containerChanged(Container container) {
+        if (level != null && !level.isClientSide) {
+            setChanged();
+        }
     }
 
     protected ItemStack _insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -78,6 +90,7 @@ public abstract class StockManagerBlockEntity extends AbstractEconomyBlockEntity
             ItemStack stack1 = insertingFluidContainer.getItem(0);
             if (!stack1.isEmpty()) {
                 ExtractionUtil.FluidExtraction result = ExtractionUtil.extractFluid(stack1, 1000);
+                //noinspection UnreachableCode
                 if (!result.fluidStack().isEmpty()) {
                     FluidTradeResourceKey key = new FluidTradeResourceKey(result.fluidStack());
                     if (shop.getStock().adjustStock(key, result.fluidStack().getAmount())) {

@@ -1,60 +1,71 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
-import dev.ftb.mods.ftbeconomy.client.util.GuiUtil;
+import dev.ftb.mods.ftbeconomy.net.ChangeShopMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage.OpenOp;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
-import dev.ftb.mods.ftbeconomy.util.Textures;
+import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.icon.Icons;
+import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntity, M extends AbstractEconomyMenu<BE>>
-        extends AbstractContainerScreen<M>
+        extends BaseMenuScreen<M>
         implements SyncListeningScreen
 {
     private final BE blockEntity;
+    private final Component title;
+    private final SimpleTextButton shopSelector;
+    private final TextField shopLabel;
+
     private Component problem = null;
     private int problemTimer = 0;
 
-    public AbstractEconomyScreen(M abstractContainerMenu, Inventory inventory, Component component) {
-        super(abstractContainerMenu, inventory, component);
+    public AbstractEconomyScreen(M menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory);
 
-        blockEntity = getMenu().getBlockEntity();
+        blockEntity = menu.getBlockEntity();
+        this.title = title;
+
+        Component txt = Component.literal(menu.getShopDisplayName());
+        shopLabel = new TextField(this).setText(txt);
+        shopSelector = SimpleTextButton.create(this, txt, Icon.empty(),
+                btn -> new RequestGUIChangeMessage(blockEntity.getBlockPos(), OpenOp.OPEN_SHOP_SELECT).sendToServer(),
+                Component.literal("Change Connected Shop")
+        );
     }
 
     @Override
-    protected void init() {
-        super.init();
-
-        Component txt = Component.literal(getMenu().getShopDisplayName());
-        int w = font.width(txt);
-        if (Minecraft.getInstance().player.hasPermissions(2)) {
-            // TODO handle case where no block entity (using shopping tablet)
-            BlockPos pos = blockEntity == null ? null : blockEntity.getBlockPos();
-            addRenderableWidget(Button.builder(txt, b -> new RequestGUIChangeMessage(pos, OpenOp.OPEN_SHOP_SELECT).sendToServer())
-                    .pos(leftPos + imageWidth - 12 - w, topPos + 4)
-                    .size(w + 8, 16)
-                    .tooltip(Tooltip.create(Component.literal("Change Connected Shop"))).build());
+    public void addWidgets() {
+        if (shouldShowServerShops()) {
+            add(shopSelector);
         } else {
-            addRenderableWidget(new StringWidget(leftPos + imageWidth - 16 - w, topPos + 2, txt, font));
+            add(shopLabel);
         }
     }
 
     @Override
-    protected void containerTick() {
-        super.containerTick();
+    public void alignWidgets() {
+        shopLabel.setPos(width - shopLabel.width - 5, 4);
+        shopSelector.setPos(width - shopSelector.width - 2, 2);
+
+        menu.repositionSlots(width, height);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
 
         if (problemTimer > 0 && problem != null && --problemTimer == 0) {
             problem = null;
@@ -62,12 +73,23 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int i, int j) {
-        guiGraphics.drawString(font, title, titleLabelX, titleLabelY, NordColors.SNOW_STORM_0.rgb(), false);
+    public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        super.drawBackground(graphics, theme, x, y, w, h);
+
+        // inset panel for resource list
+        NordColors.POLAR_NIGHT_0.draw(graphics, x + 7, y + getListTop(), getListWidth(), getListHeight());
+        GuiHelper.drawRectWithShade(graphics,x + 7, y + getListTop(), getListWidth(), getListHeight(), NordColors.POLAR_NIGHT_0, -16);
+    }
+
+    @Override
+    public void drawForeground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        super.drawForeground(graphics, theme, x, y, w, h);
+
+        getTheme().drawString(graphics, title, x + 5, y + 5, NordColors.SNOW_STORM_0.rgb());
 
         if (problem != null) {
-            int w = font.width(problem);
-            guiGraphics.drawString(font, problem, (imageWidth - w) / 2, - font.lineHeight - 2, NordColors.ORANGE.rgb());
+            int txtW = getTheme().getStringWidth(problem);
+            getTheme().drawString(graphics, problem, (width - txtW) / 2, -getTheme().getFontHeight() - 2, NordColors.ORANGE.rgb());
         }
     }
 
@@ -77,60 +99,44 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         problemTimer = 60;
     }
 
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+    public void showShopSelectionPanel(List<String> shopNames) {
+        if (shouldShowServerShops()) {
+            String playerName = Minecraft.getInstance().player.getGameProfile().getName();
 
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+            ContextMenu menu = new ContextMenu(this, Util.make(new ArrayList<>(), list -> {
+                list.add(new ContextMenuItem(Component.literal(playerName), Icons.PLAYER,
+                        btn -> sendShopChange(playerName, false)));
+                shopNames.forEach(name -> list.add(new ContextMenuItem(Component.literal(name), Icons.GLOBE,
+                        btn -> sendShopChange(name, true))));
+            }));
 
-        getList().render(guiGraphics, mouseX, mouseY, partialTick);
-
-        renderTooltip(guiGraphics, mouseX, mouseY);
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        GuiUtil.drawBackground(guiGraphics, leftPos, topPos, imageWidth, imageHeight);
-        GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos + 7, getListTop(), getListWidth() + 8, getListHeight()),
-                NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), GuiUtil.BorderStyle.INSET, 1);
-
-        for (Slot slot : menu.slots) {
-            GuiUtil.drawPanel(guiGraphics, new Rect2i(leftPos + slot.x - 1, topPos + slot.y - 1, 17, 17),
-                    NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), NordColors.POLAR_NIGHT_0.withAlpha(255).rgba(), GuiUtil.BorderStyle.INSET, 1);
+            pushModalPanel(menu);
+            menu.setPos(shopSelector.getPosX(), shopSelector.getPosY() + shopSelector.height + 1);
         }
     }
 
-    @Override
-    public void resize(Minecraft minecraft, int width, int height) {
-        this.width = width;
-        this.height = height;
-
-        imageHeight = height * 3 / 4;
-        topPos = (this.height - imageHeight) / 2;
-
-        menu.repositionSlots(imageWidth, imageHeight);
-
-        getList().updateSize(161, getListHeight(), topPos + 20, topPos + 20 + getListHeight());
-        getList().setLeftPos(leftPos);
-
-        this.repositionElements();
+    private void sendShopChange(String shopName, boolean isServer) {
+        if (!shopName.equals(menu.getShopDisplayName())) {
+            BlockPos pos = blockEntity == null ? null : blockEntity.getBlockPos();
+            new ChangeShopMessage(shopName, isServer, pos).sendToServer();
+        }
     }
-
-
-    @Override
-    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        // because AbstractContainerScreen swallows mouse drag events
-        return getList().mouseDragged(mx, my, button, dx, dy) || super.mouseDragged(mx, my, button, dx, dy);
-    }
-
-    protected abstract AbstractSelectionList<?> getList();
 
     protected abstract int getListWidth();
 
     protected abstract int getListHeight();
 
     protected int getListTop() {
-        return topPos + 20;
+        return 20;
     }
 
+    public boolean shouldShowServerShops() {
+        // TODO implement a more sophisticated permission-based check (FTB Ranks maybe?)
+        return Minecraft.getInstance().player.hasPermissions(2);
+    }
+
+    public boolean isOwnShop() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && player.getUUID().equals(menu.getShopOwnerId());
+    }
 }

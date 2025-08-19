@@ -12,7 +12,7 @@ import java.util.*;
 
 /**
  * Dummy shop created for sync'd trade offers on the client. <em>Only</em> used to get the displayable name of
- * the shop's owner, via {@link #getDisplayName()}.Z
+ * the shop's owner, via {@link #getDisplayName()}.
  */
 public class DummyClientShop implements Shop {
     private final String name;

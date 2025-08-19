@@ -14,16 +14,16 @@ import java.util.List;
  */
 public class OpenShopSelectMessage extends BaseS2CMessage {
     private final BlockPos pos;
-    private final List<String> serverNames;
+    private final List<String> shopNames;
 
-    public OpenShopSelectMessage(BlockPos pos, List<String> serverNames) {
+    public OpenShopSelectMessage(BlockPos pos, List<String> shopNames) {
         this.pos = pos;
-        this.serverNames = serverNames;
+        this.shopNames = shopNames;
     }
 
     public OpenShopSelectMessage(FriendlyByteBuf buf) {
         pos = buf.readNullable(FriendlyByteBuf::readBlockPos);
-        serverNames = buf.readList(FriendlyByteBuf::readUtf);
+        shopNames = buf.readList(FriendlyByteBuf::readUtf);
     }
 
     @Override
@@ -34,11 +34,12 @@ public class OpenShopSelectMessage extends BaseS2CMessage {
     @Override
     public void write(FriendlyByteBuf buf) {
         buf.writeNullable(pos, FriendlyByteBuf::writeBlockPos);
-        buf.writeCollection(serverNames, FriendlyByteBuf::writeUtf);
+        buf.writeCollection(shopNames, FriendlyByteBuf::writeUtf);
     }
 
     @Override
     public void handle(NetworkManager.PacketContext context) {
-        FTBEconomyClient.openShopSelectionScreen(pos, serverNames);
+        FTBEconomyClient.showShopSelectionPanel(pos, shopNames);
+//        FTBEconomyClient.openShopSelectionScreen(pos, shopNames);
     }
 }
