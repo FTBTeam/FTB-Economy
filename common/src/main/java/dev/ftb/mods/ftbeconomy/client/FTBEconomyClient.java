@@ -6,9 +6,6 @@ import dev.architectury.registry.menu.MenuRegistry;
 import dev.ftb.mods.ftbeconomy.api.event.client.TradeResourceKeyIconEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
-import dev.ftb.mods.ftbeconomy.client.gui.old.CheckoutScreenOLD;
-import dev.ftb.mods.ftbeconomy.client.gui.old.ShopScreenOLD;
-import dev.ftb.mods.ftbeconomy.client.gui.old.ShopSelectionScreenOLD;
 import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
@@ -75,11 +72,11 @@ public class FTBEconomyClient {
     }
 
     public static void openShopSelectionScreen(BlockPos pos, List<String> serverNames) {
-        Minecraft.getInstance().setScreen(new ShopSelectionScreenOLD(pos, serverNames));
+//        Minecraft.getInstance().setScreen(new ShopSelectionScreenOLD(pos, serverNames));
     }
 
     public static void openCheckoutScreen(BlockPos pos) {
-        Minecraft.getInstance().setScreen(new CheckoutScreenOLD(pos));
+//        Minecraft.getInstance().setScreen(new CheckoutScreenOLD(pos));
     }
 
     public static void refreshGuiIfOpen() {

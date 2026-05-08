@@ -2,8 +2,6 @@ package dev.ftb.mods.ftbeconomy.net;
 
 import com.mojang.authlib.GameProfile;
 import dev.architectury.networking.NetworkManager;
-import dev.architectury.networking.simple.BaseC2SMessage;
-import dev.architectury.networking.simple.MessageType;
 import dev.architectury.registry.menu.MenuRegistry;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
@@ -12,6 +10,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,49 +23,31 @@ import java.util.UUID;
  * Sent by client when a new shop is selected via the Shop Selection GUI, to inform server that the shop in the
  * relevant block entity or held item is to be changed.
  */
-public class ChangeShopMessage extends BaseC2SMessage {
-    private final String name;
-    private final boolean serverShop;
-    private final BlockPos pos;
+public record ChangeShopMessage(String name, boolean serverShop, Optional<BlockPos> pos) implements CustomPacketPayload {
+    public static final StreamCodec<FriendlyByteBuf, ChangeShopMessage> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, ChangeShopMessage::name,
+            ByteBufCodecs.BOOL, ChangeShopMessage::serverShop,
+            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), ChangeShopMessage::pos,
+            ChangeShopMessage::new
+    );
+    public static final Type<ChangeShopMessage> TYPE = new Type<>(FTBEconomyAPI.rl("change_shop"));
 
-    public ChangeShopMessage(String name, boolean serverShop, BlockPos pos) {
-        this.name = name;
-        this.serverShop = serverShop;
-        this.pos = pos;
-    }
-
-    public ChangeShopMessage(FriendlyByteBuf buf) {
-        name = buf.readUtf();
-        serverShop = buf.readBoolean();
-        pos = buf.readNullable(FriendlyByteBuf::readBlockPos);
-    }
-
-    @Override
-    public MessageType getType() {
-        return FTBEconomyNet.CHANGE_SHOP;
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buf) {
-        buf.writeUtf(name);
-        buf.writeBoolean(serverShop);
-        buf.writeNullable(pos, FriendlyByteBuf::writeBlockPos);
-    }
-
-    @Override
-    public void handle(NetworkManager.PacketContext context) {
+    public static void handle(ChangeShopMessage message, NetworkManager.PacketContext context) {
         if (context.getPlayer() instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2)) {
-            if (pos != null) {
-                if (serverPlayer.level().getBlockEntity(pos) instanceof AbstractEconomyBlockEntity be) {
-                    getShopId(serverPlayer.getServer()).ifPresentOrElse(id -> {
-                        be.setOwnerId(id);
-                        be.onOpenGuiServerSide(serverPlayer);
-                        MenuRegistry.openExtendedMenu(serverPlayer, be);
-                    }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown shop " + name).withStyle(ChatFormatting.RED), false));
-                }
-            } else {
-                // TODO handle item case
-            }
+            message.pos.ifPresentOrElse(
+                    pos -> {
+                        if (serverPlayer.level().getBlockEntity(pos) instanceof AbstractEconomyBlockEntity be) {
+                            message.getShopId(serverPlayer.getServer()).ifPresentOrElse(id -> {
+                                be.setOwnerId(id);
+                                be.onOpenGuiServerSide(serverPlayer);
+                                MenuRegistry.openExtendedMenu(serverPlayer, be);
+                            }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown shop " + message.name).withStyle(ChatFormatting.RED), false));
+                        }
+                    },
+                    () -> {
+                        // TODO handle item case
+                    }
+            );
         }
     }
 
@@ -74,5 +57,10 @@ public class ChangeShopMessage extends BaseC2SMessage {
         } else {
             return server.getProfileCache().get(name).map(GameProfile::getId);
         }
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

@@ -1,9 +1,7 @@
-import me.modmuss50.mpp.ReleaseType
-
 plugins {
 	id "architectury-plugin" version "3.4-SNAPSHOT"
-	id "dev.architectury.loom" version "1.3-SNAPSHOT" apply false
-	id "me.modmuss50.mod-publish-plugin" version "0.3.5"
+	id "dev.architectury.loom" version "1.10-SNAPSHOT" apply false
+	id "me.modmuss50.mod-publish-plugin" version "0.7.2"
 }
 
 architectury {
@@ -23,7 +21,7 @@ allprojects {
 	// needs to be done AFTER version is set
 	apply from: "https://raw.githubusercontent.com/FTBTeam/mods-meta/main/gradle/publishing.gradle"
 
-	sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = 17
+	sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = 21
 
 	compileJava {
 		options.encoding = "UTF-8"
@@ -100,63 +98,42 @@ subprojects {
 	}
 }
 
-// TODO: Move this to a common location?
-Closure<ReleaseType> releaseTypeToPublishType = { type ->
-	switch(type) {
-		case "release": return ReleaseType.STABLE
-		case "beta": return ReleaseType.BETA
-		case "alpha": return ReleaseType.ALPHA
-		default: return ReleaseType.STABLE
-	}
-}
-
 publishMods {
 	dryRun = providers.environmentVariable("CURSEFORGE_TOKEN").getOrNull() == null
 	changelog = providers.environmentVariable("CHANGELOG").orElse("")
 	version = mod_version
-	type = releaseTypeToPublishType(ftbPublishing.relType)
 
-	def curseOptions = curseforgeOptions {
-		accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
-		projectId = project.curseforge_id
-		minecraftVersions.add(rootProject.minecraft_version)
+	def tag = providers.environmentVariable("TAG").getOrElse("release")
+	type = tag.endsWith("-beta") ? BETA : (tag.endsWith("-alpha") ? ALPHA : STABLE)
 
-		requires {
-			slug = 'architectury-api'
+	def createOptions = (String projectName) -> {
+		publishOptions {
+			file = project.provider { project(":$projectName").tasks.remapJar }.flatMap { it.archiveFile }
+			displayName = "[${projectName.toUpperCase()}][${minecraft_version}] ${readable_name} ${mod_version}"
+			modLoaders.add(projectName.toLowerCase())
 		}
 	}
 
-	curseforge("forge") {
-		from curseOptions
-		modLoaders.add("neoforge")
-		modLoaders.add("forge")
-		file = project(":forge").tasks.remapJar.archiveFile
+	def neoForgeOptions = createOptions("neoforge")
 
-		requires {
-			slug = 'ftb-library-forge'
-			slug = 'architectury-api'
-		}
+	def curseForgeOptions = curseforgeOptions {
+		accessToken = providers.environmentVariable("CURSEFORGE_KEY")
+		minecraftVersions.add("${minecraft_version}")
+		javaVersions.add(JavaVersion.VERSION_21)
 	}
 
-	curseforge("fabric") {
-		from curseOptions
-
-		file = project(":fabric").tasks.remapJar.archiveFile
-		modLoaders.add("fabric")
-
-		requires {
-			slug = "fabric-api"
-			slug = 'ftb-library-fabric'
-		}
+	curseforge("curseforgeNeoForge") {
+		from(curseForgeOptions, neoForgeOptions)
+		projectId = curseforge_id
+		requires('architectury-api')
+		requires('ftb-library-neoforge')
 	}
 
-	github {
-		repository = "ftbteam/ftb-economy"
-		accessToken = providers.environmentVariable("GITHUB_TOKEN")
-		commitish = providers.environmentVariable("GITHUB_SHA").orElse("dryRun")
-		tagName = providers.environmentVariable("GITHUB_REF_NAME").orElse("dryRun")
-
-		// Gradle doesn't like accessing the buildApi task directly so we need to use the provider
-		file = project.provider { project(":common").tasks.buildApi }.flatMap { it.archiveFile }
-	}
+	//    curseforge("curseforgeFabric") {
+//        from(curseForgeOptions, fabricOptions)
+//        projectId = curseforge_id
+//        requires('architectury-api')
+//        requires('fabric-api')
+//        requires('ftb-library-fabric')
+//    }
 }

@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.resource;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop.StoreType;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
+import dev.ftb.mods.ftblibrary.util.NetworkHelper;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,7 +57,7 @@ public enum ResourceSyncTracker {
 
         public void sync(ServerPlayer player) {
             updateMap.forEach((type, updates) -> {
-                new SyncResourcesMessage(type, updates, fullSync).sendTo(player);
+                NetworkHelper.sendTo(player, new SyncResourcesMessage(fullSync, updates, type));
                 updates.clear();
                 fullSync = false;
             });

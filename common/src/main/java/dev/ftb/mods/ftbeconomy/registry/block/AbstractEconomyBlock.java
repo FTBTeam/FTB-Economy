@@ -4,7 +4,6 @@ import dev.architectury.registry.menu.MenuRegistry;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -37,7 +36,7 @@ public abstract class AbstractEconomyBlock extends Block implements EntityBlock 
     }
 
     @Override
-    public InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult) {
+    protected InteractionResult useWithoutItem(BlockState blockState, Level level, BlockPos blockPos, Player player, BlockHitResult blockHitResult) {
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(blockPos) instanceof AbstractEconomyBlockEntity be) {
             be.onOpenGuiServerSide(serverPlayer);
             MenuRegistry.openExtendedMenu(serverPlayer, be);

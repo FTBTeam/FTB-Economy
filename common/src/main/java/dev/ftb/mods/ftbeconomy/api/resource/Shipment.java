@@ -8,6 +8,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.Validate;
 import org.jetbrains.annotations.ApiStatus;
@@ -22,6 +23,11 @@ import java.util.UUID;
  * @param amount the amount of the resource
  */
 public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
+    public static final StreamCodec<FriendlyByteBuf, Shipment<?>> STREAM_CODEC = StreamCodec.of(
+            (buf, shipment) -> shipment.toNetwork(buf),
+            buf -> Shipment.fromNetwork(buf).orElseThrow()
+    );
+
     /**
      * Create a shipment from the given trade resource key and amount.
      *
@@ -111,14 +117,12 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
                 .map(key -> key.createShipment(c.getLong("amount")));
     }
 
-    @ApiStatus.Internal
-    public void toNetwork(FriendlyByteBuf buf) {
+    private void toNetwork(FriendlyByteBuf buf) {
         TradeResourceKey.toNetwork(buf, key);
         buf.writeLong(amount);
     }
 
-    @ApiStatus.Internal
-    public static Optional<Shipment<?>> fromNetwork(FriendlyByteBuf buf) {
+    private static Optional<Shipment<?>> fromNetwork(FriendlyByteBuf buf) {
         return TradeResourceKey.fromNetwork(buf)
                 .map(key -> key.createShipment(buf.readLong()));
     }

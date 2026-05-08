@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import com.google.common.collect.Maps;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler.TransferContext;
@@ -21,6 +22,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.mutable.MutableInt;
@@ -32,6 +35,9 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifiable<UUID> {
+    public static final StreamCodec<FriendlyByteBuf, Map<? extends TradeOffer, BasketEntry>> BASKET_STREAM_CODEC
+            = ByteBufCodecs.map(Maps::newHashMapWithExpectedSize, TradeOfferImpl.STREAM_CODEC, BasketEntry.STREAM_CODEC);
+
     public static final String AGENT_PATH = "baskets";
 
     private final UUID buyerID;

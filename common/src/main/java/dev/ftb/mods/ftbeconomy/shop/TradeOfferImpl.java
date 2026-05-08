@@ -11,20 +11,20 @@ import net.minecraft.util.RandomSource;
 
 import java.util.Objects;
 
-public class TradeOfferImpl implements TradeOffer {
+public record TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, Shop shop) implements TradeOffer {
     private final long id;
     private final TradeResourceBundle offering;
     private final TradeResourceBundle asking;
     private final Shop shop;
-    private final int hash;
+//    private final int hash;
 
-    private TradeOfferImpl(Shop shop, long id, TradeResourceBundle offering, TradeResourceBundle asking) {
+    public TradeOfferImpl(Shop shop, long id, TradeResourceBundle offering, TradeResourceBundle asking) {
         this.shop = shop;
         this.id = id;
         this.offering = offering;
         this.asking = asking;
 
-        hash = Objects.hash(id);
+//        hash = Objects.hash(id);
     }
 
     public static TradeOfferImpl create(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking) {

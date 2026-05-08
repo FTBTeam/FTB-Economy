@@ -6,6 +6,7 @@ import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
@@ -22,6 +23,11 @@ import java.util.Optional;
  * extra data (e.g. the item resource key depends on the item and possible NBT), that must be also be included.
  */
 public interface TradeResourceKey<T extends TradeResourceKey<T>> {
+    StreamCodec<FriendlyByteBuf, TradeResourceKey<?>> STREAM_CODEC = StreamCodec.of(
+            TradeResourceKey::toNetwork,
+            buf -> fromNetwork(buf).orElseThrow()
+    );
+
     /**
      * Get the type of this resource.
      *
@@ -80,7 +86,7 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      */
     static Optional<TradeResourceKey<?>> fromNBT(CompoundTag tag) {
         TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
-        ResourceLocation id = new ResourceLocation(tag.getString("id"));
+        ResourceLocation id = ResourceLocation.parse(tag.getString("id"));
         CompoundTag extra = tag.getCompound("extra");
         return Optional.ofNullable(
                 reg.getSerializer(id).map(serializer -> serializer.fromNBT(extra)).orElse(null)

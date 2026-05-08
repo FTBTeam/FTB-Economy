@@ -1,8 +1,8 @@
 package dev.ftb.mods.ftbeconomy.net;
 
+import com.google.common.collect.Maps;
 import dev.architectury.networking.NetworkManager;
-import dev.architectury.networking.simple.BaseS2CMessage;
-import dev.architectury.networking.simple.MessageType;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
@@ -10,82 +10,56 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop.StoreType;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import dev.ftb.mods.ftblibrary.util.NetworkHelper;
+import net.minecraft.Util;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Used to sync part or all of a resource store to a client.
  */
-public class SyncResourcesMessage extends BaseS2CMessage {
-    private final boolean fullsync;
-    private final Map<TradeResourceKey<?>,Long> resources;
-    private final StoreType storeType;
+public record SyncResourcesMessage(boolean fullsync, Map<TradeResourceKey<?>,Long> resources, StoreType storeType) implements CustomPacketPayload {
+    public static final StreamCodec<FriendlyByteBuf, SyncResourcesMessage> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.BOOL, SyncResourcesMessage::fullsync,
+            ByteBufCodecs.map(Maps::newHashMapWithExpectedSize, TradeResourceKey.STREAM_CODEC, ByteBufCodecs.VAR_LONG), SyncResourcesMessage::resources,
+            NetworkHelper.enumStreamCodec(StoreType.class), SyncResourcesMessage::storeType,
+            SyncResourcesMessage::new
+    );
 
-    public SyncResourcesMessage(StoreType storeType, Map<TradeResourceKey<?>, Long> resources, boolean fullsync) {
-        this.fullsync = fullsync;
-        this.storeType = storeType;
-        this.resources = resources;
-    }
+    public static final Type<SyncResourcesMessage> TYPE = new Type<>(FTBEconomyAPI.rl("sync_resources"));
 
-    public SyncResourcesMessage(ResourceStore store, Collection<TradeResourceKey<?>> keys) {
-        this.storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.UNKNOWN;
+    public static SyncResourcesMessage create(ResourceStore store, Collection<TradeResourceKey<?>> keys) {
+        StoreType storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.UNKNOWN;
         if (keys.isEmpty()) {
-            fullsync = true;
-            resources = store.getAllStored();
+            return new SyncResourcesMessage(true, store.getAllStored(), storeType);
         } else {
-            fullsync = false;
-            resources = new Object2LongOpenHashMap<>();
-            keys.forEach(k -> {
+            Map<TradeResourceKey<?>, Long> map = Util.make(new HashMap<>(), m -> keys.forEach(k -> {
                 long storedAmount = store.getStoredAmount(k);
                 if (storedAmount > 0) {
-                    resources.put(k, storedAmount);
+                    m.put(k, storedAmount);
                 }
-            });
+            }));
+            return new SyncResourcesMessage(false, map, storeType);
         }
     }
 
-    public SyncResourcesMessage(FriendlyByteBuf buf) {
-        fullsync = buf.readBoolean();
-        storeType = buf.readEnum(StoreType.class);
-        resources = new Object2LongOpenHashMap<>();
-        int n = buf.readVarInt();
-        for (int i = 0; i < n; i++) {
-            Optional<TradeResourceKey<?>> key = TradeResourceKey.fromNetwork(buf);
-            long amount = buf.readLong();
-            key.ifPresent(k -> resources.put(k, amount));
-        }
-    }
-
-    @Override
-    public MessageType getType() {
-        return FTBEconomyNet.SYNC_STOCK;
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buf) {
-        buf.writeBoolean(fullsync);
-        buf.writeEnum(storeType);
-        buf.writeVarInt(resources.size());
-        resources.forEach((key, amount) -> {
-            TradeResourceKey.toNetwork(buf, key);
-            buf.writeLong(amount);
+    public static void handle(SyncResourcesMessage message, NetworkManager.PacketContext context) {
+        context.queue(() -> {
+            ResourceStore synced = SyncedResources.getStore(message.storeType);
+            if (message.fullsync) {
+                synced.clear();
+            }
+            message.resources.forEach(synced::setStock);
+            FTBEconomyClient.refreshGuiIfOpen();
         });
-    }
-
-    @Override
-    public void handle(NetworkManager.PacketContext context) {
-        ResourceStore synced = SyncedResources.getStore(storeType);
-        if (fullsync) {
-            synced.clear();
-        }
-        resources.forEach(synced::setStock);
-        FTBEconomyClient.refreshGuiIfOpen();
     }
 
     public static void sync(ServerPlayer player, ResourceStore store) {
@@ -93,6 +67,11 @@ public class SyncResourcesMessage extends BaseS2CMessage {
     }
 
     public static void sync(ServerPlayer player, ResourceStore store, Collection<TradeResourceKey<?>> keys) {
-        new SyncResourcesMessage(store, keys).sendTo(player);
+        NetworkHelper.sendTo(player, SyncResourcesMessage.create(store, keys));
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

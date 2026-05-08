@@ -5,6 +5,8 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import net.minecraft.Util;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -169,6 +171,12 @@ public interface PurchasingAgent {
      * @param units the number of units of the trade offer in the basket
      */
     record BasketEntry(long timeAdded, int units) {
+        public static final StreamCodec<FriendlyByteBuf, BasketEntry> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG, BasketEntry::timeAdded,
+                ByteBufCodecs.VAR_INT, BasketEntry::units,
+                BasketEntry::new
+        );
+
         public static final BasketEntry EMPTY = new BasketEntry(0L, 0);
 
         public BasketEntry add(long when, int adjust) {
@@ -179,15 +187,15 @@ public interface PurchasingAgent {
             }
         }
 
-        @ApiStatus.Internal
-        public void toNetwork(FriendlyByteBuf buf) {
-            buf.writeLong(timeAdded);
-            buf.writeVarInt(units);
-        }
-
-        @ApiStatus.Internal
-        public static BasketEntry fromNetwork(FriendlyByteBuf buf) {
-            return new BasketEntry(buf.readLong(), buf.readVarInt());
-        }
+//        @ApiStatus.Internal
+//        public void toNetwork(FriendlyByteBuf buf) {
+//            buf.writeLong(timeAdded);
+//            buf.writeVarInt(units);
+//        }
+//
+//        @ApiStatus.Internal
+//        public static BasketEntry fromNetwork(FriendlyByteBuf buf) {
+//            return new BasketEntry(buf.readLong(), buf.readVarInt());
+//        }
     }
 }

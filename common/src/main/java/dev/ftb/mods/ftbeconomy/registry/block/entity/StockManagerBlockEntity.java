@@ -9,8 +9,8 @@ import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
 import dev.ftb.mods.ftbeconomy.util.ExtractionUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -103,39 +103,41 @@ public abstract class StockManagerBlockEntity extends AbstractEconomyBlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
 
-        writeStack(tag, "insert_item", insertingItemContainer.getItem(0));
-        writeStack(tag, "insert_fluid", insertingFluidContainer.getItem(0));
-        writeStack(tag, "insert_energy", insertingEnergyContainer.getItem(0));
+        writeStack(provider, tag, "insert_item", insertingItemContainer.getItem(0));
+        writeStack(provider, tag, "insert_fluid", insertingFluidContainer.getItem(0));
+        writeStack(provider, tag, "insert_energy", insertingEnergyContainer.getItem(0));
     }
 
     @Override
-    public void load(CompoundTag compoundTag) {
-        super.load(compoundTag);
+    public void loadAdditional(CompoundTag compoundTag, HolderLookup.Provider provider) {
+        super.loadAdditional(compoundTag, provider);
 
-        insertingItemContainer.setItem(0, readStack(compoundTag, "insert_item"));
-        insertingFluidContainer.setItem(0, readStack(compoundTag, "insert_fluid"));
-        insertingEnergyContainer.setItem(0, readStack(compoundTag, "insert_energy"));
+        insertingItemContainer.setItem(0, readStack(provider, compoundTag, "insert_item"));
+        insertingFluidContainer.setItem(0, readStack(provider, compoundTag, "insert_fluid"));
+        insertingEnergyContainer.setItem(0, readStack(provider, compoundTag, "insert_energy"));
     }
 
     @Override
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
-            new SyncResourcesMessage(shop.getStock(), List.of()).sendTo(serverPlayer);
+            SyncResourcesMessage.sync(serverPlayer, shop.getStock(), List.of());
             shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
         });
     }
 
-    private static void writeStack(CompoundTag tag, String key, ItemStack stack) {
+    private static void writeStack(HolderLookup.Provider provider, CompoundTag tag, String key, ItemStack stack) {
         if (!stack.isEmpty()) {
-            tag.put(key, stack.save(new CompoundTag()));
+            tag.put(key, stack.save(provider));
         }
     }
 
     @NotNull
-    private static ItemStack readStack(CompoundTag compoundTag, String key) {
-        return compoundTag.contains(key) ? ItemStack.of(compoundTag.getCompound(key)) : ItemStack.EMPTY;
+    private static ItemStack readStack(HolderLookup.Provider provider, CompoundTag compoundTag, String key) {
+        return compoundTag.contains(key) ?
+                ItemStack.parseOptional(provider, compoundTag.getCompound(key)) :
+                ItemStack.EMPTY;
     }
 }

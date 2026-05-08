@@ -9,11 +9,18 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class TradeResourceBundleImpl implements TradeResourceBundle {
+    public static final StreamCodec<FriendlyByteBuf, TradeResourceBundle> STREAM_CODEC = StreamCodec.composite(
+            Shipment.STREAM_CODEC.apply(ByteBufCodecs.collection(ArrayList::new)), TradeResourceBundle::getResources,
+            TradeResourceBundleImpl::new
+    );
+
     private final List<Shipment<?>> shipments;
 
     public TradeResourceBundleImpl(Collection<Shipment<?>> shipments) {
@@ -106,6 +113,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
     }
 
     public static class Serializer {
+
         public static CompoundTag toNBT(TradeResourceBundle bundle) {
             return Util.make(new CompoundTag(), tag ->
                     tag.put("shipments", Util.make(new ListTag(), list ->

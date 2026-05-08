@@ -1,9 +1,14 @@
 package dev.ftb.mods.ftbeconomy;
 
+import dev.architectury.registry.registries.Registrar;
+import dev.architectury.registry.registries.RegistrarBuilder;
+import dev.architectury.registry.registries.RegistrarManager;
+import dev.architectury.registry.registries.options.RegistrarOption;
 import dev.architectury.utils.Env;
 import dev.architectury.utils.EnvExecutor;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.event.ResourceTypeRegistrationEvent;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceTypeRegistry;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
@@ -42,6 +47,10 @@ public class FTBEconomy {
 		registerTradeResourceTypes();
 
 		initRegistries();
+
+        Registrar<TradeResourceKey<?>> x = RegistrarManager.get(MOD_ID).builder(FTBEconomyAPI.rl("trade_resource_key"), new TradeResourceKey<?>[0])
+				.syncToClients()
+				.build();
 
 		EnvExecutor.runInEnv(Env.CLIENT, () -> FTBEconomyClient::init);
 	}

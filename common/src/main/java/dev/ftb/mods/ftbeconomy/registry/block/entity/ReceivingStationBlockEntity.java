@@ -44,7 +44,7 @@ public abstract class ReceivingStationBlockEntity extends AbstractEconomyBlockEn
     @Override
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
-            new SyncResourcesMessage(shop.getPaymentReceivedStore(), List.of()).sendTo(serverPlayer);
+            SyncResourcesMessage.sync(serverPlayer, shop.getPaymentReceivedStore(), List.of());
             shop.addObservingPlayer(serverPlayer, Shop.StoreType.PAYMENT_RECEIVED);
         });
     }

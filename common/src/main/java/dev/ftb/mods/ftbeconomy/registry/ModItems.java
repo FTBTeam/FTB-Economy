@@ -22,7 +22,7 @@ public class ModItems {
 
     public static final RegistrySupplier<CreativeModeTab> CREATIVE_TAB = RegistrarManager.get(FTBEconomyAPI.MOD_ID)
             .get(Registries.CREATIVE_MODE_TAB)
-            .register(new ResourceLocation(FTBEconomyAPI.MOD_ID, "default"), ModItems::buildDefaultTab);
+            .register(ResourceLocation.fromNamespaceAndPath(FTBEconomyAPI.MOD_ID, "default"), ModItems::buildDefaultTab);
 
     private static RegistrySupplier<Item> blockItem(String id, Supplier<Block> b) {
         return ITEMS.register(id, () -> new BlockItem(b.get(), defaultProps()));

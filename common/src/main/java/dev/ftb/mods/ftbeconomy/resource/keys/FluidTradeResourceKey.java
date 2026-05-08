@@ -29,7 +29,7 @@ public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourc
 
         this.stack = stack;
 
-        hash = Objects.hash(ID, stack.getFluid(), stack.hasTag() ? Objects.requireNonNull(stack.getTag()).hashCode() : 0);
+        hash = Objects.hash(ID, stack.getFluid(), stack.getComponents().hashCode());
     }
 
     @Override
@@ -86,7 +86,8 @@ public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourc
 
         @Override
         public FluidTradeResourceKey fromNBT(CompoundTag tag) {
-            Fluid fluid = BuiltInRegistries.FLUID.get(new ResourceLocation(tag.getString("fluid")));
+            FluidStack stack = FluidStack.CODEC.parse()
+            Fluid fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(tag.getString("fluid")));
             FluidStack stack = FluidStack.create(fluid, 1000L);
             if (tag.contains("tag", Tag.TAG_COMPOUND)) {
                 stack.setTag(tag.getCompound("tag"));
