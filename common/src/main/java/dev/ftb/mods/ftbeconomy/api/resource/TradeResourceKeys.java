@@ -14,7 +14,7 @@ public interface TradeResourceKeys {
      * @param stack the item stack to use in the key
      * @return a resource key usable to key item resources
      */
-    static TradeResourceKey<?> item(ItemStack stack) {
+    static TradeResourceKey item(ItemStack stack) {
         return FTBEconomyAPI.api().makeItemResourceKey(stack);
     }
 
@@ -24,7 +24,7 @@ public interface TradeResourceKeys {
      *
      * @return a resource key usable to key FTBCoin resources
      */
-    static TradeResourceKey<?> ftbCoin() {
+    static TradeResourceKey ftbCoin() {
         return FTBEconomyAPI.api().ftbCoinResourceKey();
     }
 
@@ -34,7 +34,7 @@ public interface TradeResourceKeys {
      *
      * @return a resource key usable to key player experience resources
      */
-    static TradeResourceKey<?> playerXP() {
+    static TradeResourceKey playerXP() {
         return FTBEconomyAPI.api().playerXPResourceKey();
     }
 }

@@ -13,7 +13,7 @@ public class ShipmentWidget extends IconWidget {
     private final Component tooltip;
     private final String amount;
 
-    public ShipmentWidget(Panel panel, int pWidth, int pHeight, Shipment<?> shipment) {
+    public ShipmentWidget(Panel panel, int pWidth, int pHeight, Shipment shipment) {
         super(panel, pWidth, pHeight, FTBEconomyClient.getResourceKeyIcon(shipment.key()));
 
         amount = MiscUtil.friendlyAmount(shipment.amount());

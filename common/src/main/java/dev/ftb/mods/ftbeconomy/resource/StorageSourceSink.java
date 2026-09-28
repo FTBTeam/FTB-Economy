@@ -13,12 +13,12 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     }
 
     @Override
-    public long available(TradeResourceKey<?> resource) {
+    public long available(TradeResourceKey resource) {
         return getStore().getStoredAmount(resource);
     }
 
     @Override
-    public boolean extractResources(Shipment<?> shipment) {
+    public boolean extractResources(Shipment shipment) {
         return getStore().adjustStock(shipment.key(), -shipment.amount());
     }
 
@@ -31,7 +31,7 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     }
 
     @Override
-    public boolean canAccept(Shipment<?> shipment) {
+    public boolean canAccept(Shipment shipment) {
         long current = getStore().getStoredAmount(shipment.key());
         if (current == 0 && getStore().usedSlots() >= getStore().maxSlots()) {
             return false;
@@ -40,7 +40,7 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     }
 
     @Override
-    public boolean insertResources(Shipment<?> shipment) {
+    public boolean insertResources(Shipment shipment) {
         return getStore().adjustStock(shipment.key(), shipment.amount());
     }
 

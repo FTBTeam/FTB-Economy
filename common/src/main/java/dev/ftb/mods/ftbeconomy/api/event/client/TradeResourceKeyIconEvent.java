@@ -16,9 +16,9 @@ public class TradeResourceKeyIconEvent {
      */
     public static final Event<Consumer<TradeResourceKeyIconEvent>> REGISTER_ICONS = EventFactory.createConsumerLoop();
 
-    private final BiConsumer<ResourceLocation, Function<TradeResourceKey<?>, Icon>> callback;
+    private final BiConsumer<ResourceLocation, Function<TradeResourceKey, Icon>> callback;
 
-    public TradeResourceKeyIconEvent(BiConsumer<ResourceLocation, Function<TradeResourceKey<?>, Icon>> callback) {
+    public TradeResourceKeyIconEvent(BiConsumer<ResourceLocation, Function<TradeResourceKey, Icon>> callback) {
         this.callback = callback;
     }
 
@@ -41,7 +41,7 @@ public class TradeResourceKeyIconEvent {
      * @param keyId the trade resource key ID
      * @param iconFactory a function to map the key to an icon
      */
-    public void register(ResourceLocation keyId, Function<TradeResourceKey<?>, Icon> iconFactory) {
+    public void register(ResourceLocation keyId, Function<TradeResourceKey, Icon> iconFactory) {
         callback.accept(keyId, iconFactory);
     }
 }

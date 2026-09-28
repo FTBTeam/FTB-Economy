@@ -53,7 +53,7 @@ public abstract class ReceivingStationBlockEntity extends AbstractEconomyBlockEn
         return getConnectedShop().map(shop -> {
             ResourceStore store = shop.getPaymentReceivedStore();
             if (store.usedSlots() > 0) {
-                TradeResourceKey<?> key = store.getAllStored().keySet().stream()
+                TradeResourceKey key = store.getAllStored().keySet().stream()
                         .filter(k -> k instanceof ItemTradeResourceKey)
                         .findFirst()
                         .orElse(null);

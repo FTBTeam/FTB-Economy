@@ -23,7 +23,7 @@ import java.util.UUID;
  * @param amount the amount of the resource
  */
 public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
-    public static final StreamCodec<FriendlyByteBuf, Shipment<?>> STREAM_CODEC = StreamCodec.of(
+    public static final StreamCodec<FriendlyByteBuf, Shipment> STREAM_CODEC = StreamCodec.of(
             (buf, shipment) -> shipment.toNetwork(buf),
             buf -> Shipment.fromNetwork(buf).orElseThrow()
     );
@@ -36,9 +36,9 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
      * @return the new shipment
      * @param <T> the resource type
      */
-    public static <T extends TradeResourceKey<T>> Shipment<T> of(T key, long amount) {
+    public static <T extends TradeResourceKey<T>> Shipment of(T key, long amount) {
         Validate.isTrue(amount > 0L, "amount must be > 0 !");
-        return new Shipment<>(key, amount);
+        return new Shipment(key, amount);
     }
 
     /**
@@ -81,7 +81,7 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
      *                     if false, as much as possible will be delivered
      * @return a transfer context indicating the success or failure of the operation
      * @apiNote use this in preference to {@link PlayerTransferHandler#deliver(Shipment, ServerPlayer, UUID, boolean)}
-     * when the shipment type isn't known, i.e. you have a {@code Shipment<?>} object.
+     * when the shipment type isn't known, i.e. you have a {@code Shipment} object.
      */
     public TransferContext deliverToPlayer(ServerPlayer player, boolean requireExact) {
         return FTBEconomyAPI.api().getTradeResourceTypeRegistry().getTransferHandler(key)
@@ -96,9 +96,9 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
      * @throws ArithmeticException if the new shipment size would overflow a long
      * @throws IllegalArgumentException if the units are <= 0
      */
-    public Shipment<T> multipleOf(int units) {
+    public Shipment multipleOf(int units) {
         Validate.isTrue(units > 0, "units must be > 0");
-        return units == 1 ? this : new Shipment<>(key, LongMath.checkedMultiply(amount, units));
+        return units == 1 ? this : new Shipment(key, LongMath.checkedMultiply(amount, units));
     }
 
     @ApiStatus.Internal
@@ -112,7 +112,7 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
     }
 
     @ApiStatus.Internal
-    public static Optional<Shipment<?>> fromNBT(CompoundTag c) {
+    public static Optional<Shipment> fromNBT(CompoundTag c) {
         return TradeResourceKey.fromNBT(c.getCompound("key"))
                 .map(key -> key.createShipment(c.getLong("amount")));
     }
@@ -122,7 +122,7 @@ public record Shipment<T extends TradeResourceKey<T>>(T key, long amount) {
         buf.writeLong(amount);
     }
 
-    private static Optional<Shipment<?>> fromNetwork(FriendlyByteBuf buf) {
+    private static Optional<Shipment> fromNetwork(FriendlyByteBuf buf) {
         return TradeResourceKey.fromNetwork(buf)
                 .map(key -> key.createShipment(buf.readLong()));
     }

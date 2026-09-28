@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbeconomy.resource.keys;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.architectury.fluid.FluidStack;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
@@ -9,7 +11,10 @@ import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import org.apache.commons.lang3.Validate;
@@ -20,6 +25,13 @@ import java.util.Optional;
 public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourceKey> {
     public static final ResourceLocation ID = FTBEconomyAPI.rl("fluid");
     public static final FluidTradeResourceSerializer SERIALIZER = new FluidTradeResourceSerializer();
+    public static final Codec<FluidTradeResourceKey> CODEC = RecordCodecBuilder.create(builder -> builder.group(
+        FluidStack.CODEC.fieldOf("fluidstack").forGetter(k -> k.getFluidStack())
+    ).apply(builder, FluidTradeResourceKey::new));
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidTradeResourceKey> STREAM_CODEC = StreamCodec.composite(
+            FluidStack.STREAM_CODEC, k -> k.getFluidStack()
+            FluidTradeResourceKey::new
+    );
 
     private final FluidStack stack;
     private final int hash;
@@ -41,7 +53,7 @@ public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourc
         return stack;
     }
 
-    public static FluidStack getFluidStack(TradeResourceKey<?> key) {
+    public static FluidStack getFluidStack(TradeResourceKey key) {
         return key instanceof FluidTradeResourceKey fk ? fk.getFluidStack() : FluidStack.empty();
     }
 
@@ -85,25 +97,13 @@ public class FluidTradeResourceKey implements TradeResourceKey<FluidTradeResourc
         }
 
         @Override
-        public FluidTradeResourceKey fromNBT(CompoundTag tag) {
-            FluidStack stack = FluidStack.CODEC.parse()
-            Fluid fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(tag.getString("fluid")));
-            FluidStack stack = FluidStack.create(fluid, 1000L);
-            if (tag.contains("tag", Tag.TAG_COMPOUND)) {
-                stack.setTag(tag.getCompound("tag"));
-            }
-            return new FluidTradeResourceKey(stack);
+        public Codec<FluidTradeResourceKey> codec() {
+            return CODEC;
         }
 
         @Override
-        public CompoundTag toNBT(FluidTradeResourceKey key) {
-            return Util.make(MiscUtil.singleLineSNBT(), tag -> {
-                ResourceLocation itemId = BuiltInRegistries.FLUID.getKey(key.stack.getFluid());
-                tag.putString("fluid", itemId.toString());
-                if (key.stack.getTag() != null) {
-                    tag.put("tag", key.stack.getTag().copy());
-                }
-            });
+        public StreamCodec<RegistryFriendlyByteBuf, FluidTradeResourceKey> streamCodec() {
+            return STREAM_CODEC;
         }
     }
 }

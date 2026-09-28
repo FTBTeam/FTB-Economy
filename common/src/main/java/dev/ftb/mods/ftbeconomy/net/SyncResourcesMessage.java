@@ -26,7 +26,7 @@ import java.util.Map;
 /**
  * Used to sync part or all of a resource store to a client.
  */
-public record SyncResourcesMessage(boolean fullsync, Map<TradeResourceKey<?>,Long> resources, StoreType storeType) implements CustomPacketPayload {
+public record SyncResourcesMessage(boolean fullsync, Map<TradeResourceKey,Long> resources, StoreType storeType) implements CustomPacketPayload {
     public static final StreamCodec<FriendlyByteBuf, SyncResourcesMessage> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, SyncResourcesMessage::fullsync,
             ByteBufCodecs.map(Maps::newHashMapWithExpectedSize, TradeResourceKey.STREAM_CODEC, ByteBufCodecs.VAR_LONG), SyncResourcesMessage::resources,
@@ -36,12 +36,12 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResourceKey<?>,Lon
 
     public static final Type<SyncResourcesMessage> TYPE = new Type<>(FTBEconomyAPI.rl("sync_resources"));
 
-    public static SyncResourcesMessage create(ResourceStore store, Collection<TradeResourceKey<?>> keys) {
+    public static SyncResourcesMessage create(ResourceStore store, Collection<TradeResourceKey> keys) {
         StoreType storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.UNKNOWN;
         if (keys.isEmpty()) {
             return new SyncResourcesMessage(true, store.getAllStored(), storeType);
         } else {
-            Map<TradeResourceKey<?>, Long> map = Util.make(new HashMap<>(), m -> keys.forEach(k -> {
+            Map<TradeResourceKey, Long> map = Util.make(new HashMap<>(), m -> keys.forEach(k -> {
                 long storedAmount = store.getStoredAmount(k);
                 if (storedAmount > 0) {
                     m.put(k, storedAmount);
@@ -66,7 +66,7 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResourceKey<?>,Lon
         sync(player, store, List.of());
     }
 
-    public static void sync(ServerPlayer player, ResourceStore store, Collection<TradeResourceKey<?>> keys) {
+    public static void sync(ServerPlayer player, ResourceStore store, Collection<TradeResourceKey> keys) {
         NetworkHelper.sendTo(player, SyncResourcesMessage.create(store, keys));
     }
 

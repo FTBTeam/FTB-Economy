@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 
 import java.util.Optional;
 
-public record RestockRule(TradeResourceKey<?> key, long amount, long maxAmount, long interval) {
+public record RestockRule(TradeResourceKey key, long amount, long maxAmount, long interval) {
     public static Optional<RestockRule> fromNBT(CompoundTag tag) {
         return TradeResourceKey.fromNBT(tag.getCompound("key")).map(key ->new RestockRule(
                 key,

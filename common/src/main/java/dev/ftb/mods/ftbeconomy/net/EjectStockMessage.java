@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
  * Sent from Stock Manager gui when the eject button is pressed on a resource
  */
 public class EjectStockMessage extends AbstractC2SResourceMessage {
-    public EjectStockMessage(TradeResourceKey<?> key, long amount) {
+    public EjectStockMessage(TradeResourceKey key, long amount) {
        super(key, amount);
     }
 

@@ -48,7 +48,7 @@ public class FTBEconomy {
 
 		initRegistries();
 
-        Registrar<TradeResourceKey<?>> x = RegistrarManager.get(MOD_ID).builder(FTBEconomyAPI.rl("trade_resource_key"), new TradeResourceKey<?>[0])
+        Registrar<TradeResourceKey> x = RegistrarManager.get(MOD_ID).builder(FTBEconomyAPI.rl("trade_resource_key"), new TradeResourceKey[0])
 				.syncToClients()
 				.build();
 

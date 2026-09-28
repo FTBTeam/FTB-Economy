@@ -1,139 +1,186 @@
 plugins {
-	id "architectury-plugin" version "3.4-SNAPSHOT"
-	id "dev.architectury.loom" version "1.10-SNAPSHOT" apply false
-	id "me.modmuss50.mod-publish-plugin" version "0.7.2"
+	id 'java-library'
+	id 'idea'
+	id 'maven-publish'
+	id 'net.neoforged.moddev' version '2.0.141'
+	id 'me.modmuss50.mod-publish-plugin' version '1.1.0'
 }
 
-architectury {
-	minecraft = rootProject.minecraft_version
+tasks.named('wrapper', Wrapper).configure {
+	distributionType = Wrapper.DistributionType.BIN
 }
 
-allprojects {
-	apply plugin: "java"
-	apply plugin: "architectury-plugin"
-	apply plugin: "maven-publish"
-	apply from: "https://raw.githubusercontent.com/FTBTeam/mods-meta/main/gradle/git-md-changelog.gradle"
+apply from: 'https://raw.githubusercontent.com/FTBTeam/mods-meta/v1/gradle/maven.gradle'
+apply from: 'https://raw.githubusercontent.com/FTBTeam/mods-meta/v1/gradle/publishing-2.gradle'
+apply from: 'https://raw.githubusercontent.com/FTBTeam/mods-meta/v1/gradle/utils.gradle'
+apply from: 'https://raw.githubusercontent.com/FTBTeam/mods-meta/v1/gradle/changelog.gradle'
 
-	version = project.mod_version
-	group = project.maven_group
-	archivesBaseName = project.archives_base_name
+version = createModVersion(project)
+group = project.maven_group
 
-	// needs to be done AFTER version is set
-	apply from: "https://raw.githubusercontent.com/FTBTeam/mods-meta/main/gradle/publishing.gradle"
+base {
+	archivesName = project.archives_base_name
+}
 
-	sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = 21
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-	compileJava {
-		options.encoding = "UTF-8"
-	}
+neoForge {
+	version = project.neoforge_version
 
-	repositories {
-		mavenLocal()
-
-		maven { url 'https://maven.neoforged.net/releases' }
-
-		maven {
-			url "https://maven.architectury.dev/"
+	runs {
+		configureEach {
+			systemProperty 'forge.logging.markers', 'REGISTRIES'
+			logLevel = org.slf4j.event.Level.DEBUG
 		}
 
-		maven {
-			url "https://maven.ftb.dev/releases"
-			content {
-				includeGroup "dev.ftb.mods"
-			}
+		client {
+			client()
+
+			// Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
 		}
-		maven {
-			url "https://maven.ftb.dev/snapshots"
-			content {
-				includeGroup "dev.ftb.mods"
-			}
+
+		server {
+			server()
+			programArgument '--nogui'
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+		}
+
+		gameTestServer {
+			type = "gameTestServer"
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+		}
+
+		data {
+			data()
+			programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
 		}
 	}
 
-	dependencies {
-		testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
-		testImplementation 'org.mockito:mockito-junit-jupiter:5.6.0'
+	mods {
+		"${mod_id}" {
+			sourceSet(sourceSets.main)
+			sourceSet(sourceSets.test)
+		}
 	}
 
-	java {
-		withSourcesJar()
+	unitTest {
+		// Enable JUnit support in the moddev plugin
+		enable()
+		// Configure which mod is being tested.
+		// This allows NeoForge to load the test/ classes and resources as belonging to the mod.
+		testedMod = mods.ftbeconomy // <mod name> must match the name in the mods { } block.
+		// Configure which mods are loaded in the test environment, if the default (all declared mods) is not appropriate.
+		// This must contain testedMod, and can include other mods as well.
+		// loadedMods = [mods.<mod name >, mods.<mod name 2>]
 	}
 }
 
-subprojects {
-	apply plugin: "dev.architectury.loom"
-	apply plugin: "maven-publish"
+sourceSets.main.resources {
+	srcDir 'src/generated/resources'
+}
 
-	loom {
-		silentMojangMappingsLicense()
-	}
+// Sets up a dependency configuration called 'localRuntime'.
+// This configuration should be used instead of 'runtimeOnly' to declare
+// a dependency that will be present for runtime testing but that is
+// "optional", meaning it will not be pulled by dependents of this mod.
+configurations {
+	runtimeClasspath.extendsFrom localRuntime
+}
 
-	dependencies {
-		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-		mappings loom.officialMojangMappings()
-	}
+repositories {
+	mavenLocal()
+	commonMavenRepos(repositories)
 
-	publishing {
-		repositories {
-			if (ftbPublishing.ftbToken) {
-				maven {
-					url ftbPublishing.ftbURL
-					credentials {
-						username = ftbPublishing.ftbUser
-						password = ftbPublishing.ftbToken
-					}
-				}
-			}
+	maven { url "https://maven.architectury.dev" }
+}
 
-			if (ftbPublishing.sapsToken) {
-				maven {
-					url ftbPublishing.sapsURL
-					credentials {
-						username = ftbPublishing.sapsUser
-						password = ftbPublishing.sapsToken
-					}
-				}
-			}
-		}
+dependencies {
+	implementation "dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}"
+
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0-M1'
+	testImplementation 'org.junit.platform:junit-platform-launcher:1.14.3'
+	testImplementation 'org.mockito:mockito-junit-jupiter:5.6.0'
+
+//	compileOnlyApi("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+//	compileOnlyApi("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
+//
+//	runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+}
+
+test {
+	useJUnitPlatform()
+}
+
+tasks.register("sourcesJar", Jar) {
+	archiveClassifier.set("sources")
+	from sourceSets.main.allJava
+}
+
+// Uncomment this if you want to create an API jar
+// tasks.register("apiJar", Jar) {
+// 	archiveClassifier.set("api")
+
+// 	from sourceSets.main.output
+
+// 	include 'dev/ftb/mods/{package_name}/api/**'
+// }
+
+tasks.named("jar") {
+	dependsOn("sourcesJar")
+	// Uncomment this if you want to create an API jar
+	// dependsOn("apiJar")
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+	var replaceProperties = [
+			version: version,
+			mod_id: mod_id,
+			mod_name: mod_name,
+			neoforge_version_range: neoforge_version_range,
+			neoforge_loader_version: neoforge_loader_version,
+			minecraft_version_range: minecraft_version_range,
+			ftb_library_version_range: ftb_library_version_range,
+	]
+	inputs.properties replaceProperties
+	expand replaceProperties
+	from "src/main/templates"
+	into "build/generated/sources/modMetadata"
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+idea {
+	module {
+		downloadSources = true
+		downloadJavadoc = true
 	}
 }
 
 publishMods {
-	dryRun = providers.environmentVariable("CURSEFORGE_TOKEN").getOrNull() == null
-	changelog = providers.environmentVariable("CHANGELOG").orElse("")
-	version = mod_version
+	def CFToken = providers.environmentVariable("CURSEFORGE_KEY")
 
-	def tag = providers.environmentVariable("TAG").getOrElse("release")
-	type = tag.endsWith("-beta") ? BETA : (tag.endsWith("-alpha") ? ALPHA : STABLE)
+	dryRun = !CFToken.isPresent()
+	displayName = "[NEOFORGE] ${mod_name} ${project.version}"
+	modLoaders.add("neoforge")
 
-	def createOptions = (String projectName) -> {
-		publishOptions {
-			file = project.provider { project(":$projectName").tasks.remapJar }.flatMap { it.archiveFile }
-			displayName = "[${projectName.toUpperCase()}][${minecraft_version}] ${readable_name} ${mod_version}"
-			modLoaders.add(projectName.toLowerCase())
-		}
-	}
+	changelog = createChangelog(project)
+	file = jar.archiveFile
+	version = project.version // Pretty sure it defaults to this
 
-	def neoForgeOptions = createOptions("neoforge")
+	type = createReleaseType(project)
 
-	def curseForgeOptions = curseforgeOptions {
-		accessToken = providers.environmentVariable("CURSEFORGE_KEY")
-		minecraftVersions.add("${minecraft_version}")
+	curseforge {
+		accessToken = CFToken.orElse("missing")
+		projectId = project.curseforge_id
+		minecraftVersions.add(project.minecraft_version)
 		javaVersions.add(JavaVersion.VERSION_21)
 	}
-
-	curseforge("curseforgeNeoForge") {
-		from(curseForgeOptions, neoForgeOptions)
-		projectId = curseforge_id
-		requires('architectury-api')
-		requires('ftb-library-neoforge')
-	}
-
-	//    curseforge("curseforgeFabric") {
-//        from(curseForgeOptions, fabricOptions)
-//        projectId = curseforge_id
-//        requires('architectury-api')
-//        requires('fabric-api')
-//        requires('ftb-library-fabric')
-//    }
 }
+
+createMavenPublishingBlock(project)

@@ -21,21 +21,21 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
             TradeResourceBundleImpl::new
     );
 
-    private final List<Shipment<?>> shipments;
+    private final List<Shipment> shipments;
 
-    public TradeResourceBundleImpl(Collection<Shipment<?>> shipments) {
+    public TradeResourceBundleImpl(Collection<Shipment> shipments) {
         // TODO coalesce shipments of duplicate trade resource?
         this.shipments = List.copyOf(shipments);
     }
 
     @Override
-    public Collection<Shipment<?>> getResources() {
+    public Collection<Shipment> getResources() {
         return shipments;
     }
 
     @Override
-    public Map<TradeResourceKey<?>, Long> getResourcesAsMap(int units) {
-        Map<TradeResourceKey<?>, Long> res = new Object2LongOpenHashMap<>();
+    public Map<TradeResourceKey, Long> getResourcesAsMap(int units) {
+        Map<TradeResourceKey, Long> res = new Object2LongOpenHashMap<>();
         shipments.forEach(shipment -> res.put(shipment.key(), LongMath.checkedMultiply(shipment.amount(), units)));
         return res;
     }
@@ -55,7 +55,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
             source.startTransaction();
             dest.startTransaction();
 
-            for (Shipment<?> s : shipments) {
+            for (Shipment s : shipments) {
                 if (!source.extractResources(s) || !dest.insertResources(s)) {
                     source.rollback();
                     dest.rollback();
@@ -88,7 +88,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
     }
 
     private boolean transferNoTx(ResourceSource source, ResourceSink dest) {
-        for (Shipment<?> s : shipments) {
+        for (Shipment s : shipments) {
             if (!source.extractResources(s)) {
                 return false;
             }
@@ -122,7 +122,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
 
         public static TradeResourceBundle fromNBT(CompoundTag tag) {
             ListTag list = tag.getList("shipments", Tag.TAG_COMPOUND);
-            List<Shipment<?>> shipments = new ArrayList<>();
+            List<Shipment> shipments = new ArrayList<>();
             list.forEach(el -> {
                 if (el instanceof CompoundTag c) {
                     Shipment.fromNBT(c).ifPresent(shipments::add);
@@ -138,7 +138,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
 
         public static TradeResourceBundle fromNetwork(FriendlyByteBuf buf) {
             int n = buf.readVarInt();
-            List<Shipment<?>> shipments = new ArrayList<>();
+            List<Shipment> shipments = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 Shipment.fromNetwork(buf).ifPresent(shipments::add);
             }

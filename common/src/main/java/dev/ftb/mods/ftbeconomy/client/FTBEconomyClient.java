@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 public class FTBEconomyClient {
-    private static final Map<ResourceLocation, Function<TradeResourceKey<?>,Icon>> resourceKeyIcons = new Object2ObjectOpenHashMap<>();
+    private static final Map<ResourceLocation, Function<TradeResourceKey,Icon>> resourceKeyIcons = new Object2ObjectOpenHashMap<>();
 
     public static void init() {
         ClientLifecycleEvent.CLIENT_SETUP.register(FTBEconomyClient::clientSetup);
@@ -66,7 +66,7 @@ public class FTBEconomyClient {
         event.register(PlayerXPResourceKey.ID, ItemIcon.getItemIcon(Items.EXPERIENCE_BOTTLE));
     }
 
-    public static Icon getResourceKeyIcon(TradeResourceKey<?> key) {
+    public static Icon getResourceKeyIcon(TradeResourceKey key) {
         return resourceKeyIcons.getOrDefault(key.getId(), k -> new ImageIcon(ImageIcon.MISSING_IMAGE))
                 .apply(key);
     }

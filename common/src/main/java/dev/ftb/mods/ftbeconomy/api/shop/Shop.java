@@ -52,7 +52,7 @@ public interface Shop {
      * @param resource the trade resource to check for
      * @return an unmodifiable collection of all relevant offers
      */
-    Set<TradeOffer> getTradesOffering(TradeResourceKey<?> resource);
+    Set<TradeOffer> getTradesOffering(TradeResourceKey resource);
 
     /**
      * Get all the offers in this shop which currently ask for the given trade resource.
@@ -60,7 +60,7 @@ public interface Shop {
      * @param resource the trade resource to check for
      * @return an unmodifiable collection of all relevant offers
      */
-    Collection<TradeOffer> getTradesAsking(TradeResourceKey<?> resource);
+    Collection<TradeOffer> getTradesAsking(TradeResourceKey resource);
 
     /**
      * Withdraw the given offer. Assuming the offer exists, any resources in stock which are offered by this offer

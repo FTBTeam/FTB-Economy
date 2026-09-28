@@ -5,10 +5,10 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import net.minecraft.network.FriendlyByteBuf;
 
 public abstract class AbstractC2SResourceMessage extends BaseC2SMessage {
-    protected final TradeResourceKey<?> key;
+    protected final TradeResourceKey key;
     protected final long amount;
 
-    public AbstractC2SResourceMessage(TradeResourceKey<?> key, long amount) {
+    public AbstractC2SResourceMessage(TradeResourceKey key, long amount) {
         this.key = key;
         this.amount = amount;
     }

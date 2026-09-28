@@ -16,7 +16,7 @@ import java.util.Collections;
 import java.util.Map;
 
 public class ResourceStoreImpl implements ResourceStore {
-    private final Map<TradeResourceKey<?>, Long> store;
+    private final Map<TradeResourceKey, Long> store;
     private ChangeListener changeListener = (store, key, val) -> { };
     private final Shop.StoreType storeType;
 
@@ -25,13 +25,13 @@ public class ResourceStoreImpl implements ResourceStore {
         store = new Object2LongOpenHashMap<>();
     }
 
-    public ResourceStoreImpl(Shop.StoreType storeType, Map<TradeResourceKey<?>,Long> map) {
+    public ResourceStoreImpl(Shop.StoreType storeType, Map<TradeResourceKey,Long> map) {
         this.storeType = storeType;
         store = new Object2LongOpenHashMap<>(map);
     }
 
     public static ResourceStoreImpl fromNBT(Shop.StoreType storeType, CompoundTag tag) {
-        Map<TradeResourceKey<?>,Long> map = new Object2LongOpenHashMap<>();
+        Map<TradeResourceKey,Long> map = new Object2LongOpenHashMap<>();
 
         ListTag list = tag.getList("resources", Tag.TAG_COMPOUND);
         list.forEach(el -> {
@@ -60,24 +60,24 @@ public class ResourceStoreImpl implements ResourceStore {
     }
 
     @Override
-    public long getStoredAmount(TradeResourceKey<?> resource) {
+    public long getStoredAmount(TradeResourceKey resource) {
         return store.getOrDefault(resource, 0L);
     }
 
     @Override
-    public Map<TradeResourceKey<?>, Long> getAllStored() {
+    public Map<TradeResourceKey, Long> getAllStored() {
         return Collections.unmodifiableMap(store);
     }
 
     @Override
-    public boolean adjustStock(TradeResourceKey<?> resource, long adjustment) {
+    public boolean adjustStock(TradeResourceKey resource, long adjustment) {
         boolean adjusted = doAdjustment(resource, adjustment, store, true);
         if (adjusted) changeListener.onChanged(this, resource, getStoredAmount(resource));
         return adjusted;
     }
 
     @Override
-    public long setStock(TradeResourceKey<?> resource, long level) {
+    public long setStock(TradeResourceKey resource, long level) {
         long prev = getStoredAmount(resource);
         if (level != prev) {
             store.put(resource, level);
@@ -98,9 +98,9 @@ public class ResourceStoreImpl implements ResourceStore {
     }
 
     @Override
-    public boolean moveResources(ResourceStore other, Shipment<?> shipment, int units) {
+    public boolean moveResources(ResourceStore other, Shipment shipment, int units) {
         try {
-            Shipment<?> shipment1 = shipment.multipleOf(units);
+            Shipment shipment1 = shipment.multipleOf(units);
             ResourceSource source = new StorageSourceSink(this);
             source.startTransaction();
 
@@ -140,7 +140,7 @@ public class ResourceStoreImpl implements ResourceStore {
         return ok;
     }
 
-    static boolean doAdjustment(TradeResourceKey<?> resource, long adjustment, Map<TradeResourceKey<?>, Long> map, boolean removeIfZero) {
+    static boolean doAdjustment(TradeResourceKey resource, long adjustment, Map<TradeResourceKey, Long> map, boolean removeIfZero) {
         long amount = map.getOrDefault(resource, 0L);
         if (adjustment < 0L && amount < Math.abs(adjustment)) {
             return false;
@@ -166,6 +166,6 @@ public class ResourceStoreImpl implements ResourceStore {
 
     @FunctionalInterface
     public interface ChangeListener {
-        void onChanged(ResourceStoreImpl store, @Nullable TradeResourceKey<?> key, long newAmount);
+        void onChanged(ResourceStoreImpl store, @Nullable TradeResourceKey key, long newAmount);
     }
 }

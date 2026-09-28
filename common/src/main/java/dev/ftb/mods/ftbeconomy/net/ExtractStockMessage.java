@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
  * Sent from Receiving Station gui when the extract button is pressed on a resource
  */
 public class ExtractStockMessage extends AbstractC2SResourceMessage {
-    public ExtractStockMessage(TradeResourceKey<?> key, long amount) {
+    public ExtractStockMessage(TradeResourceKey key, long amount) {
         super(key, amount);
     }
 

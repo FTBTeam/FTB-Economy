@@ -1,0 +1,88 @@
+package dev.ftb.mods.ftbeconomy.registry.block.entity;
+
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.ContainerListener;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public abstract class AbstractEconomyBlockEntity extends BlockEntity implements MenuProvider, ContainerListener {
+    protected UUID ownerId;
+    protected Shop shop;
+
+    public AbstractEconomyBlockEntity(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
+        super(blockEntityType, blockPos, blockState);
+    }
+
+    public boolean isGuiUseableByPlayer(Player player) {
+        return level != null && level.getBlockEntity(getBlockPos()) == this
+                && player.distanceToSqr(Vec3.atCenterOf(getBlockPos())) <= 64.0D;
+    }
+
+    public Optional<Shop> getConnectedShop() {
+        if (shop == null) {
+            shop = FTBEconomyAPI.api().getShopManager().getServerShop(ownerId).orElse(null);
+            if (shop == null) {
+                shop = FTBEconomyAPI.api().getOrCreatePlayerShop(ownerId);
+            }
+        }
+        return Optional.ofNullable(shop);
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(UUID ownerId) {
+        this.ownerId = ownerId;
+        shop = null;
+    }
+
+    public void setOwner(ServerPlayer player) {
+        setOwnerId(player.getUUID());
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+
+        tag.putString("ownerId", ownerId.toString());
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag compoundTag, HolderLookup.Provider provider) {
+        super.loadAdditional(compoundTag, provider);
+
+        ownerId = UUID.fromString(compoundTag.getString("ownerId"));
+    }
+
+    public void writeMenuData(FriendlyByteBuf buf) {
+        // see AbstractEconomyMenu ctor for corresponding read
+        buf.writeBlockPos(getBlockPos());
+        buf.writeUtf(getConnectedShop().map(Shop::getDisplayName).orElse("<???>"));
+        buf.writeUUID(getConnectedShop().map(Shop::getOwnerId).orElse(Util.NIL_UUID));
+        buf.writeBoolean(getConnectedShop().map(Shop::isServerShop).orElse(false));
+    }
+
+    public abstract void onOpenGuiServerSide(ServerPlayer serverPlayer);
+
+    public void clientTick() {
+    }
+
+    public void serverTick() {
+    }
+}

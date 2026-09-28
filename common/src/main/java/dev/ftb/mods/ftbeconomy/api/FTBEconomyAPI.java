@@ -143,7 +143,7 @@ public class FTBEconomyAPI {
          * @param shipments the shipments
          * @return a new trade resource bundle containing the shipments
          */
-        TradeResourceBundle makeBundle(Collection<Shipment<? extends TradeResourceKey<?>>> shipments);
+        TradeResourceBundle makeBundle(Collection<Shipment<? extends TradeResourceKey>> shipments);
 
         @NotNull
         default PurchasingAgent getPurchasingAgent(ServerPlayer player) {
@@ -156,17 +156,17 @@ public class FTBEconomyAPI {
         /**
          * See {@link TradeResourceKeys#item(ItemStack)}
          */
-        TradeResourceKey<?> makeItemResourceKey(ItemStack stack);
+        TradeResourceKey makeItemResourceKey(ItemStack stack);
 
         /**
          * See {@link TradeResourceKeys#ftbCoin()}
          */
-        TradeResourceKey<?> ftbCoinResourceKey();
+        TradeResourceKey ftbCoinResourceKey();
 
         /**
          * See {@link TradeResourceKeys#playerXP()}
          */
-        TradeResourceKey<?> playerXPResourceKey();
+        TradeResourceKey playerXPResourceKey();
 
     }
 }

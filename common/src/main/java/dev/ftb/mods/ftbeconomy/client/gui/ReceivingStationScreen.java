@@ -33,7 +33,7 @@ public class ReceivingStationScreen extends AbstractResourceDisplayScreen<Receiv
     }
 
     @Override
-    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey<?> key) {
+    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey key) {
         if (FTBEconomyAPI.api().getTradeResourceTypeRegistry().getTransferHandler(key).isEmpty()) {
             return Optional.empty();
         }
@@ -52,7 +52,7 @@ public class ReceivingStationScreen extends AbstractResourceDisplayScreen<Receiv
         return Shop.StoreType.PAYMENT_RECEIVED;
     }
 
-    private void requestExtract(TradeResourceKey<?> key) {
+    private void requestExtract(TradeResourceKey key) {
         long amount = 1;
         if (Screen.hasControlDown()) {
             amount = -1;

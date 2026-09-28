@@ -51,7 +51,7 @@ public interface PlayerTransferHandler<T extends TradeResourceKey<T>> {
      *                     if false, a partial delivery is allowed
      * @return the insertion context
      */
-    TransferContext deliver(Shipment<T> shipment, @Nullable ServerPlayer player, UUID playerId, boolean requireExact);
+    TransferContext deliver(Shipment shipment, @Nullable ServerPlayer player, UUID playerId, boolean requireExact);
 
     /**
      * Extract as much as possible of the shipment from the player. This must not directly extract the resource, but
@@ -65,7 +65,7 @@ public interface PlayerTransferHandler<T extends TradeResourceKey<T>> {
      *                     if false, extract as much as possible up to the shipment amount
      * @return the extraction context
      */
-    TransferContext extract(Shipment<T> shipment, @Nullable ServerPlayer player, UUID playerId, boolean requireExact);
+    TransferContext extract(Shipment shipment, @Nullable ServerPlayer player, UUID playerId, boolean requireExact);
 
     /**
      * Returned by {@link PlayerTransferHandler#extract(Shipment, ServerPlayer, UUID, boolean)} to indicate if the extraction

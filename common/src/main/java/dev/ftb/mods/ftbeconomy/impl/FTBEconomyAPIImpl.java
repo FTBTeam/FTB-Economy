@@ -53,7 +53,7 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     }
 
     @Override
-    public TradeResourceBundle makeBundle(Collection<Shipment<?>> shipments) {
+    public TradeResourceBundle makeBundle(Collection<Shipment> shipments) {
         return new TradeResourceBundleImpl(shipments);
     }
 
@@ -64,17 +64,17 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     }
 
     @Override
-    public TradeResourceKey<?> makeItemResourceKey(ItemStack stack) {
+    public TradeResourceKey makeItemResourceKey(ItemStack stack) {
         return new ItemTradeResourceKey(stack);
     }
 
     @Override
-    public TradeResourceKey<?> ftbCoinResourceKey() {
+    public TradeResourceKey ftbCoinResourceKey() {
         return FTBCoinResourceKey.INSTANCE;
     }
 
     @Override
-    public TradeResourceKey<?> playerXPResourceKey() {
+    public TradeResourceKey playerXPResourceKey() {
         return PlayerXPResourceKey.INSTANCE;
     }
 

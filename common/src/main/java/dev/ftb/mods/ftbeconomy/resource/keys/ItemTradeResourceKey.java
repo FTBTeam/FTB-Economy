@@ -84,7 +84,7 @@ public class ItemTradeResourceKey implements TradeResourceKey<ItemTradeResourceK
         return stack.getMaxStackSize();
     }
 
-    public static ItemStack getStack(TradeResourceKey<?> key) {
+    public static ItemStack getStack(TradeResourceKey key) {
         return key instanceof ItemTradeResourceKey ik ? ik.getStack() : ItemStack.EMPTY;
     }
 

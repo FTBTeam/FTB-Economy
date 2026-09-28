@@ -17,7 +17,7 @@ public interface TradeResourceBundle {
      *
      * @return the trade resources in this bundle
      */
-    Collection<Shipment<?>> getResources();
+    Collection<Shipment> getResources();
 
     /**
      * Retrieve a view of the resources in this bundle as a map, keyed by the resource key. This map may be freely
@@ -26,9 +26,9 @@ public interface TradeResourceBundle {
      * @return a map view of the resource bundle
      * @throws ArithmeticException if any of the multiplied resource quantities overflow a long
      */
-    Map<TradeResourceKey<?>,Long> getResourcesAsMap(int units);
+    Map<TradeResourceKey,Long> getResourcesAsMap(int units);
 
-    default Map<TradeResourceKey<?>,Long> getResourcesAsMap() {
+    default Map<TradeResourceKey,Long> getResourcesAsMap() {
         return getResourcesAsMap(1);
     }
 
@@ -77,7 +77,7 @@ public interface TradeResourceBundle {
      * @param shipments the shipments to include in the bundle
      * @return a new resource bundle
      */
-    static TradeResourceBundle of(Collection<Shipment<?>> shipments) {
+    static TradeResourceBundle of(Collection<Shipment> shipments) {
         return FTBEconomyAPI.api().makeBundle(shipments);
     }
 }

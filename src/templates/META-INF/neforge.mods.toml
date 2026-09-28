@@ -1,0 +1,35 @@
+modLoader = "javafml"
+loaderVersion = "[${neoforge_loader_version},)"
+issueTrackerURL = "https://go.ftb.team/support-mod-issues"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${version}"
+displayName = "${mod_name}"
+authors = "FTB Team"
+description = '''
+A full-featured economy mod adding a currency, an extensible trade resource system, and player-to-player trading
+'''
+
+[[dependencies.ftbeconomy]]
+modId = "neoforge"
+type="required"
+versionRange = "${neoforge_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ftbeconomy]]
+modId = "minecraft"
+type="required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ftbeconomy]]
+modId = "ftblibrary"
+type="required"
+versionRange = "${ftb_library_version_range}"
+ordering = "NONE"
+side = "BOTH"
+

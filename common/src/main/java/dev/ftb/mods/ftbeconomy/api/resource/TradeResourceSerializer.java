@@ -1,6 +1,9 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Supplier;
@@ -12,28 +15,32 @@ import java.util.function.Supplier;
  *
  * @param <T> the trade resource
  */
-public interface TradeResourceSerializer<T extends TradeResourceKey<?>> {
+public interface TradeResourceSerializer<T extends TradeResourceKey> {
     /**
      * Get the unique ID of this trade resource type.
      * @return the type ID
      */
     ResourceLocation getId();
 
-    /**
-     * Deserialize a trade resource from NBT.
-     *
-     * @param tag the compound tag
-     * @return the deserialized trade resource
-     */
-    T fromNBT(CompoundTag tag);
+    Codec<T> codec();
 
-    /**
-     * Serialize this trade resource to NBT.
-     *
-     * @param resourceKey the trade resource
-     * @return the serialized trade resource
-     */
-    CompoundTag toNBT(T resourceKey);
+    StreamCodec<RegistryFriendlyByteBuf, T> streamCodec();
+
+//    /**
+//     * Deserialize a trade resource from NBT.
+//     *
+//     * @param tag the compound tag
+//     * @return the deserialized trade resource
+//     */
+//    T fromNBT(CompoundTag tag);
+//
+//    /**
+//     * Serialize this trade resource to NBT.
+//     *
+//     * @param resourceKey the trade resource
+//     * @return the serialized trade resource
+//     */
+//    CompoundTag toNBT(T resourceKey);
 
     /**
      * A convenience base class for simple keys which depend on nothing more than their ID to make them unique.
@@ -55,13 +62,23 @@ public interface TradeResourceSerializer<T extends TradeResourceKey<?>> {
         }
 
         @Override
-        public T fromNBT(CompoundTag tag) {
-            return instance.get();
+        public Codec<T> codec() {
+            return Codec.unit(instance);
         }
 
         @Override
-        public CompoundTag toNBT(T key) {
-            return new CompoundTag();
+        public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
+            return StreamCodec.unit(instance.get());
         }
+
+        //        @Override
+//        public T fromNBT(CompoundTag tag) {
+//            return instance.get();
+//        }
+//
+//        @Override
+//        public CompoundTag toNBT(T key) {
+//            return new CompoundTag();
+//        }
     }
 }

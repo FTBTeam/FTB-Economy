@@ -34,7 +34,7 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
     }
 
     @Override
-    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey<?> key) {
+    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey key) {
         Button b = new SimpleButton(parent, Component.empty(), EJECT, (btn, mb) -> requestEject(key)) {
             @Override
             public void addMouseOverText(TooltipList list) {
@@ -49,7 +49,7 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
         return Shop.StoreType.STOCK;
     }
 
-    private void requestEject(TradeResourceKey<?> key) {
+    private void requestEject(TradeResourceKey key) {
         long amount = 1;
         if (Screen.hasControlDown()) {
             amount = -1;

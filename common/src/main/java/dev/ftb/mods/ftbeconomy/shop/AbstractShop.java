@@ -162,12 +162,12 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     @Override
-    public Set<TradeOffer> getTradesOffering(TradeResourceKey<?> resource) {
+    public Set<TradeOffer> getTradesOffering(TradeResourceKey resource) {
         return index.getTradesOffering(resource);
     }
 
     @Override
-    public Collection<TradeOffer> getTradesAsking(TradeResourceKey<?> resource) {
+    public Collection<TradeOffer> getTradesAsking(TradeResourceKey resource) {
         return index.getTradesAsking(resource);
     }
 
@@ -213,9 +213,9 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         return ejectStockIfNotOffered(stock.getAllStored().keySet());
     }
 
-    private boolean ejectStockIfNotOffered(Collection<TradeResourceKey<?>> resources) {
+    private boolean ejectStockIfNotOffered(Collection<TradeResourceKey> resources) {
         boolean didWork = false;
-        for (TradeResourceKey<?> resource : resources) {
+        for (TradeResourceKey resource : resources) {
             if (getTradesOffering(resource).isEmpty()) {
                 // this trade resource is not offered by any trade,
                 //   so move any stock for it to the payment-received store
@@ -240,7 +240,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     public abstract void tryDeliverPendingResources(MinecraftServer server);
 
-    protected final void onResourceChanged(ResourceStoreImpl store, @Nullable TradeResourceKey<?> key, long newAmount) {
+    protected final void onResourceChanged(ResourceStoreImpl store, @Nullable TradeResourceKey key, long newAmount) {
         if (observingPlayers.containsKey(store.getStoreType())) {
             // sync changes to any players currently observing this resource store
             observingPlayers.get(store.getStoreType()).forEach(player ->

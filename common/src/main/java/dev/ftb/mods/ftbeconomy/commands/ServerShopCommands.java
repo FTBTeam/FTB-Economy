@@ -191,12 +191,12 @@ public class ServerShopCommands {
 
         ItemTradeResourceKey main = new ItemTradeResourceKey(player.getMainHandItem());
         TradeResourceBundle offering = FTBEconomyAPI.api().makeBundle(List.of(
-                new Shipment<>(main, player.getMainHandItem().getCount())
+                new Shipment(main, player.getMainHandItem().getCount())
         ));
 
         ItemTradeResourceKey off = new ItemTradeResourceKey(player.getOffhandItem());
         TradeResourceBundle asking = FTBEconomyAPI.api().makeBundle(List.of(
-                new Shipment<>(off, player.getOffhandItem().getCount())
+                new Shipment(off, player.getOffhandItem().getCount())
         ));
 
         ServerShop shop = FTBEconomyAPI.api().getShopManager().getServerShopByName(shopName)

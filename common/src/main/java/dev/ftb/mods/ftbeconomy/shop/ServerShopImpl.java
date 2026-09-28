@@ -24,7 +24,7 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
     public static final String SERVER_PATH = "server";
 
     private final List<RestockRule> restockRules = new ArrayList<>();
-    private final Object2LongMap<TradeResourceKey<?>> lastRestock = new Object2LongOpenHashMap<>();
+    private final Object2LongMap<TradeResourceKey> lastRestock = new Object2LongOpenHashMap<>();
 
     public ServerShopImpl(UUID ownerId) {
         super(ownerId);
@@ -71,7 +71,7 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
         long now = Util.getEpochMillis();
 
         restockRules.forEach(rule -> {
-            TradeResourceKey<?> key = rule.key();
+            TradeResourceKey key = rule.key();
             long stored = stock.getStoredAmount(key);
             if (stored < rule.maxAmount() && lastRestock.getLong(key) < now - rule.interval()) {
                 stock.adjustStock(key, Math.min(rule.amount(), rule.maxAmount() - stored));

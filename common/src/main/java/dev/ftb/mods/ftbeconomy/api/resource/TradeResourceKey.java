@@ -23,7 +23,7 @@ import java.util.Optional;
  * extra data (e.g. the item resource key depends on the item and possible NBT), that must be also be included.
  */
 public interface TradeResourceKey<T extends TradeResourceKey<T>> {
-    StreamCodec<FriendlyByteBuf, TradeResourceKey<?>> STREAM_CODEC = StreamCodec.of(
+    StreamCodec<FriendlyByteBuf, TradeResourceKey> STREAM_CODEC = StreamCodec.of(
             TradeResourceKey::toNetwork,
             buf -> fromNetwork(buf).orElseThrow()
     );
@@ -71,7 +71,7 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      * @param key the key to serialize
      * @return the serialized NBT
      */
-    static CompoundTag toNBT(TradeResourceKey<?> key) {
+    static CompoundTag toNBT(TradeResourceKey key) {
         return Util.make(MiscUtil.singleLineSNBT(), tag -> {
             tag.putString("id", key.getId().toString());
             key.extraNBT().ifPresent(extra -> tag.put("extra", extra));
@@ -84,7 +84,7 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      * @param tag the NBT
      * @return the deserialized key, or {@code Optional.empty()} if the key did not deserialize
      */
-    static Optional<TradeResourceKey<?>> fromNBT(CompoundTag tag) {
+    static Optional<TradeResourceKey> fromNBT(CompoundTag tag) {
         TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
         ResourceLocation id = ResourceLocation.parse(tag.getString("id"));
         CompoundTag extra = tag.getCompound("extra");
@@ -99,7 +99,7 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      * @param buf the network buffer
      * @param key the key to serialize
      */
-    static void toNetwork(FriendlyByteBuf buf, TradeResourceKey<?> key) {
+    static void toNetwork(FriendlyByteBuf buf, TradeResourceKey key) {
         buf.writeResourceLocation(key.getId());
         buf.writeNbt(key.extraNBT().orElse(null));
     }
@@ -110,7 +110,7 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      * @param buf the network buffer
      * @return the deserialized key, or {@code Optional.empty()} if the key did not deserialize
      */
-    static Optional<TradeResourceKey<?>> fromNetwork(FriendlyByteBuf buf) {
+    static Optional<TradeResourceKey> fromNetwork(FriendlyByteBuf buf) {
         TradeResourceTypeRegistry reg = FTBEconomyAPI.api().getTradeResourceTypeRegistry();
         ResourceLocation id = buf.readResourceLocation();
         CompoundTag e = buf.readNbt();
@@ -126,11 +126,11 @@ public interface TradeResourceKey<T extends TradeResourceKey<T>> {
      * @param amount the amount of resources in the shipment
      * @return the newly-created Shipment
      * @apiNote this is preferable to using {@link Shipment#of(TradeResourceKey, long)} when the resource type isn't
-     * known (i.e. you have a {@code TradeResourceKey<?>}) to keep generics happy.
+     * known (i.e. you have a {@code TradeResourceKey}) to keep generics happy.
      */
-    default Shipment<T> createShipment(long amount) {
+    default Shipment createShipment(long amount) {
         //noinspection unchecked
-        return new Shipment<>((T)this, amount);
+        return new Shipment((T)this, amount);
     }
 
     /**

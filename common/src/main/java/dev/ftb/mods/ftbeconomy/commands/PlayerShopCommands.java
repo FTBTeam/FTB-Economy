@@ -90,10 +90,10 @@ public class PlayerShopCommands {
         ItemTradeResourceKey off = new ItemTradeResourceKey(player.getOffhandItem());
 
         TradeResourceBundle offering = FTBEconomyAPI.api().makeBundle(List.of(
-                new Shipment<>(main, player.getMainHandItem().getCount())
+                new Shipment(main, player.getMainHandItem().getCount())
         ));
         TradeResourceBundle asking = FTBEconomyAPI.api().makeBundle(List.of(
-                new Shipment<>(off, player.getOffhandItem().getCount())
+                new Shipment(off, player.getOffhandItem().getCount())
         ));
 
         FTBEconomyAPI.api().getOrCreatePlayerShop(player).addOffer(offering, asking).ifPresentOrElse(offer ->

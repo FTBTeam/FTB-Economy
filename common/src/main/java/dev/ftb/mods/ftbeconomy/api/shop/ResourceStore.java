@@ -15,13 +15,13 @@ public interface ResourceStore {
      * @param resource the resource key
      * @return the amount in storage for this resource
      */
-    long getStoredAmount(TradeResourceKey<?> resource);
+    long getStoredAmount(TradeResourceKey resource);
 
     /**
      * Get an unmodifiable map of all the resource in this storage
      * @return a map of resource key to amount for all the resources
      */
-    Map<TradeResourceKey<?>,Long> getAllStored();
+    Map<TradeResourceKey,Long> getAllStored();
 
     /**
      * Adjust the amount in stock for the given resource key. The adjustment may be positive or negative. The resulting
@@ -31,7 +31,7 @@ public interface ResourceStore {
      * @param adjustment the amount to adjust by
      * @return true if the adjustment was successfully made
      */
-    boolean adjustStock(TradeResourceKey<?> resource, long adjustment);
+    boolean adjustStock(TradeResourceKey resource, long adjustment);
 
     /**
      * Directly set the stock level for the given resource to the given level.
@@ -40,7 +40,7 @@ public interface ResourceStore {
      * @param level the level to set
      * @return the previous stock level
      */
-    long setStock(TradeResourceKey<?> resource, long level);
+    long setStock(TradeResourceKey resource, long level);
 
     /**
      * Get the maximum number of slots this store supports. By default, this is {@code Integer.MAX_VALUE} but may be
@@ -82,7 +82,7 @@ public interface ResourceStore {
      * @param units the number of units of the shipment to move
      * @return true if resources were moved, false otherwise
      */
-    boolean moveResources(ResourceStore other, Shipment<?> shipment, int units);
+    boolean moveResources(ResourceStore other, Shipment shipment, int units);
 
     /**
      * Try to move one unit of the given shipment from this store to the other one. This store must have sufficient
@@ -92,7 +92,7 @@ public interface ResourceStore {
      * @param shipment the shipment to move
      * @return true if resources were moved, false otherwise
      */
-    default boolean moveResources(ResourceStore other, Shipment<?> shipment) {
+    default boolean moveResources(ResourceStore other, Shipment shipment) {
         return moveResources(other, shipment, 1);
     }
 
@@ -130,7 +130,7 @@ public interface ResourceStore {
      * @param shipment the shipment to check
      * @return true if there is space to store the shipment, false otherwise
      */
-    default boolean hasSpace(Shipment<?> shipment) {
+    default boolean hasSpace(Shipment shipment) {
         return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.key());
     }
 }

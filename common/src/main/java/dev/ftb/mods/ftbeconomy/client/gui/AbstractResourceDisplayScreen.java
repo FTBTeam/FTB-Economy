@@ -107,14 +107,14 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
         resourceListPanel.refreshWidgets();
     }
 
-    protected abstract Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey<?> key);
+    protected abstract Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey key);
 
     protected abstract Shop.StoreType storeType();
 
     private class ResourceListPanel extends Panel {
-        private static final Comparator<Shipment<?>> AMOUNT_THEN_NAME = Comparator.<Shipment<?>>
+        private static final Comparator<Shipment> AMOUNT_THEN_NAME = Comparator.<Shipment>
                 comparingLong(Shipment::amount).thenComparing(s -> s.key().getDescription().getString());
-        private static final Comparator<Shipment<?>> NAME_THEN_AMOUNT = Comparator.<Shipment<?>,String>
+        private static final Comparator<Shipment> NAME_THEN_AMOUNT = Comparator.<Shipment,String>
                 comparing(s -> s.key().getDescription().getString()).thenComparing(Shipment::amount);
 
         private String filter = "";
@@ -147,7 +147,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
             align(WidgetLayout.VERTICAL);
         }
 
-        private int compare(Shipment<?> s1, Shipment<?> s2) {
+        private int compare(Shipment s1, Shipment s2) {
             return switch (displayOrder) {
                 case AMOUNT_ASC -> AMOUNT_THEN_NAME.compare(s1, s2);
                 case AMOUNT_DESC -> AMOUNT_THEN_NAME.compare(s2, s1);
@@ -167,10 +167,10 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
         }
 
         private class StockElementPanel extends Panel {
-            private final Shipment<?> shipment;
+            private final Shipment shipment;
             private Button actionButton = null;
 
-            public StockElementPanel(ResourceListPanel resourceListPanel, Shipment<?> shipment) {
+            public StockElementPanel(ResourceListPanel resourceListPanel, Shipment shipment) {
                 super(resourceListPanel);
                 this.shipment = shipment;
             }

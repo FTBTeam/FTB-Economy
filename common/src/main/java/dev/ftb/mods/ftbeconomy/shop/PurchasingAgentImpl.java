@@ -82,10 +82,10 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
         // Note: we don't take resources from the buyer yet; not until they actually try to buy the offer
         // But this prevents them reserving possibly large amounts of stock that they can't afford to buy
         TradeResourceBundle asking = offer.asking().multipleOf(actualUnits + existing.units());
-        Map<TradeResourceKey<?>,Long> toCheck = asking.getResourcesAsMap();
+        Map<TradeResourceKey,Long> toCheck = asking.getResourcesAsMap();
 
         // first see what we can extract directly from the player
-        Map<TradeResourceKey<?>,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
+        Map<TradeResourceKey,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
         fromPlayer.forEach((key, ctx) ->
                 toCheck.put(key, Math.max(0, toCheck.getOrDefault(key, 0L) - ctx.transferred()))
         );
@@ -179,11 +179,11 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
 
         shoppingBasket.forEach((offer, entry) -> {
             TradeResourceBundle asking = offer.asking().multipleOf(entry.units());
-            Map<TradeResourceKey<?>,Long> resourcesNeeded = asking.getResourcesAsMap();
+            Map<TradeResourceKey,Long> resourcesNeeded = asking.getResourcesAsMap();
 
             // figure out what we can take from the buying player directly (assuming they're online)
             // don't extract it just yet, though (see below)
-            Map<TradeResourceKey<?>,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
+            Map<TradeResourceKey,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
             fromPlayer.forEach((key, ctx) ->
                     resourcesNeeded.put(key, Math.max(0, resourcesNeeded.getOrDefault(key, 0L) - ctx.transferred()))
             );
@@ -258,9 +258,9 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
                 .orElse(null);
     }
 
-    private Map<TradeResourceKey<?>,TransferContext> toTakeFromPlayer(@Nullable ServerPlayer buyer, TradeResourceBundle bundle) {
-        Map<TradeResourceKey<?>,TransferContext> toTake = new Object2ObjectOpenHashMap<>();
-        for (Shipment<?> shipment : bundle.getResources()) {
+    private Map<TradeResourceKey,TransferContext> toTakeFromPlayer(@Nullable ServerPlayer buyer, TradeResourceBundle bundle) {
+        Map<TradeResourceKey,TransferContext> toTake = new Object2ObjectOpenHashMap<>();
+        for (Shipment shipment : bundle.getResources()) {
             TransferContext ctx = shipment.extractFromPlayer(buyer, buyerID);
             if (ctx.successful() && ctx.transferred() > 0) {
                 toTake.put(shipment.key(), ctx);

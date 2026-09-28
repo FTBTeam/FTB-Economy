@@ -47,12 +47,12 @@ public class DummyClientShop implements Shop {
     }
 
     @Override
-    public Set<TradeOffer> getTradesOffering(TradeResourceKey<?> resource) {
+    public Set<TradeOffer> getTradesOffering(TradeResourceKey resource) {
         return Set.of();
     }
 
     @Override
-    public Collection<TradeOffer> getTradesAsking(TradeResourceKey<?> resource) {
+    public Collection<TradeOffer> getTradesAsking(TradeResourceKey resource) {
         return Set.of();
     }
 

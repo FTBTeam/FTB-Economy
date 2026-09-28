@@ -30,7 +30,7 @@ public enum ResourceSyncTracker {
      * @param key the resource key, or null to indicate the entire store should be cleared
      * @param newAmount the new amount of the resource
      */
-    public void addPendingUpdate(ServerPlayer player, StoreType storeType, @Nullable TradeResourceKey<?> key, long newAmount) {
+    public void addPendingUpdate(ServerPlayer player, StoreType storeType, @Nullable TradeResourceKey key, long newAmount) {
         map.computeIfAbsent(player, k -> new Updates())
                 .addEntry(storeType, key, newAmount);
     }
@@ -43,10 +43,10 @@ public enum ResourceSyncTracker {
     }
 
     private static class Updates {
-        Map<StoreType, Map<TradeResourceKey<?>, Long>> updateMap = new EnumMap<>(StoreType.class);
+        Map<StoreType, Map<TradeResourceKey, Long>> updateMap = new EnumMap<>(StoreType.class);
         boolean fullSync = false;
 
-        private void addEntry(StoreType type, @Nullable TradeResourceKey<?> key, long newAmount) {
+        private void addEntry(StoreType type, @Nullable TradeResourceKey key, long newAmount) {
             if (key == null) {
                 updateMap.clear();
                 fullSync = true;
