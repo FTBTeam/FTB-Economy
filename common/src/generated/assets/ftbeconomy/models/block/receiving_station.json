@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "ftbeconomy:block/receiving_station_front",
-    "side": "ftbeconomy:block/receiving_station_side",
-    "top": "ftbeconomy:block/receiving_station_top"
-  }
-}
