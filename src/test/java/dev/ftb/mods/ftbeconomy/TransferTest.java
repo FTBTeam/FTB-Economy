@@ -1,10 +1,7 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
-import dev.ftb.mods.ftbeconomy.api.resource.ResourceSink;
-import dev.ftb.mods.ftbeconomy.api.resource.ResourceSource;
-import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
+import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
@@ -63,10 +60,13 @@ public class TransferTest {
         assertThrows(IllegalStateException.class, p1Source::startTransaction);
         assertTrue(p1Source.hasTransaction());
         assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND.get(), 1L)));
+        assertTrue(p1Source.extractResources(Shipment.of(TradeResources.ftbCoin(), 150L)));
         assertEquals(9L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(350L, p1Source.available(TradeResources.ftbCoin()));
         assertFalse(p1Source.canProvide(Shipment.of(Common.DIAMOND.get(), 10L)));
         p1Source.rollback();
         assertEquals(10L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(500L, p1Source.available(TradeResources.ftbCoin()));
         assertFalse(p1Source.hasTransaction());
 
         // test committed transaction
