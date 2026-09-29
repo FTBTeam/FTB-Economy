@@ -8,7 +8,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
@@ -86,8 +86,8 @@ public class PlayerShopCommands {
     private static int addTestOffer(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
 
-        ItemTradeResourceKey main = new ItemTradeResourceKey(player.getMainHandItem());
-        ItemTradeResourceKey off = new ItemTradeResourceKey(player.getOffhandItem());
+        ItemTradeResource main = new ItemTradeResource(player.getMainHandItem());
+        ItemTradeResource off = new ItemTradeResource(player.getOffhandItem());
 
         TradeResourceBundle offering = FTBEconomyAPI.api().makeBundle(List.of(
                 new Shipment(main, player.getMainHandItem().getCount())

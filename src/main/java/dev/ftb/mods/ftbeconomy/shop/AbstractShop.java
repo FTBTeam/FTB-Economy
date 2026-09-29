@@ -6,14 +6,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import dev.ftb.mods.ftbeconomy.resource.ResourceSyncTracker;
+import dev.ftb.mods.ftbeconomy.util.CodecUtil;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -52,7 +53,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
                 ResourceStoreImpl.CODEC.fieldOf("payment_received").forGetter(AbstractShop::getPaymentReceivedStore),
                 ResourceStoreImpl.CODEC.fieldOf("player_pending").forGetter(AbstractShop::getPlayerPendingStore),
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, ResourceStoreImpl.CODEC).fieldOf("reserved").forGetter(AbstractShop::getReservedStore),
-                Codec.unboundedMap(Codec.LONG, TradeOfferImpl.CODEC).fieldOf("offers").forGetter(AbstractShop::getTradeOffers)
+                Codec.unboundedMap(CodecUtil.stringable(Long::parseLong), TradeOfferImpl.CODEC).fieldOf("offers").forGetter(AbstractShop::getTradeOffers)
         );
     }
 
@@ -81,59 +82,6 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
         index = new TradeOfferIndex(() -> tradeOffers);
     }
-
-//    public static <T extends AbstractShop> T fromNBT(CompoundTag tag, ShopFactory<T> factory) {
-//        if (!tag.contains("owner")) {
-//            return null;
-//        }
-//        UUID id = UUID.fromString(tag.getString("owner"));
-//        ResourceStoreImpl stock = ResourceStoreImpl.fromNBT(StoreType.STOCK, tag.getCompound("stock"));
-//        ResourceStoreImpl paymentReceived = ResourceStoreImpl.fromNBT(StoreType.PAYMENT_RECEIVED, tag.getCompound("payment_received"));
-//        ResourceStoreImpl playerPending = ResourceStoreImpl.fromNBT(StoreType.PLAYER_PENDING, tag.getCompound("player_pending"));
-//        Map<UUID, ResourceStoreImpl> reserved = new Object2ObjectOpenHashMap<>();
-//        CompoundTag reservedTag = tag.getCompound("reserved");
-//        for (String key : reservedTag.getAllKeys()) {
-//            reserved.put(UUID.fromString(key), ResourceStoreImpl.fromNBT(StoreType.RESERVED, reservedTag.getCompound(key)));
-//        }
-//
-//        T shop = factory.createShop(id, stock, paymentReceived, playerPending, reserved);
-//
-//        ListTag offersTag = tag.getList("offers", Tag.TAG_COMPOUND);
-//        for (Tag key : offersTag) {
-//            if (key instanceof CompoundTag c) {
-//                TradeOfferImpl offer = TradeOfferImpl.Serializer.fromNBT(shop, c);
-//                shop.addExistingOffer(offer);
-//            }
-//        }
-//
-//        return shop;
-//    }
-
-//    final void addExistingOffer(TradeOfferImpl offer) {
-//        // for adding offers deserialized from NBT
-//        tradeOffers.put(offer.getOfferId(), offer);
-//    }
-//
-//    public CompoundTag toNBT(Codec<? extends AbstractShop> codec, HolderLookup.Provider registryAccess) {
-//        codec.encodeStart(registryAccess.createSerializationContext(NbtOps.INSTANCE), this);
-//
-//        return Util.make(new CompoundTag(), tag -> {
-//            tag.putString("owner", ownerId.toString());
-//            tag.put("stock", stock.toNBT());
-//            tag.put("payment_received", paymentReceived.toNBT());
-//            tag.put("player_pending", playerPending.toNBT());
-//            tag.put("reserved", Util.make(new CompoundTag(), t ->
-//                    reserved.forEach((id, store) -> {
-//                        if (!store.getAllStored().isEmpty()) {
-//                            t.put(id.toString(), store.toNBT());
-//                        }
-//                    }))
-//            );
-//            tag.put("offers", Util.make(new ListTag(), t ->
-//                    tradeOffers.forEach((id, offer) -> t.add(TradeOfferImpl.Serializer.toNBT(offer))))
-//            );
-//        });
-//    }
 
     @Override
     public UUID getLoaderId() {
@@ -171,7 +119,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
             if (ejectUnusedStock) {
                 ejectStockIfNotOffered(offer.offering().getResources().stream()
-                        .map(Shipment::key)
+                        .map(Shipment::resource)
                         .collect(Collectors.toList())
                 );
             }
@@ -182,12 +130,12 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     @Override
-    public Set<TradeOffer> getTradesOffering(TradeResourceKey resource) {
+    public Set<TradeOffer> getTradesOffering(TradeResource resource) {
         return index.getTradesOffering(resource);
     }
 
     @Override
-    public Collection<TradeOffer> getTradesAsking(TradeResourceKey resource) {
+    public Collection<TradeOffer> getTradesAsking(TradeResource resource) {
         return index.getTradesAsking(resource);
     }
 
@@ -239,9 +187,9 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         return ejectStockIfNotOffered(stock.getAllStored().keySet());
     }
 
-    private boolean ejectStockIfNotOffered(Collection<TradeResourceKey> resources) {
+    private boolean ejectStockIfNotOffered(Collection<TradeResource> resources) {
         boolean didWork = false;
-        for (TradeResourceKey resource : resources) {
+        for (TradeResource resource : resources) {
             if (getTradesOffering(resource).isEmpty()) {
                 // this trade resource is not offered by any trade,
                 //   so move any stock for it to the payment-received store
@@ -266,7 +214,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     public abstract void tryDeliverPendingResources(MinecraftServer server);
 
-    protected final void onResourceChanged(ResourceStoreImpl store, @Nullable TradeResourceKey key, long newAmount) {
+    protected final void onResourceChanged(ResourceStoreImpl store, @Nullable TradeResource key, long newAmount) {
         if (observingPlayers.containsKey(store.getStoreType())) {
             // sync changes to any players currently observing this resource store
             observingPlayers.get(store.getStoreType()).forEach(player ->
@@ -316,10 +264,4 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
             observingPlayers.get(type).remove(player);
         }
     }
-
-    @FunctionalInterface
-    public interface ShopFactory<T extends AbstractShop> {
-        T createShop(UUID ownerId, ResourceStore stock, ResourceStore paymentReceived, ResourceStore playerPending, Map<UUID, ResourceStore> reserved);
-    }
-
 }

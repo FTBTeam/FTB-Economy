@@ -2,11 +2,12 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -18,13 +19,13 @@ public interface ResourceStore {
      * @param resource the resource key
      * @return the amount in storage for this resource
      */
-    long getStoredAmount(TradeResourceKey resource);
+    long getStoredAmount(TradeResource resource);
 
     /**
      * Get an unmodifiable map of all the resource in this storage
      * @return a map of resource key to amount for all the resources
      */
-    Map<TradeResourceKey,Long> getAllStored();
+    Map<TradeResource,Long> getAllStored();
 
     /**
      * Adjust the amount in stock for the given resource key. The adjustment may be positive or negative. The resulting
@@ -34,7 +35,7 @@ public interface ResourceStore {
      * @param adjustment the amount to adjust by
      * @return true if the adjustment was successfully made
      */
-    boolean adjustStock(TradeResourceKey resource, long adjustment);
+    boolean adjustStock(TradeResource resource, long adjustment);
 
     /**
      * Directly set the stock level for the given resource to the given level.
@@ -43,7 +44,7 @@ public interface ResourceStore {
      * @param level the level to set
      * @return the previous stock level
      */
-    long setStock(TradeResourceKey resource, long level);
+    long setStock(TradeResource resource, long level);
 
     /**
      * Get the maximum number of slots this store supports. By default, this is {@code Integer.MAX_VALUE} but may be
@@ -140,11 +141,15 @@ public interface ResourceStore {
      * @return true if there is space to store the shipment, false otherwise
      */
     default boolean hasSpace(Shipment shipment) {
-        return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.key());
+        return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.resource());
+    }
+
+    default List<Shipment> asShipmentList() {
+        return getAllStored().entrySet().stream().map(e -> Shipment.of(e.getKey(), e.getValue())).toList();
     }
 
     @FunctionalInterface
     interface ChangeListener {
-        void onChanged(ResourceStoreImpl store, @Nullable TradeResourceKey key, long newAmount);
+        void onChanged(ResourceStoreImpl store, @Nullable TradeResource key, long newAmount);
     }
 }

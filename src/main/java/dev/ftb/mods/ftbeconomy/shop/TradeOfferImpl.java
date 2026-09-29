@@ -7,7 +7,6 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -93,37 +92,4 @@ public class TradeOfferImpl implements TradeOffer {
     public int hashCode() {
         return hash;
     }
-
-//    public static class Serializer {
-//        public static CompoundTag toNBT(TradeOffer offer) {
-//            return Util.make(new CompoundTag(), tag -> {
-//                tag.putLong("id", offer.getOfferId());
-//                tag.put("offering", TradeResourceBundleImpl.Serializer.toNBT(offer.offering()));
-//                tag.put("asking", TradeResourceBundleImpl.Serializer.toNBT(offer.asking()));
-//            });
-//        }
-//
-//        public static TradeOfferImpl fromNBT(Shop shop, CompoundTag tag) {
-//            long id = tag.getLong("id");
-//            TradeResourceBundle offering = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("offering"));
-//            TradeResourceBundle asking = TradeResourceBundleImpl.Serializer.fromNBT(tag.getCompound("asking"));
-//            return new TradeOfferImpl(shop, id, offering, asking);
-//        }
-//
-//        public static void toNetwork(FriendlyByteBuf buf, TradeOffer offer) {
-//            buf.writeLong(offer.getOfferId());
-//            buf.writeUtf(offer.getShop().getDisplayName());
-//            TradeResourceBundleImpl.Serializer.toNetwork(buf, offer.offering());
-//            TradeResourceBundleImpl.Serializer.toNetwork(buf, offer.asking());
-//        }
-//
-//        public static TradeOfferImpl fromNetwork(FriendlyByteBuf buf) {
-//            long id = buf.readLong();
-//            String name = buf.readUtf(Short.MAX_VALUE);
-//            return new TradeOfferImpl(new DummyClientShop(name), id,
-//                    TradeResourceBundleImpl.Serializer.fromNetwork(buf),
-//                    TradeResourceBundleImpl.Serializer.fromNetwork(buf)
-//            );
-//        }
-//    }
 }

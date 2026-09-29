@@ -36,22 +36,6 @@ public class PlayerShopImpl extends AbstractShop implements PlayerShop {
 
     public static PlayerShopImpl fromNBT(CompoundTag tag, HolderLookup.Provider registryAccess) {
         return CODEC.parse(registryAccess.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-
-//        PlayerShopImpl shop = AbstractShop.fromNBT(tag, PlayerShopImpl::new);
-//
-//        // TODO player shop specific fields
-//
-//        return shop;
-    }
-
-    public Tag toNBT(HolderLookup.Provider registryAccess) {
-        return CODEC.encodeStart(registryAccess.createSerializationContext(NbtOps.INSTANCE), this).getOrThrow();
-
-//        CompoundTag tag = super.toNBT(CODEC);
-//
-//        // TODO player shop specific fields
-//
-//        return tag;
     }
 
     @Override

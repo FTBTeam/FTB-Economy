@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerItemTransferHandler;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,21 +19,21 @@ import org.apache.commons.lang3.Validate;
 import java.util.Objects;
 import java.util.Optional;
 
-public class ItemTradeResourceKey implements TradeResourceKey {
+public class ItemTradeResource implements TradeResource {
     public static final ResourceLocation ID = FTBEconomyAPI.id("item");
-    public static final MapCodec<ItemTradeResourceKey> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
-        ItemStack.CODEC.fieldOf("stack").forGetter(ItemTradeResourceKey::getStack)
-    ).apply(builder, ItemTradeResourceKey::new));
-    public static final StreamCodec<RegistryFriendlyByteBuf, ItemTradeResourceKey> STREAM_CODEC = StreamCodec.composite(
-            ItemStack.STREAM_CODEC, ItemTradeResourceKey::getStack,
-            ItemTradeResourceKey::new
+    public static final MapCodec<ItemTradeResource> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
+        ItemStack.CODEC.fieldOf("stack").forGetter(ItemTradeResource::getStack)
+    ).apply(builder, ItemTradeResource::new));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ItemTradeResource> STREAM_CODEC = StreamCodec.composite(
+            ItemStack.STREAM_CODEC, ItemTradeResource::getStack,
+            ItemTradeResource::new
     );
-    public static final Type<ItemTradeResourceKey> TYPE = new Type<>(ID, CODEC, STREAM_CODEC);
+    public static final Type<ItemTradeResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
 
     private final ItemStack stack;
     private final int hash;
 
-    public ItemTradeResourceKey(ItemStack stack) {
+    public ItemTradeResource(ItemStack stack) {
         Validate.isTrue(!stack.isEmpty());
 
         this.stack = stack;
@@ -41,7 +41,7 @@ public class ItemTradeResourceKey implements TradeResourceKey {
         hash = Objects.hash(ID, ItemStack.hashItemAndComponents(stack));
     }
 
-    public ItemTradeResourceKey(Item item) {
+    public ItemTradeResource(Item item) {
         this(new ItemStack(item));
     }
 
@@ -54,7 +54,7 @@ public class ItemTradeResourceKey implements TradeResourceKey {
     }
 
     @Override
-    public Type<? extends TradeResourceKey> type() {
+    public Type<? extends TradeResource> type() {
         return TYPE;
     }
 
@@ -72,7 +72,7 @@ public class ItemTradeResourceKey implements TradeResourceKey {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        ItemTradeResourceKey that = (ItemTradeResourceKey) o;
+        ItemTradeResource that = (ItemTradeResource) o;
         return hash == that.hash;
     }
 
@@ -96,7 +96,7 @@ public class ItemTradeResourceKey implements TradeResourceKey {
         return Optional.of(PlayerItemTransferHandler.INSTANCE);
     }
 
-    public static ItemStack getStackForKey(TradeResourceKey key) {
-        return key instanceof ItemTradeResourceKey ik ? ik.getStack() : ItemStack.EMPTY;
+    public static ItemStack getStackForKey(TradeResource key) {
+        return key instanceof ItemTradeResource ik ? ik.getStack() : ItemStack.EMPTY;
     }
 }

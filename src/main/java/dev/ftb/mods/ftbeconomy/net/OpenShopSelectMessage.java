@@ -24,7 +24,6 @@ public record OpenShopSelectMessage(BlockPos pos, List<String> shopNames) implem
 
     static void handle(OpenShopSelectMessage message, IPayloadContext ignored) {
         FTBEconomyClient.showShopSelectionPanel(message.pos, message.shopNames);
-//        FTBEconomyClient.openShopSelectionScreen(pos, shopNames);
     }
 
     @Override

@@ -15,33 +15,25 @@ import java.util.Optional;
  * A single trade resource (e.g. an itemstack, a fluidstack, some currency...)
  * <p>
  * This interface may be implemented by third parties to allow for custom resource types (e.g. some modded concept
- * such as a magical substance of some kind); register the type and associated serializer with
- * {@link TradeResourceTypeRegistry#registerTradeResourceKey(ResourceLocation, TradeResourceSerializer)}.
+ * such as a magical substance of some kind). Serializers for the implementation must be registered as normal
+ * registry objects in {@code FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY}.
  * <p>
  * Since trade resource keys are used as keys, <strong>all implementations must provide a sensible implementation
  * of equals() and hashCode()!</strong> At a minimum, the type ID must be included. If the resource key depends on
  * extra data (e.g. the item resource key depends on the item and possible NBT), that must be also be included.
  */
-public interface TradeResourceKey {
-    Codec<TradeResourceKey> CODEC = FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY.byNameCodec()
-            .dispatch(TradeResourceKey::type, Type::codec);
-    StreamCodec<RegistryFriendlyByteBuf, TradeResourceKey> STREAM_CODEC = ByteBufCodecs.registry(FTBEconomyRegistries.TRADE_RESOURCE_KEY)
-            .dispatch(TradeResourceKey::type, Type::streamCodec);
+public interface TradeResource {
+    Codec<TradeResource> CODEC = FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY.byNameCodec()
+            .dispatch(TradeResource::type, Type::codec);
+    StreamCodec<RegistryFriendlyByteBuf, TradeResource> STREAM_CODEC = ByteBufCodecs.registry(FTBEconomyRegistries.TRADE_RESOURCE_KEY)
+            .dispatch(TradeResource::type, Type::streamCodec);
 
     /**
      * Get the type of this resource.
      *
      * @return the resource type
      */
-    Type<? extends TradeResourceKey> type();
-
-    /**
-     * Get the unique ID for this trade resource key
-     * @return the key's ID
-     */
-    default ResourceLocation id() {
-        return type().id();
-    }
+    Type<? extends TradeResource> type();
 
     /**
      * Get a friendly printable description of this resource for messaging and GUI purposes. This description should
@@ -53,7 +45,7 @@ public interface TradeResourceKey {
     Component getDescription(long amount);
 
     /**
-     * Get a friendly printable description of this resource for messaging and GUI purposes, which is indepdenent of
+     * Get a friendly printable description of this resource for messaging and GUI purposes, which is independent of
      * the resource amount.
      *
      * @return the resource description
@@ -65,16 +57,14 @@ public interface TradeResourceKey {
      *
      * @param amount the amount of resources in the shipment
      * @return the newly-created Shipment
-     * @apiNote this is preferable to using {@link Shipment#of(TradeResourceKey, long)} when the resource type isn't
-     * known (i.e. you have a {@code TradeResourceKey}) to keep generics happy.
      */
     default Shipment createShipment(long amount) {
-        return new Shipment(this, amount);
+        return Shipment.of(this, amount);
     }
 
     /**
      * Get this resource's natural stack size, which is number of resources extracted from the Stock Manager and
-     * Receiving Station when the button is Ctrl-clicked.
+     * Receiving Station when the extract button is Ctrl-clicked.
      *
      * @return the resource's natural stack size
      */
@@ -89,7 +79,14 @@ public interface TradeResourceKey {
      */
     Optional<PlayerTransferHandler> getPlayerTransferHandler();
 
-    default <T extends TradeResourceKey> Optional<T> cast(Class<T> cls) {
+    /**
+     * A type-safe way of getting a concrete implementation of a trade resource key.
+     *
+     * @param cls the subclass of {@code TradeResourceKey} to cast to
+     * @return an optional of the subclass, or {@code Optional.empty()} if this trade resource key cannot be cast to the given class
+     * @param <T> the concrete type
+     */
+    default <T extends TradeResource> Optional<T> cast(Class<T> cls) {
         return getClass().isAssignableFrom(cls) ? Optional.of(cls.cast(this)) : Optional.empty();
     }
 
@@ -97,16 +94,15 @@ public interface TradeResourceKey {
      * A simple trade resource key implementation which can be extended, for keys which don't have any extra data.
      * Simple keys must be immutable singleton objects; implementations should create a single instance object which
      * can be re-used.
-     *
      */
-    abstract class Simple implements TradeResourceKey {
+    abstract class Simple implements TradeResource {
         private final Component description;
         private final int hash;
 
-        protected Simple(Component description) {
+        protected Simple(ResourceLocation id, Component description) {
             this.description = description;
 
-            hash = type().id().hashCode();
+            hash = id.hashCode();
         }
 
         @Override
@@ -126,9 +122,15 @@ public interface TradeResourceKey {
         }
     }
 
-    record Type<P extends TradeResourceKey>(
-            ResourceLocation id,
-            MapCodec<P> codec,
-            StreamCodec<RegistryFriendlyByteBuf, P> streamCodec
+    /**
+     * Handles serialization for a trade resource. Must be registered in {@code FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY}.
+     *
+     * @param codec the codec
+     * @param streamCodec the stream codec
+     * @param <T> the trade resource type
+     */
+    record Type<T extends TradeResource>(
+            MapCodec<T> codec,
+            StreamCodec<RegistryFriendlyByteBuf, T> streamCodec
     ) { }
 }

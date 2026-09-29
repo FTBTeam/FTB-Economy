@@ -5,11 +5,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
-import net.minecraft.Util;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -41,9 +36,9 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
     }
 
     @Override
-    public Map<TradeResourceKey, Long> getResourcesAsMap(int units) {
-        Map<TradeResourceKey, Long> res = new Object2LongOpenHashMap<>();
-        shipments.forEach(shipment -> res.put(shipment.key(), LongMath.checkedMultiply(shipment.amount(), units)));
+    public Map<TradeResource, Long> getResourcesAsMap(int units) {
+        Map<TradeResource, Long> res = new Object2LongOpenHashMap<>();
+        shipments.forEach(shipment -> res.put(shipment.resource(), LongMath.checkedMultiply(shipment.amount(), units)));
         return res;
     }
 
@@ -118,38 +113,4 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
     public int hashCode() {
         return Objects.hash(shipments);
     }
-
-//    public static class Serializer {
-//
-//        public static CompoundTag toNBT(TradeResourceBundle bundle) {
-//            return Util.make(new CompoundTag(), tag ->
-//                    tag.put("shipments", Util.make(new ListTag(), list ->
-//                            bundle.getResources().forEach(shipment -> list.add(shipment.toNBT())))));
-//        }
-//
-//        public static TradeResourceBundle fromNBT(CompoundTag tag) {
-//            ListTag list = tag.getList("shipments", Tag.TAG_COMPOUND);
-//            List<Shipment> shipments = new ArrayList<>();
-//            list.forEach(el -> {
-//                if (el instanceof CompoundTag c) {
-//                    Shipment.fromNBT(c).ifPresent(shipments::add);
-//                }
-//            });
-//            return new TradeResourceBundleImpl(shipments);
-//        }
-//
-//        public static void toNetwork(FriendlyByteBuf buf, TradeResourceBundle bundle) {
-//            buf.writeVarInt(bundle.getResources().size());
-//            bundle.getResources().forEach(shipment -> shipment.toNetwork(buf));
-//        }
-//
-//        public static TradeResourceBundle fromNetwork(FriendlyByteBuf buf) {
-//            int n = buf.readVarInt();
-//            List<Shipment> shipments = new ArrayList<>();
-//            for (int i = 0; i < n; i++) {
-//                Shipment.fromNetwork(buf).ifPresent(shipments::add);
-//            }
-//            return new TradeResourceBundleImpl(shipments);
-//        }
-//    }
 }

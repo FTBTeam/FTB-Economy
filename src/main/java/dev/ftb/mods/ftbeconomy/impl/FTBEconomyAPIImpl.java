@@ -10,12 +10,14 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
-import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResource;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
@@ -36,11 +38,6 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     public ShopManager getShopManager() {
         return ShopManagerImpl.INSTANCE;
     }
-
-//    @Override
-//    public TradeResourceTypeRegistry getTradeResourceTypeRegistry() {
-//        return TradeResourceTypeRegistryImpl.INSTANCE;
-//    }
 
     @Override
     public SourcesAndSinks sourcesAndSinks() {
@@ -64,18 +61,23 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     }
 
     @Override
-    public TradeResourceKey makeItemResourceKey(ItemStack stack) {
-        return new ItemTradeResourceKey(stack);
+    public TradeResource makeItemResource(ItemStack stack) {
+        return new ItemTradeResource(stack);
     }
 
     @Override
-    public TradeResourceKey ftbCoinResourceKey() {
-        return FTBCoinResourceKey.INSTANCE;
+    public TradeResource makeFluidResource(FluidStack stack) {
+        return new FluidTradeResource(stack);
     }
 
     @Override
-    public TradeResourceKey playerXPResourceKey() {
-        return PlayerXPResourceKey.INSTANCE;
+    public TradeResource ftbCoinResource() {
+        return FTBCoinResource.INSTANCE;
+    }
+
+    @Override
+    public TradeResource playerXPResource() {
+        return PlayerXPResource.INSTANCE;
     }
 
     /*---------------------------------

@@ -11,7 +11,7 @@ public interface ResourceSource extends Transactable {
      * @return true if there are sufficient resources
      */
     default boolean canProvide(Shipment shipment) {
-        return available(shipment.key()) >= shipment.amount();
+        return available(shipment.resource()) >= shipment.amount();
     }
 
     /**
@@ -20,7 +20,7 @@ public interface ResourceSource extends Transactable {
      * @param resource the resource to check
      * @return the available amount
      */
-    long available(TradeResourceKey resource);
+    long available(TradeResource resource);
 
     /**
      * Attempt to extract the given shipment from the source. The entire shipment must be extractable, otherwise no

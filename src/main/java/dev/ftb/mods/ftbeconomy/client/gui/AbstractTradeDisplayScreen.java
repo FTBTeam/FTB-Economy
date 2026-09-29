@@ -127,7 +127,7 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
             if (filter.isEmpty()) return true;
 
             return bundle.getResources().stream()
-                    .anyMatch(shipment -> shipment.key().getDescription().getString().toLowerCase(Locale.ROOT).contains(filter));
+                    .anyMatch(shipment -> shipment.resource().getDescription().getString().toLowerCase(Locale.ROOT).contains(filter));
         }
 
         private int compare(TradeOffer s1, TradeOffer s2) {

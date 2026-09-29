@@ -2,7 +2,7 @@ package dev.ftb.mods.ftbeconomy.resource.transfer;
 
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import dev.ftb.mods.ftbeconomy.util.PlatformUtil;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -24,7 +24,7 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler {
 
         NonNullList<ItemStack> items = player.getInventory().items;
 
-        ItemStack stack = shipment.key().cast(ItemTradeResourceKey.class).map(ItemTradeResourceKey::getStack).orElse(ItemStack.EMPTY);
+        ItemStack stack = shipment.resource().cast(ItemTradeResource.class).map(ItemTradeResource::getStack).orElse(ItemStack.EMPTY);
         if (stack.isEmpty()) {
             return TransferContext.FAILURE;
         }
@@ -57,7 +57,7 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler {
 
         NonNullList<ItemStack> items = player.getInventory().items;
 
-        ItemStack stack = shipment.key().cast(ItemTradeResourceKey.class).map(ItemTradeResourceKey::getStack).orElse(ItemStack.EMPTY);
+        ItemStack stack = shipment.resource().cast(ItemTradeResource.class).map(ItemTradeResource::getStack).orElse(ItemStack.EMPTY);
         if (stack.isEmpty()) {
             return TransferContext.FAILURE;
         }

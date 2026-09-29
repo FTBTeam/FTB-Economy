@@ -1,6 +1,6 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.ExtractStockMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.ReceivingStationBlockEntity;
@@ -33,7 +33,7 @@ public class ReceivingStationScreen extends AbstractResourceDisplayScreen<Receiv
     }
 
     @Override
-    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey key) {
+    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResource key) {
         if (key.getPlayerTransferHandler().isEmpty()) {
             return Optional.empty();
         }
@@ -52,7 +52,7 @@ public class ReceivingStationScreen extends AbstractResourceDisplayScreen<Receiv
         return Shop.StoreType.PAYMENT_RECEIVED;
     }
 
-    private void requestExtract(TradeResourceKey key) {
+    private void requestExtract(TradeResource key) {
         long amount = 1;
         if (Screen.hasControlDown()) {
             amount = -1;

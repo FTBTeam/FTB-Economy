@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -16,21 +16,21 @@ import org.apache.commons.lang3.Validate;
 import java.util.Objects;
 import java.util.Optional;
 
-public class FluidTradeResourceKey implements TradeResourceKey {
+public class FluidTradeResource implements TradeResource {
     public static final ResourceLocation ID = FTBEconomyAPI.id("fluid");
-    public static final MapCodec<FluidTradeResourceKey> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
-        FluidStack.CODEC.fieldOf("fluidstack").forGetter(FluidTradeResourceKey::getFluidStack)
-    ).apply(builder, FluidTradeResourceKey::new));
-    public static final StreamCodec<RegistryFriendlyByteBuf, FluidTradeResourceKey> STREAM_CODEC = StreamCodec.composite(
-            FluidStack.STREAM_CODEC, FluidTradeResourceKey::getFluidStack,
-            FluidTradeResourceKey::new
+    public static final MapCodec<FluidTradeResource> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
+        FluidStack.CODEC.fieldOf("fluidstack").forGetter(FluidTradeResource::getFluidStack)
+    ).apply(builder, FluidTradeResource::new));
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidTradeResource> STREAM_CODEC = StreamCodec.composite(
+            FluidStack.STREAM_CODEC, FluidTradeResource::getFluidStack,
+            FluidTradeResource::new
     );
-    public static final Type<FluidTradeResourceKey> TYPE = new Type<>(ID, CODEC, STREAM_CODEC);
+    public static final Type<FluidTradeResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
 
     private final FluidStack stack;
     private final int hash;
 
-    public FluidTradeResourceKey(FluidStack stack) {
+    public FluidTradeResource(FluidStack stack) {
         Validate.isTrue(!stack.isEmpty());
 
         this.stack = stack;
@@ -42,12 +42,12 @@ public class FluidTradeResourceKey implements TradeResourceKey {
         return stack;
     }
 
-    public static FluidStack getFluidStackForKey(TradeResourceKey key) {
-        return key instanceof FluidTradeResourceKey fk ? fk.getFluidStack() : FluidStack.EMPTY;
+    public static FluidStack getFluidStackForKey(TradeResource key) {
+        return key instanceof FluidTradeResource fk ? fk.getFluidStack() : FluidStack.EMPTY;
     }
 
     @Override
-    public Type<? extends TradeResourceKey> type() {
+    public Type<? extends TradeResource> type() {
         return TYPE;
     }
 
@@ -65,7 +65,7 @@ public class FluidTradeResourceKey implements TradeResourceKey {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        FluidTradeResourceKey that = (FluidTradeResourceKey) o;
+        FluidTradeResource that = (FluidTradeResource) o;
         return hash == that.hash;
     }
 

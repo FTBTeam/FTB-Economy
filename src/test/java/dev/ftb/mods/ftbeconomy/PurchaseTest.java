@@ -4,7 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -71,10 +71,10 @@ public class PurchaseTest {
         Shop p2Shop = Shop.forPlayer(Common.PLAYER2_ID);
 
         TradeOffer offer = p1Shop.getTradesOffering(Common.STONE.get()).stream().findFirst().orElseThrow();
-        TradeOffer offer2 = p1Shop.getTradesOffering(Common.ENCH_SWORD.get()).stream().findFirst().orElseThrow();
+        TradeOffer offer2 = p1Shop.getTradesOffering(Common.DAMAGED_SWORD.get()).stream().findFirst().orElseThrow();
 
         // player 2 is buying from player 1's shop: 5 units of [500 stone for 1 diamond & 500 ftbcoin]
-        //   and 1 unit of [1 ench. sword for 1 sword and 100000 ftbcoin]
+        //   and 1 unit of [1 damaged sword for 1 sword and 100000 ftbcoin] (player 2 is an idiot :P )
         PurchasingAgent p2Agent = PurchasingAgent.forPlayer(Common.PLAYER2_ID);
 
         // ftbcoin in player 2's account should be taken first when they pay
@@ -105,7 +105,7 @@ public class PurchaseTest {
 
         // ensure payment was taken from player 2 (no coins taken from stock; player's own account used)
         assertEquals(17_500L, p2Account.getBalance());
-        assertEquals(100_000L, p2Shop.getStock().getStoredAmount(FTBCoinResourceKey.INSTANCE));
+        assertEquals(100_000L, p2Shop.getStock().getStoredAmount(FTBCoinResource.INSTANCE));
         assertEquals(5L, p2Shop.getStock().getStoredAmount(Common.DIAMOND.get()));
 
         // clean up

@@ -1,6 +1,6 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.EjectStockMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.StockManagerBlockEntity;
@@ -35,7 +35,7 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
     }
 
     @Override
-    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey key) {
+    protected Optional<? extends Button> createListEntryButton(Panel parent, TradeResource key) {
         Button b = new SimpleButton(parent, Component.empty(), EJECT, (btn, mb) -> requestEject(key)) {
             @Override
             public void addMouseOverText(TooltipList list) {
@@ -50,7 +50,7 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
         return Shop.StoreType.STOCK;
     }
 
-    private void requestEject(TradeResourceKey key) {
+    private void requestEject(TradeResource key) {
         long amount = 1;
         if (Screen.hasControlDown()) {
             amount = -1;

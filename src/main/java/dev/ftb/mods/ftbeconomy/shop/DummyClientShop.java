@@ -1,7 +1,7 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
@@ -47,12 +47,12 @@ public class DummyClientShop implements Shop {
     }
 
     @Override
-    public Set<TradeOffer> getTradesOffering(TradeResourceKey resource) {
+    public Set<TradeOffer> getTradesOffering(TradeResource resource) {
         return Set.of();
     }
 
     @Override
-    public Collection<TradeOffer> getTradesAsking(TradeResourceKey resource) {
+    public Collection<TradeOffer> getTradesAsking(TradeResource resource) {
         return Set.of();
     }
 

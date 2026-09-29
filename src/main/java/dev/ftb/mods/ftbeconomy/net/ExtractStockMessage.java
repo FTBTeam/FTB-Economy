@@ -2,7 +2,7 @@ package dev.ftb.mods.ftbeconomy.net;
 
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -19,7 +19,7 @@ public class ExtractStockMessage extends AbstractC2SResourceMessage {
     static final StreamCodec<RegistryFriendlyByteBuf, ExtractStockMessage> STREAM_CODEC
             = AbstractC2SResourceMessage.streamCodec(ExtractStockMessage::new);
 
-    public ExtractStockMessage(TradeResourceKey key, long amount) {
+    public ExtractStockMessage(TradeResource key, long amount) {
         super(key, amount);
     }
 

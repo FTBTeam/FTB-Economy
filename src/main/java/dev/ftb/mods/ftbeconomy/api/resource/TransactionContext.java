@@ -10,7 +10,7 @@ package dev.ftb.mods.ftbeconomy.api.resource;
  *
  * @param <T> the type of object being shadowed
  */
-public interface TransactionContext <T> {
+public interface TransactionContext<T> {
     /**
      * Get the shadow copy of the object being modified. All changes should be made to this object.
      * @return the shadow copy

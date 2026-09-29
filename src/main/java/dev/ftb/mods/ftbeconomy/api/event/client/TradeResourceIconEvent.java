@@ -1,6 +1,6 @@
 package dev.ftb.mods.ftbeconomy.api.event.client;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
@@ -12,12 +12,10 @@ import java.util.function.Function;
 /**
  * Fired during client startup to register displayable icons for trade resource keys.
  */
-public class TradeResourceKeyIconEvent extends Event {
-//    public static final Event<Consumer<TradeResourceKeyIconEvent>> REGISTER_ICONS = EventFactory.createConsumerLoop();
+public class TradeResourceIconEvent extends Event {
+    private final BiConsumer<ResourceLocation, Function<TradeResource, Icon>> callback;
 
-    private final BiConsumer<ResourceLocation, Function<TradeResourceKey, Icon>> callback;
-
-    public TradeResourceKeyIconEvent(BiConsumer<ResourceLocation, Function<TradeResourceKey, Icon>> callback) {
+    public TradeResourceIconEvent(BiConsumer<ResourceLocation, Function<TradeResource, Icon>> callback) {
         this.callback = callback;
     }
 
@@ -40,19 +38,19 @@ public class TradeResourceKeyIconEvent extends Event {
      * @param keyId the trade resource key ID
      * @param iconFactory a function to map the key to an icon
      */
-    public void register(ResourceLocation keyId, Function<TradeResourceKey, Icon> iconFactory) {
+    public void register(ResourceLocation keyId, Function<TradeResource, Icon> iconFactory) {
         callback.accept(keyId, iconFactory);
     }
 
     /**
-     * Register a icon for the given resource key ID. Use this variant for resource types which need extra data
+     * Register an icon for the given resource key ID. Use this variant for resource types which need extra data
      * to make them unique, e.g. item or fluid resource types. This variant memoizes the icon result based on the
      * trade resource key being used.
      *
      * @param keyId the trade resource key ID
      * @param iconFactory a function to map the key to an icon
      */
-    public void registerMemoized(ResourceLocation keyId, Function<TradeResourceKey, Icon> iconFactory) {
+    public void registerMemoized(ResourceLocation keyId, Function<TradeResource, Icon> iconFactory) {
         callback.accept(keyId, Util.memoize(iconFactory));
     }
 }

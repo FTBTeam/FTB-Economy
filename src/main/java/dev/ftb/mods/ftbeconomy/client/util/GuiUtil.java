@@ -1,13 +1,9 @@
 package dev.ftb.mods.ftbeconomy.client.util;
 
 import dev.ftb.mods.ftbeconomy.util.Textures;
-import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.PartIcon;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.resources.ResourceLocation;
 
 public class GuiUtil {
 

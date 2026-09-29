@@ -3,7 +3,7 @@ package dev.ftb.mods.ftbeconomy.api.resource;
 /**
  * An object which support transactions: once a transaction has started, any subsequent changes are made to a
  * shadow copy of the object, and are not reflected in the original object until the transaction is committed. An active
- * transaction should be properly rolled back if it needs to be cancelled.
+ * transaction should be properly rolled back if it needs to be canceled.
  */
 public interface Transactable {
     /**

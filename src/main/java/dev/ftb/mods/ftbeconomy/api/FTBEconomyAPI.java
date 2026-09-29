@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -51,8 +52,8 @@ public class FTBEconomyAPI {
      */
     @ApiStatus.Internal
     public static void _init(API instance) {
-        if (FTBEconomyAPI.instance != null) {
-            throw new IllegalStateException("can't init more than once!");
+        if (FTBEconomyAPI.instance != null || !instance.getClass().getPackageName().equals("dev.ftb.mods.ftbeconomy.impl")) {
+            throw new IllegalStateException("don't do this");
         }
         FTBEconomyAPI.instance = instance;
     }
@@ -74,14 +75,6 @@ public class FTBEconomyAPI {
          * @return the shop manager
          */
         ShopManager getShopManager();
-
-//        /**
-//         * Get the trade resource type registry, which is used for registering resource types and their associated
-//         * serializers.
-//         *
-//         * @return the trade resource type registry
-//         */
-//        TradeResourceTypeRegistry getTradeResourceTypeRegistry();
 
         /**
          * Get the manager object for creating instances of resource sources and sinks; objects which can provide
@@ -154,19 +147,24 @@ public class FTBEconomyAPI {
         PurchasingAgent getPurchasingAgent(UUID playerId);
 
         /**
-         * See {@link TradeResourceKeys#item(ItemStack)}
+         * See {@link TradeResources#item(ItemStack)}
          */
-        TradeResourceKey makeItemResourceKey(ItemStack stack);
+        TradeResource makeItemResource(ItemStack stack);
 
         /**
-         * See {@link TradeResourceKeys#ftbCoin()}
+         * See {@link TradeResources#fluid(FluidStack)}
          */
-        TradeResourceKey ftbCoinResourceKey();
+        TradeResource makeFluidResource(FluidStack stack);
 
         /**
-         * See {@link TradeResourceKeys#playerXP()}
+         * See {@link TradeResources#ftbCoin()}
          */
-        TradeResourceKey playerXPResourceKey();
+        TradeResource ftbCoinResource();
+
+        /**
+         * See {@link TradeResources#playerXP()}
+         */
+        TradeResource playerXPResource();
 
     }
 }

@@ -3,7 +3,7 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 import com.mojang.serialization.Codec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
@@ -50,7 +50,7 @@ public interface Shop {
      * @param resource the trade resource to check for
      * @return an unmodifiable collection of all relevant offers
      */
-    Set<TradeOffer> getTradesOffering(TradeResourceKey resource);
+    Set<TradeOffer> getTradesOffering(TradeResource resource);
 
     /**
      * Get all the offers in this shop which currently ask for the given trade resource.
@@ -58,7 +58,7 @@ public interface Shop {
      * @param resource the trade resource to check for
      * @return an unmodifiable collection of all relevant offers
      */
-    Collection<TradeOffer> getTradesAsking(TradeResourceKey resource);
+    Collection<TradeOffer> getTradesAsking(TradeResource resource);
 
     /**
      * Withdraw the given offer. Assuming the offer exists, any resources in stock which are offered by this offer

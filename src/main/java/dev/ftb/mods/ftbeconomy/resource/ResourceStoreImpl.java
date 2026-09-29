@@ -6,20 +6,21 @@ import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
-import dev.ftb.mods.ftbeconomy.util.CodecUtil;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ResourceStoreImpl implements ResourceStore {
     public static final Codec<ResourceStore> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-            Shop.StoreType.CODEC.fieldOf("type").forGetter(ResourceStore::getStoreType),
-            CodecUtil.mapAsPairListCodec(TradeResourceKey.CODEC, Codec.LONG).fieldOf("store").forGetter(ResourceStore::getAllStored)
+            Shop.StoreType.CODEC.fieldOf("store_type").forGetter(ResourceStore::getStoreType),
+            Shipment.CODEC.listOf().fieldOf("store").forGetter(ResourceStore::asShipmentList)
     ).apply(builder, ResourceStoreImpl::new));
 
-    private final Map<TradeResourceKey, Long> store;
+    private final Map<TradeResource, Long> store;
     private ChangeListener changeListener = (store, key, val) -> { };
     private final Shop.StoreType storeType;
 
@@ -28,59 +29,30 @@ public class ResourceStoreImpl implements ResourceStore {
         store = new Object2LongOpenHashMap<>();
     }
 
-    public ResourceStoreImpl(Shop.StoreType storeType, Map<TradeResourceKey,Long> map) {
+    public ResourceStoreImpl(Shop.StoreType storeType, List<Shipment> list) {
         this.storeType = storeType;
-        store = new Object2LongOpenHashMap<>(map);
+        store = list.stream().collect(Collectors.toMap(Shipment::resource, Shipment::amount, (a, b) -> b, Object2LongOpenHashMap::new));
     }
 
-//    public static ResourceStoreImpl fromNBT(Shop.StoreType storeType, CompoundTag tag) {
-//        Map<TradeResourceKey,Long> map = new Object2LongOpenHashMap<>();
-//
-//        ListTag list = tag.getList("resources", Tag.TAG_COMPOUND);
-//        list.forEach(el -> {
-//            if (el instanceof CompoundTag subTag) {
-//                TradeResourceKey.fromNBT(subTag).ifPresent(key -> {
-//                    long amount = subTag.getLong("amount");
-//                    map.put(key, amount);
-//                });
-//            }
-//        });
-//
-//        return new ResourceStoreImpl(storeType, map);
-//    }
-//
-//    public CompoundTag toNBT() {
-//        ListTag list = new ListTag();
-//        store.forEach((key, amount) -> {
-//            if (amount > 0L) {
-//                CompoundTag subTag = TradeResourceKey.toNBT(key);
-//                subTag.putLong("amount", amount);
-//                list.add(subTag);
-//            }
-//        });
-//
-//        return Util.make(new CompoundTag(), tag -> tag.put("resources", list));
-//    }
-
     @Override
-    public long getStoredAmount(TradeResourceKey resource) {
+    public long getStoredAmount(TradeResource resource) {
         return store.getOrDefault(resource, 0L);
     }
 
     @Override
-    public Map<TradeResourceKey, Long> getAllStored() {
+    public Map<TradeResource, Long> getAllStored() {
         return Collections.unmodifiableMap(store);
     }
 
     @Override
-    public boolean adjustStock(TradeResourceKey resource, long adjustment) {
+    public boolean adjustStock(TradeResource resource, long adjustment) {
         boolean adjusted = doAdjustment(resource, adjustment, store, true);
         if (adjusted) changeListener.onChanged(this, resource, getStoredAmount(resource));
         return adjusted;
     }
 
     @Override
-    public long setStock(TradeResourceKey resource, long level) {
+    public long setStock(TradeResource resource, long level) {
         long prev = getStoredAmount(resource);
         if (level != prev) {
             store.put(resource, level);
@@ -143,7 +115,7 @@ public class ResourceStoreImpl implements ResourceStore {
         return ok;
     }
 
-    static boolean doAdjustment(TradeResourceKey resource, long adjustment, Map<TradeResourceKey, Long> map, boolean removeIfZero) {
+    static boolean doAdjustment(TradeResource resource, long adjustment, Map<TradeResource, Long> map, boolean removeIfZero) {
         long amount = map.getOrDefault(resource, 0L);
         if (adjustment < 0L && amount < Math.abs(adjustment)) {
             return false;

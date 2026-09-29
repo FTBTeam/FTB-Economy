@@ -3,7 +3,6 @@ package dev.ftb.mods.ftbeconomy.resource.transfer;
 import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 

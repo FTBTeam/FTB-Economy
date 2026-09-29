@@ -12,21 +12,21 @@ description = '''
 A full-featured economy mod adding a currency, an extensible trade resource system, and player-to-player trading
 '''
 
-[[dependencies.ftbeconomy]]
+[[dependencies.${mod_id}]]
 modId = "neoforge"
 type="required"
 versionRange = "${neoforge_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.ftbeconomy]]
+[[dependencies.${mod_id}]]
 modId = "minecraft"
 type="required"
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.ftbeconomy]]
+[[dependencies.${mod_id}]]
 modId = "ftblibrary"
 type="required"
 versionRange = "${ftb_library_version_range}"

@@ -46,7 +46,9 @@ public enum PlayerXPTransferHandler implements PlayerTransferHandler {
                     }
                     ExperienceUtil.addPlayerXP(player, -toTransfer);
                 } else {
-                    IntMath.checkedAdd(currentXp, toTransfer); // verify no overflow
+                    // just calling this to verify no overflow
+                    //noinspection ResultOfMethodCallIgnored
+                    IntMath.checkedAdd(currentXp, toTransfer);
                     ExperienceUtil.addPlayerXP(player, toTransfer);
                 }
             } catch (Exception e) {

@@ -3,7 +3,7 @@ package dev.ftb.mods.ftbeconomy.resource.keys;
 import com.mojang.serialization.MapCodec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerXPTransferHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,25 +13,25 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 
-public class PlayerXPResourceKey extends TradeResourceKey.Simple {
+public class PlayerXPResource extends TradeResource.Simple {
     public static final ResourceLocation ID = FTBEconomyAPI.id("playerxp");
     private static final Component DESC = Component.translatable("ftbeconomy.resource_type.playerxp");
 
-    public static final PlayerXPResourceKey INSTANCE
-            = new PlayerXPResourceKey();
-    public static final MapCodec<PlayerXPResourceKey> CODEC
+    public static final PlayerXPResource INSTANCE
+            = new PlayerXPResource();
+    public static final MapCodec<PlayerXPResource> CODEC
             = MapCodec.unit(INSTANCE);
-    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerXPResourceKey> STREAM_CODEC
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerXPResource> STREAM_CODEC
             = StreamCodec.unit(INSTANCE);
-    public static final Type<PlayerXPResourceKey> TYPE
-            = new Type<>(ID, CODEC, STREAM_CODEC);
+    public static final Type<PlayerXPResource> TYPE
+            = new Type<>(CODEC, STREAM_CODEC);
 
-    private PlayerXPResourceKey() {
-        super(DESC);
+    private PlayerXPResource() {
+        super(ID, DESC);
     }
 
     @Override
-    public Type<? extends TradeResourceKey> type() {
+    public Type<? extends TradeResource> type() {
         return TYPE;
     }
 

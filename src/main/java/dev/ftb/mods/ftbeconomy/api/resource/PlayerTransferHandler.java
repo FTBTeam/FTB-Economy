@@ -1,7 +1,6 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,7 +11,7 @@ import java.util.function.Consumer;
  * Responsible for moving resources from a shop's player-pending area (see {@link Shop#getPlayerPendingStore()}) to
  * the player's person, and for taking resources from a player's person when they make a purchase.
  * <p>A singleton implementation of this interface, which holds no mutable state, should be returned
- * by {@link TradeResourceKey#getPlayerTransferHandler()}.
+ * by {@link TradeResource#getPlayerTransferHandler()}.
  * <p>
  * The concept of a player's "person" depends on the type of resource being inserted. For example item resources are
  * transferred to/from the player's inventory, while FTBCoin resources are transferred to/from their player

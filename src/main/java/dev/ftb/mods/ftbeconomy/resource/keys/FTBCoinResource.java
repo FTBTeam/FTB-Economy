@@ -3,7 +3,7 @@ package dev.ftb.mods.ftbeconomy.resource.keys;
 import com.mojang.serialization.MapCodec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,21 +13,21 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 
-public class FTBCoinResourceKey extends TradeResourceKey.Simple {
+public class FTBCoinResource extends TradeResource.Simple {
     public static final ResourceLocation ID = FTBEconomyAPI.id("ftbcoin");
     private static final Component DESC = Component.literal("FTB¢");
 
-    public static final FTBCoinResourceKey INSTANCE = new FTBCoinResourceKey();
-    public static final MapCodec<FTBCoinResourceKey> CODEC = MapCodec.unit(INSTANCE);
-    public static final StreamCodec<RegistryFriendlyByteBuf, FTBCoinResourceKey> STREAM_CODEC = StreamCodec.unit(INSTANCE);
-    public static final Type<FTBCoinResourceKey> TYPE = new Type<>(ID, CODEC, STREAM_CODEC);
+    public static final FTBCoinResource INSTANCE = new FTBCoinResource();
+    public static final MapCodec<FTBCoinResource> CODEC = MapCodec.unit(INSTANCE);
+    public static final StreamCodec<RegistryFriendlyByteBuf, FTBCoinResource> STREAM_CODEC = StreamCodec.unit(INSTANCE);
+    public static final Type<FTBCoinResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
 
-    private FTBCoinResourceKey() {
-        super(DESC);
+    private FTBCoinResource() {
+        super(ID, DESC);
     }
 
     @Override
-    public Type<? extends TradeResourceKey> type() {
+    public Type<? extends TradeResource> type() {
         return TYPE;
     }
 

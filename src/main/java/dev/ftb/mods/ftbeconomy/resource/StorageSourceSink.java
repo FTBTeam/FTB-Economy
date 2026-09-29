@@ -2,7 +2,7 @@ package dev.ftb.mods.ftbeconomy.resource;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.resource.TransactionContext;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
@@ -13,13 +13,13 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     }
 
     @Override
-    public long available(TradeResourceKey resource) {
+    public long available(TradeResource resource) {
         return getStore().getStoredAmount(resource);
     }
 
     @Override
     public boolean extractResources(Shipment shipment) {
-        return getStore().adjustStock(shipment.key(), -shipment.amount());
+        return getStore().adjustStock(shipment.resource(), -shipment.amount());
     }
 
     @Override
@@ -32,16 +32,16 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
 
     @Override
     public boolean canAccept(Shipment shipment) {
-        long current = getStore().getStoredAmount(shipment.key());
+        long current = getStore().getStoredAmount(shipment.resource());
         if (current == 0 && getStore().usedSlots() >= getStore().maxSlots()) {
             return false;
         }
-        return FTBEconomyServerConfig.getMaxStorable(shipment.key()) - current >= shipment.amount();
+        return FTBEconomyServerConfig.getMaxStorable(shipment.resource()) - current >= shipment.amount();
     }
 
     @Override
     public boolean insertResources(Shipment shipment) {
-        return getStore().adjustStock(shipment.key(), shipment.amount());
+        return getStore().adjustStock(shipment.resource(), shipment.amount());
     }
 
     @Override

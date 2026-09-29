@@ -1,7 +1,7 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
@@ -107,15 +107,15 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
         resourceListPanel.refreshWidgets();
     }
 
-    protected abstract Optional<? extends Button> createListEntryButton(Panel parent, TradeResourceKey key);
+    protected abstract Optional<? extends Button> createListEntryButton(Panel parent, TradeResource key);
 
     protected abstract Shop.StoreType storeType();
 
     private class ResourceListPanel extends Panel {
         private static final Comparator<Shipment> AMOUNT_THEN_NAME = Comparator.<Shipment>
-                comparingLong(Shipment::amount).thenComparing(s -> s.key().getDescription().getString());
+                comparingLong(Shipment::amount).thenComparing(s -> s.resource().getDescription().getString());
         private static final Comparator<Shipment> NAME_THEN_AMOUNT = Comparator.<Shipment,String>
-                comparing(s -> s.key().getDescription().getString()).thenComparing(Shipment::amount);
+                comparing(s -> s.resource().getDescription().getString()).thenComparing(Shipment::amount);
 
         private String filter = "";
 
@@ -181,9 +181,9 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
                 NordColors.POLAR_NIGHT_4.draw(graphics, x, y - 2, width, 1);
 
-                FTBEconomyClient.getResourceKeyIcon(shipment.key()).draw(graphics, x + 1, y + (height - 16) / 2, 16, 16);
+                FTBEconomyClient.getResourceKeyIcon(shipment.resource()).draw(graphics, x + 1, y + (height - 16) / 2, 16, 16);
 
-                FormattedText name = theme.trimStringToWidth(shipment.key().getDescription(), width - 40);
+                FormattedText name = theme.trimStringToWidth(shipment.resource().getDescription(), width - 40);
                 Component amount = Component.literal(MiscUtil.friendlyAmount(shipment.amount()))
                         .withStyle(Style.EMPTY.withColor(NordColors.YELLOW.rgb()));
 
@@ -193,7 +193,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
             @Override
             public void addWidgets() {
-                createListEntryButton(this, shipment.key()).ifPresent(b -> {
+                createListEntryButton(this, shipment.resource()).ifPresent(b -> {
                     add(b);
                     actionButton = b;
                 });

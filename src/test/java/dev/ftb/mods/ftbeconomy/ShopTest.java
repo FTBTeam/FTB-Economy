@@ -1,18 +1,16 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKeys;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResources;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
-import dev.ftb.mods.ftbeconomy.shop.PlayerShopImpl;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
+import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
+import dev.ftb.mods.ftbeconomy.shop.PlayerShopImpl;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.RegistryOps;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -51,9 +49,9 @@ public class ShopTest {
 
         ResourceStore stock = shop.getStock();
 
-        assertTrue(stock.adjustStock(FTBCoinResourceKey.INSTANCE, 500L));
-        assertEquals(1000L, stock.getStoredAmount(FTBCoinResourceKey.INSTANCE));
-        assertFalse(stock.adjustStock(FTBCoinResourceKey.INSTANCE, -2000L));
+        assertTrue(stock.adjustStock(FTBCoinResource.INSTANCE, 500L));
+        assertEquals(1000L, stock.getStoredAmount(FTBCoinResource.INSTANCE));
+        assertFalse(stock.adjustStock(FTBCoinResource.INSTANCE, -2000L));
     }
 
     @Test
@@ -67,17 +65,17 @@ public class ShopTest {
 
         // verify the offer that offers 500 stone
         Set<TradeOffer> offerSet = shop.getTradesOffering(Common.STONE.get());
-        assertEquals(offerSet.size(), 1);
+        assertEquals(1, offerSet.size());
         TradeOffer stoneOffer = offerSet.stream().findFirst().orElseThrow();
         assertEquals(500L, stoneOffer.offering().getResourcesAsMap(1).get(Common.STONE.get()));
 
         // check that 2 offers ask for ftbcoin & no offers offer diamonds
-        assertEquals(2, shop.getTradesAsking(TradeResourceKeys.ftbCoin()).size());
+        assertEquals(2, shop.getTradesAsking(TradeResources.ftbCoin()).size());
         assertEquals(0, shop.getTradesOffering(Common.DIAMOND.get()).size());
 
         // check the stone offer can be withdrawn
         assertTrue(shop.withdrawOffer(stoneOffer, true));
-        assertEquals(shop.allOffers().size(), 1);
+        assertEquals(1, shop.allOffers().size());
         assertEquals(0, shop.getTradesOffering(Common.STONE.get()).size());
 
         // withdrawing again should fail, offer is already gone
@@ -93,9 +91,9 @@ public class ShopTest {
     public void serialization() {
         Shop shop = Shop.forPlayer(Common.PLAYER1_ID);
 
-        var server = ServerLifecycleHooks.getCurrentServer();
-        assertNotNull(server);
-        RegistryOps<Tag> regOps = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        // we don't have registry access available so using a plain NbtOps here
+        //  this is OK as long as we don't try to touch any dynamic registries (e.g. enchantments)
+        var regOps = NbtOps.INSTANCE;
 
         // check serialization for a resource store
         ResourceStore stock = shop.getStock();
@@ -130,7 +128,6 @@ public class ShopTest {
         );
 
         // check deserialization from invalid nbt
-        PlayerShopImpl shop3 = PlayerShopImpl.CODEC.parse(regOps, new CompoundTag()).getOrThrow();
-        assertNull(shop3);
+        assertThrows(IllegalStateException.class, () -> PlayerShopImpl.CODEC.parse(regOps, new CompoundTag()).getOrThrow());
     }
 }

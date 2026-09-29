@@ -16,17 +16,17 @@ import java.util.UUID;
 /**
  * A specific quantity of some resource.
  *
- * @param key the type of resource
+ * @param resource the type of resource
  * @param amount the amount of the resource
  */
-public record Shipment(TradeResourceKey key, long amount) {
+public record Shipment(TradeResource resource, long amount) {
     public static final Codec<Shipment> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-            TradeResourceKey.CODEC.fieldOf("key").forGetter(Shipment::key),
+            TradeResource.CODEC.fieldOf("resource").forGetter(Shipment::resource),
             Codec.LONG.fieldOf("amount").forGetter(Shipment::amount)
     ).apply(builder, Shipment::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Shipment> STREAM_CODEC = StreamCodec.composite(
-            TradeResourceKey.STREAM_CODEC, Shipment::key,
+            TradeResource.STREAM_CODEC, Shipment::resource,
             ByteBufCodecs.VAR_LONG, Shipment::amount,
             Shipment::new
     );
@@ -34,13 +34,13 @@ public record Shipment(TradeResourceKey key, long amount) {
     /**
      * Create a shipment from the given trade resource key and amount.
      *
-     * @param key the trade resource key
+     * @param resource the trade resource key
      * @param amount the amount in the shipment
      * @return the new shipment
      */
-    public static Shipment of(TradeResourceKey key, long amount) {
+    public static Shipment of(TradeResource resource, long amount) {
         Validate.isTrue(amount > 0L, "amount must be > 0 !");
-        return new Shipment(key, amount);
+        return new Shipment(resource, amount);
     }
 
     /**
@@ -49,7 +49,7 @@ public record Shipment(TradeResourceKey key, long amount) {
      * @return a description
      */
     public Component getDisplayString() {
-        return key.getDescription(amount);
+        return resource.getDescription(amount);
     }
 
     /**
@@ -63,7 +63,7 @@ public record Shipment(TradeResourceKey key, long amount) {
      * @return the transfer context, which can be used to get the extractable amount
      */
     public TransferContext extractFromPlayer(ServerPlayer player, UUID playerId) {
-        return key.getPlayerTransferHandler()
+        return resource.getPlayerTransferHandler()
                 .filter(PlayerTransferHandler::allowsExtraction)
                 .map(handler -> handler.extract(this, player, playerId, false))
                 .orElse(TransferContext.FAILURE);
@@ -85,7 +85,7 @@ public record Shipment(TradeResourceKey key, long amount) {
      * when the shipment type isn't known, i.e. you have a {@code Shipment} object.
      */
     public TransferContext deliverToPlayer(ServerPlayer player, boolean requireExact) {
-        return key.getPlayerTransferHandler()
+        return resource.getPlayerTransferHandler()
                 .filter(PlayerTransferHandler::allowsDelivery)
                 .map(h -> h.deliver(this, player, player.getUUID(), requireExact))
                 .orElse(TransferContext.FAILURE);
@@ -100,6 +100,6 @@ public record Shipment(TradeResourceKey key, long amount) {
      */
     public Shipment multipleOf(int units) {
         Validate.isTrue(units > 0, "units must be > 0");
-        return units == 1 ? this : new Shipment(key, LongMath.checkedMultiply(amount, units));
+        return units == 1 ? this : new Shipment(resource, LongMath.checkedMultiply(amount, units));
     }
 }

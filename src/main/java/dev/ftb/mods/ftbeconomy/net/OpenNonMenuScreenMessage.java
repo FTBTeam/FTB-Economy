@@ -1,6 +1,5 @@
 package dev.ftb.mods.ftbeconomy.net;
 
-import dev.architectury.networking.NetworkManager;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;

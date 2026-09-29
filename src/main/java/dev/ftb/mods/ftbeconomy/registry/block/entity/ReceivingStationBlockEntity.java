@@ -1,12 +1,12 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,13 +61,13 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
         return getConnectedShop().map(shop -> {
             ResourceStore store = shop.getPaymentReceivedStore();
             if (store.usedSlots() > 0) {
-                TradeResourceKey key = store.getAllStored().keySet().stream()
-                        .filter(k -> k instanceof ItemTradeResourceKey)
+                TradeResource key = store.getAllStored().keySet().stream()
+                        .filter(k -> k instanceof ItemTradeResource)
                         .findFirst()
                         .orElse(null);
                 if (key != null) {
                     int toTake = (int) Math.min(amount, store.getStoredAmount(key));
-                    ItemStack stack = ((ItemTradeResourceKey) key).getStack(toTake);
+                    ItemStack stack = ((ItemTradeResource) key).getStack(toTake);
                     if (simulate || store.adjustStock(key, -toTake)) {
                         return stack;
                     }

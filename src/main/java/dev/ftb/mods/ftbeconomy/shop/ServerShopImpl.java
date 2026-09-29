@@ -3,7 +3,7 @@ package dev.ftb.mods.ftbeconomy.shop;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.ServerShop;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
@@ -12,7 +12,6 @@ import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 
 import java.io.IOException;
@@ -26,7 +25,7 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
     public static final String SERVER_PATH = "server";
 
     private final List<RestockRule> restockRules;
-    private final Object2LongMap<TradeResourceKey> lastRestock = new Object2LongOpenHashMap<>();
+    private final Object2LongMap<TradeResource> lastRestock = new Object2LongOpenHashMap<>();
 
     public static final Codec<ServerShopImpl> CODEC = RecordCodecBuilder.create(
             builder -> baseShopFields(builder).and(builder.group(
@@ -85,7 +84,7 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
         long now = Util.getEpochMillis();
 
         restockRules.forEach(rule -> {
-            TradeResourceKey key = rule.key();
+            TradeResource key = rule.key();
             long stored = stock.getStoredAmount(key);
             if (stored < rule.maxAmount() && lastRestock.getLong(key) < now - rule.interval()) {
                 stock.adjustStock(key, Math.min(rule.amount(), rule.maxAmount() - stored));
@@ -96,40 +95,6 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
 
     public static ServerShopImpl fromNBT(CompoundTag tag, HolderLookup.Provider registryAccess) {
         return CODEC.parse(registryAccess.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-//        ServerShopImpl shop = AbstractShop.fromNBT(tag, ServerShopImpl::new);
-//
-//        if (shop != null) {
-//            tag.getList("restock_rules", Tag.TAG_COMPOUND).forEach(el -> {
-//                if (el instanceof CompoundTag c) {
-//                    RestockRule.fromNBT(c).ifPresentOrElse(rule -> {
-//                        shop.restockRules.add(rule);
-//                        shop.lastRestock.put(rule.key(), c.getLong("last_restock"));
-//                    }, () -> FTBEconomy.LOGGER.error("failed to deserialize restock rule for server shop {}", shop.getOwnerId()));
-//                }
-//            });
-//            shop.setDisplayName(tag.getString("display_name"));
-//        }
-//
-//        return shop;
-    }
-
-    public Tag toNBT(HolderLookup.Provider registryAccess) {
-        return CODEC.encodeStart(registryAccess.createSerializationContext(NbtOps.INSTANCE), this).getOrThrow();
-
-//        CompoundTag tag = super.toNBT();
-//
-//        tag.put("restock_rules", Util.make(new ListTag(), list ->
-//                restockRules.forEach(rule ->
-//                        list.add(Util.make(rule.toNBT(), t -> {
-//                            if (lastRestock.containsKey(rule.key())) {
-//                                t.putLong("last_restock", lastRestock.getLong(rule.key()));
-//                            }
-//                        }))
-//                )
-//        ));
-//        tag.putString("display_name", displayName);
-//
-//        return tag;
     }
 
     public void onDeleted() {

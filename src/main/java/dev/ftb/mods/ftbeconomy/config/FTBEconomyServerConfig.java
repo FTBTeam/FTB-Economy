@@ -1,11 +1,11 @@
 package dev.ftb.mods.ftbeconomy.config;
 
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 
 import java.util.UUID;
 
 public class FTBEconomyServerConfig {
-    public static long getMaxStorable(TradeResourceKey key) {
+    public static long getMaxStorable(TradeResource key) {
         // TODO stub
         return Long.MAX_VALUE;
     }

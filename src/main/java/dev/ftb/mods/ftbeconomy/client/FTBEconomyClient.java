@@ -1,15 +1,16 @@
 package dev.ftb.mods.ftbeconomy.client;
 
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
-import dev.ftb.mods.ftbeconomy.api.event.client.TradeResourceKeyIconEvent;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyRegistries;
+import dev.ftb.mods.ftbeconomy.api.event.client.TradeResourceIconEvent;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
 import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResourceKey;
-import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
-import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResource;
 import dev.ftb.mods.ftblibrary.icon.*;
 import dev.ftb.mods.ftblibrary.util.client.ClientUtils;
 import net.minecraft.client.Minecraft;
@@ -33,13 +34,13 @@ import java.util.function.Function;
 
 @Mod(value = FTBEconomy.MOD_ID, dist = Dist.CLIENT)
 public class FTBEconomyClient {
-    private static final Map<ResourceLocation, Function<TradeResourceKey,Icon>> resourceKeyIcons = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Function<TradeResource,Icon>> resourceKeyIcons = new ConcurrentHashMap<>();
 
     public FTBEconomyClient(IEventBus modBus) {
         modBus.addListener(FMLClientSetupEvent.class, FTBEconomyClient::clientSetup);
         modBus.addListener(RegisterMenuScreensEvent.class, FTBEconomyClient::setupScreens);
 
-        NeoForge.EVENT_BUS.addListener(TradeResourceKeyIconEvent.class, FTBEconomyClient::registerIcons);
+        NeoForge.EVENT_BUS.addListener(TradeResourceIconEvent.class, FTBEconomyClient::registerIcons);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, FTBEconomyClient::onLogout);
     }
 
@@ -50,7 +51,7 @@ public class FTBEconomyClient {
     private static void clientSetup(FMLClientSetupEvent event) {
         resourceKeyIcons.clear();
 
-        NeoForge.EVENT_BUS.post(new TradeResourceKeyIconEvent(resourceKeyIcons::put));
+        NeoForge.EVENT_BUS.post(new TradeResourceIconEvent(resourceKeyIcons::put));
     }
 
     private static void setupScreens(RegisterMenuScreensEvent event) {
@@ -59,20 +60,24 @@ public class FTBEconomyClient {
         event.register(ModMenuTypes.SHOP.get(), ShopScreen.Wrapper::new);
     }
 
-    private static void registerIcons(TradeResourceKeyIconEvent event) {
-        event.registerMemoized(ItemTradeResourceKey.ID,key ->
-                ItemIcon.getItemIcon(ItemTradeResourceKey.getStackForKey(key))
+    private static void registerIcons(TradeResourceIconEvent event) {
+        event.registerMemoized(ItemTradeResource.ID, key ->
+                ItemIcon.getItemIcon(ItemTradeResource.getStackForKey(key))
         );
-        event.registerMemoized(FluidTradeResourceKey.ID, key ->
-                Icon.getIcon(EconomyClientUtil.getStillTexture(FluidTradeResourceKey.getFluidStackForKey(key)))
-                        .withTint(Color4I.rgb(EconomyClientUtil.getFluidColor(FluidTradeResourceKey.getFluidStackForKey(key))))
+        event.registerMemoized(FluidTradeResource.ID, key ->
+                Icon.getIcon(EconomyClientUtil.getStillTexture(FluidTradeResource.getFluidStackForKey(key)))
+                        .withTint(Color4I.rgb(EconomyClientUtil.getFluidColor(FluidTradeResource.getFluidStackForKey(key))))
         );
-        event.register(FTBCoinResourceKey.ID, Icons.MONEY_BAG);
-        event.register(PlayerXPResourceKey.ID, ItemIcon.getItemIcon(Items.EXPERIENCE_BOTTLE));
+        event.register(FTBCoinResource.ID, Icons.MONEY_BAG);
+        event.register(PlayerXPResource.ID, ItemIcon.getItemIcon(Items.EXPERIENCE_BOTTLE));
     }
 
-    public static Icon getResourceKeyIcon(TradeResourceKey key) {
-        return resourceKeyIcons.getOrDefault(key.id(), k -> new ImageIcon(ImageIcon.MISSING_IMAGE))
+    public static Icon getResourceKeyIcon(TradeResource key) {
+        var id = FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY.getKey(key.type());
+        if (id == null) {
+            return Icon.empty();
+        }
+        return resourceKeyIcons.getOrDefault(id, k -> new ImageIcon(ImageIcon.MISSING_IMAGE))
                 .apply(key);
     }
 

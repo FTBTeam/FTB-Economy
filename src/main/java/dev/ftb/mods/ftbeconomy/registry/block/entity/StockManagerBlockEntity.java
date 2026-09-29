@@ -5,8 +5,8 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.StockManagerMenu;
-import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResourceKey;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResourceKey;
+import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import dev.ftb.mods.ftbeconomy.util.ExtractionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -58,7 +58,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
 
     protected ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
         return getConnectedShop().map(shop -> {
-            ItemTradeResourceKey key = new ItemTradeResourceKey(stack);
+            ItemTradeResource key = new ItemTradeResource(stack);
             ResourceStore stock = shop.getStock();
 
             int toStore = (int) Math.min(stack.getCount(), stock.maxSlotSize() - stock.getStoredAmount(key));
@@ -87,7 +87,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
         getConnectedShop().ifPresent(shop -> {
             ItemStack stack0 = insertingItemContainer.getItem(0);
             if (!stack0.isEmpty()) {
-                ItemTradeResourceKey key = new ItemTradeResourceKey(stack0);
+                ItemTradeResource key = new ItemTradeResource(stack0);
                 if (shop.getStock().adjustStock(key, stack0.getCount())) {
                     insertingItemContainer.setItem(0, ItemStack.EMPTY);
                     setChanged();
@@ -99,7 +99,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
                 ExtractionUtil.FluidExtraction result = ExtractionUtil.extractFluid(stack1, 1000);
                 //noinspection UnreachableCode
                 if (!result.fluidStack().isEmpty()) {
-                    FluidTradeResourceKey key = new FluidTradeResourceKey(result.fluidStack());
+                    FluidTradeResource key = new FluidTradeResource(result.fluidStack());
                     if (shop.getStock().adjustStock(key, result.fluidStack().getAmount())) {
                         insertingFluidContainer.setItem(0, result.updatedItemStack());
                         setChanged();

@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A trade resource bundle is a collection of trade resources, which could be of multiple different types (e.g. a
- * bundle could be 10 iron ingots, 2 gold ingots and 1000mB of lava). All resources are traded as a single unit.
+ * A trade resource bundle is a collection of trade resource shipments, which could be of multiple different types
+ * (e.g. a bundle could be 10 iron ingots, 2 gold ingots and 1000mB of lava). All resources are traded as a single unit.
  */
 public interface TradeResourceBundle {
     /**
@@ -26,9 +26,9 @@ public interface TradeResourceBundle {
      * @return a map view of the resource bundle
      * @throws ArithmeticException if any of the multiplied resource quantities overflow a long
      */
-    Map<TradeResourceKey,Long> getResourcesAsMap(int units);
+    Map<TradeResource,Long> getResourcesAsMap(int units);
 
-    default Map<TradeResourceKey,Long> getResourcesAsMap() {
+    default Map<TradeResource,Long> getResourcesAsMap() {
         return getResourcesAsMap(1);
     }
 
@@ -54,8 +54,8 @@ public interface TradeResourceBundle {
     boolean transfer(ResourceSource source, ResourceSink dest);
 
     /**
-     * Create a new resource bundle which is a multiple of this one. If the units supplied is 1, then this bundle
-     * will be returned.
+     * Create a new resource bundle which is a multiple of this one. If the units supplied is 1, then this object
+     * is returned.
      *
      * @param units the number of units
      * @return a new, larger, resource bundle

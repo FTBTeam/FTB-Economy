@@ -2,7 +2,7 @@ package dev.ftb.mods.ftbeconomy.resource;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceKey;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -12,8 +12,8 @@ import java.util.Map;
 
 public class ShadowResourceStore implements ResourceStore {
     private final ResourceStore wrapped;
-    private final Map<TradeResourceKey, Long> shadow;
-    private Map<TradeResourceKey, Long> allStoreView = null;
+    private final Map<TradeResource, Long> shadow;
+    private Map<TradeResource, Long> allStoreView = null;
 
     public ShadowResourceStore(ResourceStore wrapped) {
         this.wrapped = wrapped;
@@ -22,17 +22,17 @@ public class ShadowResourceStore implements ResourceStore {
     }
 
     @Override
-    public long getStoredAmount(TradeResourceKey resource) {
+    public long getStoredAmount(TradeResource resource) {
         return shadow.getOrDefault(resource, wrapped.getStoredAmount(resource));
     }
 
     @Override
-    public Map<TradeResourceKey, Long> getAllStored() {
+    public Map<TradeResource, Long> getAllStored() {
         return Collections.unmodifiableMap(getAllStoreView());
     }
 
     @Override
-    public boolean adjustStock(TradeResourceKey resource, long adjustment) {
+    public boolean adjustStock(TradeResource resource, long adjustment) {
         allStoreView = null;
         shadow.putIfAbsent(resource, wrapped.getStoredAmount(resource));
 
@@ -40,7 +40,7 @@ public class ShadowResourceStore implements ResourceStore {
     }
 
     @Override
-    public long setStock(TradeResourceKey resource, long level) {
+    public long setStock(TradeResource resource, long level) {
         long prev = getStoredAmount(resource);
         shadow.put(resource, level);
         return prev;
@@ -51,7 +51,7 @@ public class ShadowResourceStore implements ResourceStore {
         return getAllStoreView().size();
     }
 
-    private Map<TradeResourceKey, Long> getAllStoreView() {
+    private Map<TradeResource, Long> getAllStoreView() {
         if (allStoreView == null) {
             allStoreView = new Object2LongOpenHashMap<>(wrapped.getAllStored());
             shadow.forEach((resource,amount) ->

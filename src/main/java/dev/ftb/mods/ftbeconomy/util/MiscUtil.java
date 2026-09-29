@@ -1,7 +1,6 @@
 package dev.ftb.mods.ftbeconomy.util;
 
 import dev.architectury.hooks.fluid.FluidBucketHooks;
-import dev.ftb.mods.ftblibrary.snbt.SNBTCompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.BucketItem;
@@ -11,12 +10,6 @@ import java.text.DecimalFormat;
 import java.util.Collection;
 
 public class MiscUtil {
-    public static SNBTCompoundTag singleLineSNBT() {
-        SNBTCompoundTag tag = new SNBTCompoundTag();
-        tag.singleLine();
-        return tag;
-    }
-
     public static String friendlyAmount(long amount) {
         if (amount < 1_000_000) {
             return DecimalFormat.getNumberInstance().format(amount);
