@@ -19,28 +19,28 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
+import java.util.Optional;
 
-public record SyncBasketMessage(Map<TradeOffer, BasketEntry> shoppingBasket, Component statusMsg) implements CustomPacketPayload {
+public record SyncBasketMessage(Map<TradeOffer, BasketEntry> shoppingBasket, Optional<Component> statusMsg) implements CustomPacketPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncBasketMessage> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.map(Maps::newHashMapWithExpectedSize, TradeOfferImpl.STREAM_CODEC, BasketEntry.STREAM_CODEC), SyncBasketMessage::shoppingBasket,
-            ComponentSerialization.STREAM_CODEC, SyncBasketMessage::statusMsg,
+            ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC), SyncBasketMessage::statusMsg,
             SyncBasketMessage::new
     );
     static final Type<SyncBasketMessage> TYPE = new Type<>(FTBEconomyAPI.id("sync_basket"));
 
-    public SyncBasketMessage(Map<TradeOffer, BasketEntry> shoppingBasket, @Nullable Component statusMsg) {
-        this.shoppingBasket = shoppingBasket;
-        this.statusMsg = statusMsg;
-    }
-
     static void handle(SyncBasketMessage message, IPayloadContext ignored) {
         SyncedResources.updateBasket(message.shoppingBasket);
-        FTBEconomyClient.refreshGuiIfOpen(message.statusMsg);
+        message.statusMsg.ifPresent(FTBEconomyClient::refreshGuiIfOpen);
+    }
+
+    public static void syncTo(ServerPlayer player) {
+        syncTo(player, null);
     }
 
     public static void syncTo(ServerPlayer player, @Nullable Component statusMsg) {
         PacketDistributor.sendToPlayer(player,
-                new SyncBasketMessage(FTBEconomyAPI.api().getPurchasingAgent(player).getShoppingBasket(), statusMsg)
+                new SyncBasketMessage(FTBEconomyAPI.api().getPurchasingAgent(player).getShoppingBasket(), Optional.ofNullable(statusMsg))
         );
     }
 

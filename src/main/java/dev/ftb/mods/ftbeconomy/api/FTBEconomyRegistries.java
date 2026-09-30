@@ -6,9 +6,9 @@ import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.registries.RegistryBuilder;
 
 public class FTBEconomyRegistries {
-    public static final ResourceKey<Registry<TradeResource.Type<?>>> TRADE_RESOURCE_KEY
+    public static final ResourceKey<Registry<TradeResource.Type<?>>> TRADE_RESOURCE_TYPE
             = ResourceKey.createRegistryKey(FTBEconomyAPI.id("trade_resource_key"));
 
-    public static final Registry<TradeResource.Type<?>> TRADE_RESOURCE_KEY_REGISTRY
-            = new RegistryBuilder<>(TRADE_RESOURCE_KEY).sync(true).create();
+    public static final Registry<TradeResource.Type<?>> TRADE_RESOURCE_TYPE_REGISTRY
+            = new RegistryBuilder<>(TRADE_RESOURCE_TYPE).sync(true).create();
 }

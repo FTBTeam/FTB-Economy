@@ -3,18 +3,23 @@ package dev.ftb.mods.ftbeconomy.shop;
 import com.google.common.base.Preconditions;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.RandomSource;
+import net.neoforged.neoforge.common.util.Lazy;
 
 import java.util.Objects;
+import java.util.UUID;
 
 public class TradeOfferImpl implements TradeOffer {
+    // Note: the shop ID is not serialized to disk, but is sent to the client during sync
     public static final Codec<TradeOfferImpl> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.LONG.fieldOf("id").forGetter(TradeOffer::getOfferId),
             TradeResourceBundleImpl.CODEC.fieldOf("offering").forGetter(TradeOffer::offering),
@@ -24,16 +29,18 @@ public class TradeOfferImpl implements TradeOffer {
             ByteBufCodecs.VAR_LONG, TradeOffer::getOfferId,
             TradeResourceBundleImpl.STREAM_CODEC, TradeOffer::offering,
             TradeResourceBundleImpl.STREAM_CODEC, TradeOffer::asking,
+            UUIDUtil.STREAM_CODEC, offer -> offer.getShop().getOwnerId(),
             TradeOfferImpl::new
     );
 
-    private Shop shop;
+    private final Lazy<Shop> shop = Lazy.of(this::initShop);
     private final long id;
     private final TradeResourceBundle offering;
     private final TradeResourceBundle asking;
     private final int hash;
+    private UUID shopId;
 
-    public TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking) {
+    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking) {
         this.id = id;
         this.offering = offering;
         this.asking = asking;
@@ -41,10 +48,14 @@ public class TradeOfferImpl implements TradeOffer {
         hash = Objects.hash(id);
     }
 
+    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, UUID shopId) {
+        this(id, offering, asking);
+
+        this.shopId = shopId;
+    }
+
     public static TradeOfferImpl createForShop(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking) {
-        var offer = new TradeOfferImpl(makeRandomId(shop), offering, asking);
-        offer.setShop(shop);
-        return offer;
+        return new TradeOfferImpl(makeRandomId(shop), offering, asking).setShopId(shop.getOwnerId());
     }
 
     private static long makeRandomId(Shop shop) {
@@ -57,12 +68,20 @@ public class TradeOfferImpl implements TradeOffer {
 
     @Override
     public Shop getShop() {
-        return shop;
+        return shop.get();
     }
 
-    public void setShop(Shop shop) {
-        Preconditions.checkState(this.shop == null, "can't change shop after initial set!");
-        this.shop = shop;
+    private Shop initShop() {
+        // the shop should always be valid at this point
+        return FTBEconomyAPI.api().getShopManager().getShop(shopId).orElseThrow();
+    }
+
+    public TradeOfferImpl setShopId(UUID shopId) {
+        // called as soon as the offer is created, either from deserialization or directly
+        // shopId is not a final field because it isn't serialized as part of the offer data
+        Preconditions.checkState(this.shopId == null, "can't change shop ID after initial set!");
+        this.shopId = shopId;
+        return this;
     }
 
     @Override

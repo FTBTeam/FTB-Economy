@@ -13,26 +13,19 @@ import net.minecraft.network.codec.StreamCodec;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class TradeResourceBundleImpl implements TradeResourceBundle {
+public record TradeResourceBundleImpl(List<Shipment> shipments) implements TradeResourceBundle {
     public static final Codec<TradeResourceBundle> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-        Shipment.CODEC.listOf().fieldOf("shipments").forGetter(TradeResourceBundle::getResources)
+            Shipment.CODEC.listOf().fieldOf("shipments").forGetter(TradeResourceBundle::shipments)
     ).apply(builder, TradeResourceBundleImpl::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TradeResourceBundle> STREAM_CODEC = StreamCodec.composite(
-            Shipment.STREAM_CODEC.apply(ByteBufCodecs.collection(ArrayList::new)), TradeResourceBundle::getResources,
+            Shipment.STREAM_CODEC.apply(ByteBufCodecs.collection(ArrayList::new)), TradeResourceBundle::shipments,
             TradeResourceBundleImpl::new
     );
 
-    private final List<Shipment> shipments;
-
     public TradeResourceBundleImpl(Collection<Shipment> shipments) {
         // TODO coalesce shipments of duplicate trade resource?
-        this.shipments = List.copyOf(shipments);
-    }
-
-    @Override
-    public List<Shipment> getResources() {
-        return shipments;
+        this(List.copyOf(shipments));
     }
 
     @Override
@@ -78,7 +71,7 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
     @Override
     public TradeResourceBundle multipleOf(int units) {
         return new TradeResourceBundleImpl(
-            shipments.stream().map(s -> s.multipleOf(units)).collect(Collectors.toList())
+                shipments.stream().map(s -> s.multipleOf(units)).collect(Collectors.toList())
         );
     }
 
@@ -99,18 +92,5 @@ public class TradeResourceBundleImpl implements TradeResourceBundle {
             }
         }
         return true;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        TradeResourceBundleImpl that = (TradeResourceBundleImpl) o;
-        return Objects.equals(shipments, that.shipments);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(shipments);
     }
 }

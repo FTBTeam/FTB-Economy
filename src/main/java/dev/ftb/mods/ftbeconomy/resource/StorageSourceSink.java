@@ -9,7 +9,7 @@ import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 
 public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
     public StorageSourceSink(ResourceStore store) {
-        super(() -> new ResourceStoreTxContext(store), () -> TransactionContext.passThrough(store));
+        super(() -> ResourceStoreTxContext.wrap(store), () -> TransactionContext.passThrough(store));
     }
 
     @Override
@@ -27,7 +27,7 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
         if (!hasTransaction()) {
             throw new IllegalStateException("extracting a resource bundle requires an active transaction");
         }
-        return bundle.getResources().stream().allMatch(this::extractResources);
+        return bundle.shipments().stream().allMatch(this::extractResources);
     }
 
     @Override
@@ -49,24 +49,22 @@ public class StorageSourceSink extends AbstractSourceSink<ResourceStore> {
         if (!hasTransaction()) {
             throw new IllegalStateException("inserting a resource bundle requires an active transaction");
         }
-        return bundle.getResources().stream().allMatch(this::insertResources);
+        return bundle.shipments().stream().allMatch(this::insertResources);
     }
 
-    private static class ResourceStoreTxContext implements TransactionContext<ResourceStore> {
-        private final ShadowResourceStore shadow;
-
-        public ResourceStoreTxContext(ResourceStore wrapped) {
-            shadow = new ShadowResourceStore(wrapped);
+    private record ResourceStoreTxContext(ShadowResourceStore shadowStore) implements TransactionContext<ResourceStore> {
+        static ResourceStoreTxContext wrap(ResourceStore store) {
+            return new ResourceStoreTxContext(new ShadowResourceStore(store));
         }
 
         @Override
         public ResourceStore getStore() {
-            return shadow;
+            return shadowStore;
         }
 
         @Override
         public void commit() {
-            shadow.commit();
+            shadowStore.commit();
         }
     }
 }

@@ -5,11 +5,15 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
+import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
+import dev.ftb.mods.ftblibrary.icon.Icon;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.apache.commons.lang3.Validate;
 
@@ -29,6 +33,7 @@ public class FluidTradeResource implements TradeResource {
 
     private final FluidStack stack;
     private final int hash;
+    private final Lazy<Icon> icon = Lazy.of(this::makeIcon);
 
     public FluidTradeResource(FluidStack stack) {
         Validate.isTrue(!stack.isEmpty());
@@ -40,10 +45,6 @@ public class FluidTradeResource implements TradeResource {
 
     public FluidStack getFluidStack() {
         return stack;
-    }
-
-    public static FluidStack getFluidStackForKey(TradeResource key) {
-        return key instanceof FluidTradeResource fk ? fk.getFluidStack() : FluidStack.EMPTY;
     }
 
     @Override
@@ -77,6 +78,16 @@ public class FluidTradeResource implements TradeResource {
     @Override
     public int naturalStackSize() {
         return 1000;
+    }
+
+    @Override
+    public Icon getIcon() {
+        return icon.get();
+    }
+
+    private Icon makeIcon() {
+        return Icon.getIcon(EconomyClientUtil.getStillTexture(getFluidStack()))
+                .withTint(Color4I.rgb(EconomyClientUtil.getFluidColor(getFluidStack())));
     }
 
     @Override

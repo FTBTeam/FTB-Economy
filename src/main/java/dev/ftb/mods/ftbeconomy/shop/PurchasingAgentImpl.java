@@ -261,7 +261,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
 
     private Map<TradeResource,TransferContext> toTakeFromPlayer(@Nullable ServerPlayer buyer, TradeResourceBundle bundle) {
         Map<TradeResource,TransferContext> toTake = new Object2ObjectOpenHashMap<>();
-        for (Shipment shipment : bundle.getResources()) {
+        for (Shipment shipment : bundle.shipments()) {
             TransferContext ctx = shipment.extractFromPlayer(buyer, buyerID);
             if (ctx.successful() && ctx.transferred() > 0) {
                 toTake.put(shipment.resource(), ctx);

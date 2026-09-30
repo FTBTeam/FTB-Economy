@@ -13,21 +13,27 @@ import java.util.Map;
  */
 public interface TradeResourceBundle {
     /**
-     * Retrieve an unmodifiable view of the trade resource collection that makes up this bundle.
+     * Retrieve an unmodifiable view of the shipments that make up this bundle.
      *
      * @return the trade resources in this bundle
      */
-    List<Shipment> getResources();
+    List<Shipment> shipments();
 
     /**
-     * Retrieve a view of the resources in this bundle as a map, keyed by the resource key. This map may be freely
-     * modified, but changes made will <em>not affect</em> the resource bundle object.
+     * Retrieve a view of the individual resources in all the shipments in this bundle as a map, keyed by the resource
+     * key. This map may be freely modified, but changes made will <em>not affect</em> the resource bundle object.
      *
+     * @param units all amounts are multiplied by this unit count
      * @return a map view of the resource bundle
      * @throws ArithmeticException if any of the multiplied resource quantities overflow a long
      */
     Map<TradeResource,Long> getResourcesAsMap(int units);
 
+    /**
+     * Same as {@link #getResourcesAsMap(int)}, with a unit count of 1.
+     *
+     * @return a map view of the resource bundle
+     */
     default Map<TradeResource,Long> getResourcesAsMap() {
         return getResourcesAsMap(1);
     }
@@ -40,7 +46,7 @@ public interface TradeResourceBundle {
      * @return true if the resource can be paid
      */
     default boolean isAffordable(ResourceSource source) {
-        return getResources().stream().allMatch(source::canProvide);
+        return shipments().stream().allMatch(source::canProvide);
     }
 
     /**

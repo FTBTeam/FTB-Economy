@@ -78,9 +78,10 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         this.playerPending = playerPending.onChanged(this::onResourceChanged);
         this.reserved = reserved;
         reserved.values().forEach(store -> store.onChanged(this::onResourceChanged));
-        this.tradeOffers = offers;
+        this.tradeOffers = new HashMap<>(offers);
 
         index = new TradeOfferIndex(() -> tradeOffers);
+        tradeOffers.values().forEach(offer -> offer.setShopId(ownerId));
     }
 
     @Override
@@ -118,7 +119,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
             NeoForge.EVENT_BUS.post(new TradeOfferEvent.Withdrawn(offer));
 
             if (ejectUnusedStock) {
-                ejectStockIfNotOffered(offer.offering().getResources().stream()
+                ejectStockIfNotOffered(offer.offering().shipments().stream()
                         .map(Shipment::resource)
                         .collect(Collectors.toList())
                 );

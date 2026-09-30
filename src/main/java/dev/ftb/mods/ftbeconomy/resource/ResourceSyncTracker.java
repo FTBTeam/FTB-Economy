@@ -7,6 +7,7 @@ import dev.ftb.mods.ftblibrary.util.NetworkHelper;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -57,7 +58,7 @@ public enum ResourceSyncTracker {
 
         public void sync(ServerPlayer player) {
             updateMap.forEach((type, updates) -> {
-                NetworkHelper.sendTo(player, new SyncResourcesMessage(fullSync, updates, type));
+                PacketDistributor.sendToPlayer(player, SyncResourcesMessage.create(fullSync, updates, type));
                 updates.clear();
                 fullSync = false;
             });

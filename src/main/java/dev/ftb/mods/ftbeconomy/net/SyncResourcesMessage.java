@@ -16,6 +16,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Collection;
@@ -35,6 +36,10 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResource,Long> res
     );
 
     static final Type<SyncResourcesMessage> TYPE = new Type<>(FTBEconomyAPI.id("sync_resources"));
+
+    public static SyncResourcesMessage create(boolean fullsync, Map<TradeResource,Long> resources, StoreType storeType) {
+        return new SyncResourcesMessage(fullsync, Map.copyOf(resources), storeType);
+    }
 
     public static SyncResourcesMessage create(ResourceStore store, Collection<TradeResource> keys) {
         StoreType storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.UNKNOWN;
@@ -65,7 +70,7 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResource,Long> res
     }
 
     public static void sync(ServerPlayer player, ResourceStore store, Collection<TradeResource> keys) {
-        NetworkHelper.sendTo(player, SyncResourcesMessage.create(store, keys));
+        PacketDistributor.sendToPlayer(player, SyncResourcesMessage.create(store, keys));
     }
 
     @Override

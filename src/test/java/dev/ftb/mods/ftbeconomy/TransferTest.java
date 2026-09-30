@@ -44,13 +44,13 @@ public class TransferTest {
 
         assertFalse(p1Source.hasTransaction());
         assertFalse(p3Source.hasTransaction());
-        bundle.getResources().forEach(s ->
+        bundle.shipments().forEach(s ->
                 assertFalse(p3Source.canProvide(s))
         );
 
         assertFalse(p3Source.extractResources(Shipment.of(Common.STONE.get(), 5L)));
 
-        bundle.getResources().forEach(s ->
+        bundle.shipments().forEach(s ->
                 assertTrue(p1Source.canProvide(s))
         );
 

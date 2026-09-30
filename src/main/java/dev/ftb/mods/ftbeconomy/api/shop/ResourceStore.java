@@ -145,7 +145,10 @@ public interface ResourceStore {
     }
 
     default List<Shipment> asShipmentList() {
-        return getAllStored().entrySet().stream().map(e -> Shipment.of(e.getKey(), e.getValue())).toList();
+        return getAllStored().entrySet().stream()
+                .filter(e -> e.getValue() > 0L)
+                .map(e -> Shipment.of(e.getKey(), e.getValue()))
+                .toList();
     }
 
     @FunctionalInterface

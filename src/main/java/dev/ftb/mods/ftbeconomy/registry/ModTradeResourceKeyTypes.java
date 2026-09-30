@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 
 public class ModTradeResourceKeyTypes {
     public static final DeferredRegister<TradeResource.Type<?>> TRADE_RESOURCE_KEYS
-            = DeferredRegister.create(FTBEconomyRegistries.TRADE_RESOURCE_KEY, FTBEconomy.MOD_ID);
+            = DeferredRegister.create(FTBEconomyRegistries.TRADE_RESOURCE_TYPE, FTBEconomy.MOD_ID);
 
     public static final Supplier<TradeResource.Type<ItemTradeResource>> ITEM
             = TRADE_RESOURCE_KEYS.register("item", () -> ItemTradeResource.TYPE);

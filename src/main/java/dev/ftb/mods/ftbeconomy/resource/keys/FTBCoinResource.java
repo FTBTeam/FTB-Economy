@@ -5,6 +5,8 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
+import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.icon.Icons;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -50,5 +52,10 @@ public class FTBCoinResource extends TradeResource.Simple {
     @Override
     public Optional<PlayerTransferHandler> getPlayerTransferHandler() {
         return Optional.of(PlayerCoinTransferHandler.INSTANCE);
+    }
+
+    @Override
+    public Icon getIcon() {
+        return Icons.MONEY;
     }
 }

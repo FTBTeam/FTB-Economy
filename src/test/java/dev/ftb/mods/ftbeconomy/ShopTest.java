@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResources;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
@@ -16,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -52,6 +55,12 @@ public class ShopTest {
         assertTrue(stock.adjustStock(FTBCoinResource.INSTANCE, 500L));
         assertEquals(1000L, stock.getStoredAmount(FTBCoinResource.INSTANCE));
         assertFalse(stock.adjustStock(FTBCoinResource.INSTANCE, -2000L));
+
+        var offers = shop.getTradesOffering(Common.STONE.get());
+        assertEquals(1, offers.size());
+        List<TradeOffer> offerList = new ArrayList<>(offers);
+        assertTrue(offerList.getFirst().offering().shipments().contains(Shipment.of(Common.STONE.get(), 500)));
+        assertTrue(offerList.getFirst().asking().shipments().contains(Shipment.of(Common.DIAMOND.get(), 1)));
     }
 
     @Test

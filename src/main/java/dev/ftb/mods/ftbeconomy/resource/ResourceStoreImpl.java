@@ -47,7 +47,9 @@ public class ResourceStoreImpl implements ResourceStore {
     @Override
     public boolean adjustStock(TradeResource resource, long adjustment) {
         boolean adjusted = doAdjustment(resource, adjustment, store, true);
-        if (adjusted) changeListener.onChanged(this, resource, getStoredAmount(resource));
+        if (adjusted) {
+            changeListener.onChanged(this, resource, getStoredAmount(resource));
+        }
         return adjusted;
     }
 
@@ -55,8 +57,7 @@ public class ResourceStoreImpl implements ResourceStore {
     public long setStock(TradeResource resource, long level) {
         long prev = getStoredAmount(resource);
         if (level != prev) {
-            store.put(resource, level);
-            changeListener.onChanged(this, resource, level);
+            adjustStock(resource, level - prev);
         }
         return prev;
     }
@@ -103,7 +104,7 @@ public class ResourceStoreImpl implements ResourceStore {
 
         boolean ok;
         try {
-            ok = bundle.getResources().stream()
+            ok = bundle.shipments().stream()
                     .map(shipment -> shipment.multipleOf(units))
                     .allMatch(shipment -> source.extractResources(shipment) && sink.insertResources(shipment));
         } catch (ArithmeticException e) {
@@ -140,9 +141,4 @@ public class ResourceStoreImpl implements ResourceStore {
     public Shop.StoreType getStoreType() {
         return storeType;
     }
-
-//    @FunctionalInterface
-//    public interface ChangeListener {
-//        void onChanged(ResourceStoreImpl store, @Nullable TradeResourceKey key, long newAmount);
-//    }
 }

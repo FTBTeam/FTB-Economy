@@ -5,26 +5,27 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerXPTransferHandler;
+import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.icon.ItemIcon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 
 import java.util.Optional;
 
 public class PlayerXPResource extends TradeResource.Simple {
     public static final ResourceLocation ID = FTBEconomyAPI.id("playerxp");
-    private static final Component DESC = Component.translatable("ftbeconomy.resource_type.playerxp");
+    public static final PlayerXPResource INSTANCE = new PlayerXPResource();
 
-    public static final PlayerXPResource INSTANCE
-            = new PlayerXPResource();
-    public static final MapCodec<PlayerXPResource> CODEC
-            = MapCodec.unit(INSTANCE);
-    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerXPResource> STREAM_CODEC
-            = StreamCodec.unit(INSTANCE);
-    public static final Type<PlayerXPResource> TYPE
-            = new Type<>(CODEC, STREAM_CODEC);
+    private static final Component DESC = Component.translatable("ftbeconomy.resource_type.playerxp");
+    private static final MapCodec<PlayerXPResource> CODEC = MapCodec.unit(INSTANCE);
+    private static final StreamCodec<RegistryFriendlyByteBuf, PlayerXPResource> STREAM_CODEC = StreamCodec.unit(INSTANCE);
+
+    private static final Icon ICON = ItemIcon.getItemIcon(Items.EXPERIENCE_BOTTLE);
+    public static final Type<PlayerXPResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
 
     private PlayerXPResource() {
         super(ID, DESC);
@@ -54,5 +55,10 @@ public class PlayerXPResource extends TradeResource.Simple {
     @Override
     public Optional<PlayerTransferHandler> getPlayerTransferHandler() {
         return Optional.of(PlayerXPTransferHandler.INSTANCE);
+    }
+
+    @Override
+    public Icon getIcon() {
+        return ICON;
     }
 }

@@ -7,6 +7,8 @@ import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerItemTransferHandler;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.icon.ItemIcon;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -14,6 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.util.Lazy;
 import org.apache.commons.lang3.Validate;
 
 import java.util.Objects;
@@ -22,7 +25,7 @@ import java.util.Optional;
 public class ItemTradeResource implements TradeResource {
     public static final ResourceLocation ID = FTBEconomyAPI.id("item");
     public static final MapCodec<ItemTradeResource> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
-        ItemStack.CODEC.fieldOf("stack").forGetter(ItemTradeResource::getStack)
+        ItemStack.SINGLE_ITEM_CODEC.fieldOf("stack").forGetter(ItemTradeResource::getStack)
     ).apply(builder, ItemTradeResource::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemTradeResource> STREAM_CODEC = StreamCodec.composite(
             ItemStack.STREAM_CODEC, ItemTradeResource::getStack,
@@ -32,6 +35,7 @@ public class ItemTradeResource implements TradeResource {
 
     private final ItemStack stack;
     private final int hash;
+    private final Lazy<Icon> icon = Lazy.of(this::makeIcon);
 
     public ItemTradeResource(ItemStack stack) {
         Validate.isTrue(!stack.isEmpty());
@@ -96,7 +100,14 @@ public class ItemTradeResource implements TradeResource {
         return Optional.of(PlayerItemTransferHandler.INSTANCE);
     }
 
-    public static ItemStack getStackForKey(TradeResource key) {
-        return key instanceof ItemTradeResource ik ? ik.getStack() : ItemStack.EMPTY;
+    @Override
+    public Icon getIcon() {
+        return icon.get();
+    }
+
+    private Icon makeIcon() {
+        // always with size 1 so stack size isn't shown on the item itself
+        //  (a trade resource doesn't have a count - shipments do)
+        return ItemIcon.getItemIcon(stack.copyWithCount(1));
     }
 }

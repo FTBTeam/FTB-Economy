@@ -39,10 +39,10 @@ public class TradeOfferIndex {
             offeringIndex.clear();
             askingIndex.clear();
             offerSupplier.get().values().forEach(offer -> {
-                for (Shipment s : offer.offering().getResources()) {
+                for (Shipment s : offer.offering().shipments()) {
                     offeringIndex.computeIfAbsent(s.resource(), k -> new HashSet<>()).add(offer);
                 }
-                for (Shipment s : offer.asking().getResources()) {
+                for (Shipment s : offer.asking().shipments()) {
                     askingIndex.computeIfAbsent(s.resource(), k -> new HashSet<>()).add(offer);
                 }
             });

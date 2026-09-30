@@ -126,7 +126,7 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
         private boolean matchFilter(TradeResourceBundle bundle, String filter) {
             if (filter.isEmpty()) return true;
 
-            return bundle.getResources().stream()
+            return bundle.shipments().stream()
                     .anyMatch(shipment -> shipment.resource().getDescription().getString().toLowerCase(Locale.ROOT).contains(filter));
         }
 
@@ -217,8 +217,8 @@ public abstract class AbstractTradeDisplayScreen<BE extends AbstractEconomyBlock
                 });
 
                 // then the offering and asking panels
-                offer.offering().getResources().forEach(s -> offeringPanel.add(new ShipmentWidget(offeringPanel,16, 16, s)));
-                offer.asking().getResources().forEach(s -> askingPanel.add(new ShipmentWidget(askingPanel,16, 16, s)));
+                offer.offering().shipments().forEach(s -> offeringPanel.add(new ShipmentWidget(offeringPanel,16, 16, s)));
+                offer.asking().shipments().forEach(s -> askingPanel.add(new ShipmentWidget(askingPanel,16, 16, s)));
 
                 // action button & delete button on the right
                 createActionButton(rightPanel, offer).ifPresent(b -> {

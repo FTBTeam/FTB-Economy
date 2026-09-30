@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.api.resource;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyRegistries;
+import dev.ftb.mods.ftblibrary.icon.Icon;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -12,20 +13,21 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 
 /**
- * A single trade resource (e.g. an itemstack, a fluidstack, some currency...)
+ * A single trade resource (e.g. an itemstack, a fluidstack, some currency...). Trade resources do <em>not</em>
+ * include quantities; see {@link Shipment} for that.
  * <p>
  * This interface may be implemented by third parties to allow for custom resource types (e.g. some modded concept
  * such as a magical substance of some kind). Serializers for the implementation must be registered as normal
- * registry objects in {@code FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY}.
+ * registry objects in {@code FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY}.
  * <p>
  * Since trade resource keys are used as keys, <strong>all implementations must provide a sensible implementation
  * of equals() and hashCode()!</strong> At a minimum, the type ID must be included. If the resource key depends on
  * extra data (e.g. the item resource key depends on the item and possible NBT), that must be also be included.
  */
 public interface TradeResource {
-    Codec<TradeResource> CODEC = FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY.byNameCodec()
+    Codec<TradeResource> CODEC = FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY.byNameCodec()
             .dispatch(TradeResource::type, Type::codec);
-    StreamCodec<RegistryFriendlyByteBuf, TradeResource> STREAM_CODEC = ByteBufCodecs.registry(FTBEconomyRegistries.TRADE_RESOURCE_KEY)
+    StreamCodec<RegistryFriendlyByteBuf, TradeResource> STREAM_CODEC = ByteBufCodecs.registry(FTBEconomyRegistries.TRADE_RESOURCE_TYPE)
             .dispatch(TradeResource::type, Type::streamCodec);
 
     /**
@@ -73,11 +75,21 @@ public interface TradeResource {
     /**
      * Get the object which handles transferring of the resource to/from a player. This should be a singleton object
      * which doesn't hold any mutable state. Since not all resource types can be transferred to/from a player, this
-     * returns an {@code Optional}.
+     * method returns an {@code Optional}.
      *
-     * @return a player transfer handler, or {@code Optional.empty()} if no transfer handler should be registered
+     * @return a player transfer handler, or {@code Optional.empty()} if no transfer handler is in use
      */
     Optional<PlayerTransferHandler> getPlayerTransferHandler();
+
+    /**
+     * Get the icon used to represent this trade resource in client GUIs.
+     *
+     * @return the icon for the trade resource
+     * @apiNote while the {@link Icon} class is safe to reference on the server, <em>this method must
+     * not be called server-side</em>, since retrieving the icon may require client-only resources
+     * (e.g. fluid texture lookup) !
+     */
+    Icon getIcon();
 
     /**
      * A type-safe way of getting a concrete implementation of a trade resource key.

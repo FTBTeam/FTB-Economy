@@ -14,7 +14,7 @@ import org.apache.commons.lang3.Validate;
 import java.util.UUID;
 
 /**
- * A specific quantity of some resource.
+ * A specific quantity of some trade resource.
  *
  * @param resource the type of resource
  * @param amount the amount of the resource

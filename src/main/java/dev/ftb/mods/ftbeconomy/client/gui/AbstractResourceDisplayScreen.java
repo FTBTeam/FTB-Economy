@@ -181,7 +181,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
                 NordColors.POLAR_NIGHT_4.draw(graphics, x, y - 2, width, 1);
 
-                FTBEconomyClient.getResourceKeyIcon(shipment.resource()).draw(graphics, x + 1, y + (height - 16) / 2, 16, 16);
+                shipment.resource().getIcon().draw(graphics, x + 1, y + (height - 16) / 2, 16, 16);
 
                 FormattedText name = theme.trimStringToWidth(shipment.resource().getDescription(), width - 40);
                 Component amount = Component.literal(MiscUtil.friendlyAmount(shipment.amount()))

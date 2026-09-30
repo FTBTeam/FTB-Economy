@@ -20,7 +20,7 @@ public interface Shop {
     UUID getOwnerId();
 
     /**
-     * Get this shop's display name; for player shops, this is the player's displayer name, and for server shops, it
+     * Get this shop's display name; for player shops, this is the player's display name, and for server shops, it
      * is a custom name which is set when the shop is created, and can be changed later.
      *
      * @return the shop's display name
@@ -83,7 +83,8 @@ public interface Shop {
 
     /**
      * Get the shop's stock. This is the collection of resources that are either being sold or to be used as payment;
-     * filled by the Stocking Station for player and server shops, and automatically for server shops.
+     * filled by the Stock Manager block for player and server shops, and automatically (via restock rules) for server
+     * shops.
      *
      * @return the shop's stock
      */
@@ -117,6 +118,10 @@ public interface Shop {
      */
     ResourceStore getReservedStore(UUID playerId);
 
+    /**
+     * Get an immutable view of the current player-reserved stores, keyed by player UUID.
+     * @return the current player-reserved stores
+     */
     Map<UUID,ResourceStore> getReservedStore();
 
     /**
@@ -149,8 +154,8 @@ public interface Shop {
 
     /**
      * Add the given player as an observer for the given resource store type in this shop. Any changes to this
-     * resource store will cause a synchronisation to be sent to that player's client. Should be called when the
-     * player opens a GUI which needs to display levels for the given resource store.
+     * resource store will cause a synchronization packet to be sent to that player's client. This should be called when
+     * the player opens a GUI which needs to display levels for the given resource store.
      *
      * @param player the player
      * @param type the resource store to observe
@@ -159,7 +164,7 @@ public interface Shop {
 
     /**
      * Remove the given player as a resource store observer; see {@link #addObservingPlayer(ServerPlayer, StoreType)}.
-     * Should be called when the player closes a GUI which was displaying levels for the given resource store.
+     * This should be called when the player closes a GUI which was displaying levels for the given resource store.
      *
      * @param player the player
      * @param type the resource store to stop observing

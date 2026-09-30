@@ -9,6 +9,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
@@ -86,6 +87,11 @@ public class PlayerShopCommands {
     private static int addTestOffer(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
 
+        if (player.getMainHandItem().isEmpty() || player.getOffhandItem().isEmpty()) {
+            player.displayClientMessage(Component.literal("Hold items in both main and offhand!").withStyle(ChatFormatting.GOLD), true);
+            return 0;
+        }
+        
         ItemTradeResource main = new ItemTradeResource(player.getMainHandItem());
         ItemTradeResource off = new ItemTradeResource(player.getOffhandItem());
 

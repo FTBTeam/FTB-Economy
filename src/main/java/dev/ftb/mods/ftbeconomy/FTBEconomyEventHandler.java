@@ -37,7 +37,7 @@ public class FTBEconomyEventHandler {
     }
 
     private static void newRegistries(NewRegistryEvent event) {
-        event.register(FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY);
+        event.register(FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY);
     }
 
     private static void onServerStarting(ServerStartingEvent event) {
