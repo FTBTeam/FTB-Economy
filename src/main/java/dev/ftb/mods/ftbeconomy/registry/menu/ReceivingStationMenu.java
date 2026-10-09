@@ -11,10 +11,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBlockEntity> {
-    public ReceivingStationMenu(int id, Inventory inventory, BlockPos pos) {
-        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, pos);
+    public ReceivingStationMenu(int id, Inventory inventory, BlockPos pos, UUID shopId) {
+        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, pos, shopId);
     }
 
     public ReceivingStationMenu(int id, Inventory inventory, FriendlyByteBuf buf) {

@@ -33,14 +33,30 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler {
 
         Int2IntMap slotsOfInterest = new Int2IntOpenHashMap();
 
+        // try to stack items with existing items first
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack inSlot = items.get(slot);
-            if (inSlot.isEmpty() || PlatformUtil.canItemStacksStack(inSlot, stack) && inSlot.getCount() < inSlot.getMaxStackSize()) {
+            if (!inSlot.isEmpty() && PlatformUtil.canItemStacksStack(inSlot, stack) && inSlot.getCount() < inSlot.getMaxStackSize()) {
                 int toGive = (int) Math.min(toDeliver, stack.getMaxStackSize() - inSlot.getCount());
                 slotsOfInterest.put(slot, toGive);
                 toDeliver -= toGive;
                 if (toDeliver <= 0) {
                     break;
+                }
+            }
+        }
+
+        // then insert items to empty slots
+        if (toDeliver > 0) {
+            for (int slot = 0; slot < items.size(); slot++) {
+                ItemStack inSlot = items.get(slot);
+                if (inSlot.isEmpty() /*|| PlatformUtil.canItemStacksStack(inSlot, stack) && inSlot.getCount() < inSlot.getMaxStackSize()*/) {
+                    int toGive = (int) Math.min(toDeliver, stack.getMaxStackSize() - inSlot.getCount());
+                    slotsOfInterest.put(slot, toGive);
+                    toDeliver -= toGive;
+                    if (toDeliver <= 0) {
+                        break;
+                    }
                 }
             }
         }

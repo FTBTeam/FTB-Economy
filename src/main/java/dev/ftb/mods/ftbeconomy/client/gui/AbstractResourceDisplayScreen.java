@@ -61,7 +61,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
     public void alignWidgets() {
         super.alignWidgets();
 
-        resourceListPanel.setPosAndSize(8, getListTop(), getListWidth(), getListHeight());
+        resourceListPanel.setPosAndSize(5, getListTop(), getListWidth(), getListHeight());
         resourceListPanel.alignWidgets();
 
         scrollBar.setPosAndSize(resourceListPanel.getPosX() + LIST_WIDTH - SCROLLBAR_WIDTH,

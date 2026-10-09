@@ -34,5 +34,6 @@
   "ftbeconomy.message.basket.not_in_basket": "Order not in basket!",
   "ftbeconomy.message.basket.cannot_move_resources": "Cannot restore resources from reserved to stock!?",
   "ftbeconomy.message.basket.expired": "One or more entries in your shopping basket expired",
-  "ftbeconomy.message.basket.order_placed": "%d/%d order(s) fulfilled!"
+  "ftbeconomy.message.basket.order_placed": "%d/%d order(s) fulfilled!",
+  "ftbeconomy.subtitle.coins_clink": "Coins clink"
 }

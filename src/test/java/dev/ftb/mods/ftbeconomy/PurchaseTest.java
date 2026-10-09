@@ -86,18 +86,27 @@ public class PurchaseTest {
         assertFalse(p3Agent.addToBasket(offer, 1));
 
         // nothing in basket yet, should be a no-op
-        assertEquals(0, p2Agent.completePurchase());
+        var result = p2Agent.completePurchase(p1Shop);
+        assertEquals(0, result.offersTried());
+        assertEquals(0, result.offersFulfilled());
 
         // ensure stock is reserved after basket addition
         assertTrue(p2Agent.addToBasket(offer, 5));
         assertTrue(p2Agent.addToBasket(offer2, 1));
         assertEquals(5 * 500L, p1Shop.getReservedStore(Common.PLAYER2_ID).getStoredAmount(Common.STONE.get()));
 
+        // check consistency of basket
+        assertEquals(2, p2Agent.getShoppingBasket().size());
+        assertEquals(2, p2Agent.getShoppingBasket(p1Shop.getOwnerId()).size());
+        assertEquals(0, p2Agent.getShoppingBasket(p2Shop.getOwnerId()).size());
+
         // remove sword from player2's stock, so purchase won't be completed
         assertTrue(p2Shop.getStock().adjustStock(Common.SWORD.get(), -1));
 
         // ensure 1 offer was removed from basket on purchase completion
-        assertEquals(1, p2Agent.completePurchase());
+        result = p2Agent.completePurchase(p1Shop);
+        assertEquals(2, result.offersTried());
+        assertEquals(1, result.offersFulfilled());
         assertEquals(1, p2Agent.getShoppingBasket().size());
 
         // ensure player 2 now has 500 stone pending

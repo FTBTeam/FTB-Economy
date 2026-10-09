@@ -7,7 +7,9 @@ import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -38,7 +40,7 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new ShopMenu(i, inventory, getBlockPos());
+        return new ShopMenu(i, inventory, getBlockPos(), shopIdOrNil());
     }
 
     @Override

@@ -1,6 +1,5 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
-import com.google.common.collect.Maps;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler.TransferContext;
@@ -21,10 +20,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.mutable.MutableInt;
@@ -36,9 +32,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifiable<UUID> {
-    public static final StreamCodec<RegistryFriendlyByteBuf, Map<TradeOffer, BasketEntry>> BASKET_STREAM_CODEC
-            = ByteBufCodecs.map(Maps::newHashMapWithExpectedSize, TradeOfferImpl.STREAM_CODEC, BasketEntry.STREAM_CODEC);
-
     public static final String AGENT_PATH = "baskets";
 
     private final UUID buyerID;
@@ -59,6 +52,13 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
     @Override
     public Map<TradeOffer, PurchasingAgent.BasketEntry> getShoppingBasket() {
         return Collections.unmodifiableMap(shoppingBasket);
+    }
+
+    @Override
+    public Map<TradeOffer, BasketEntry> getShoppingBasket(UUID shopId) {
+        return shoppingBasket.entrySet().stream()
+                .filter(e -> e.getKey().getShopId().equals(shopId))
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @Override
@@ -169,55 +169,60 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
     }
 
     @Override
-    public int completePurchase() {
+    public PurchaseResult completePurchase(UUID shopId) {
         ServerPlayer buyer = getBuyingPlayer();
         Shop buyerShop = FTBEconomyAPI.api().getOrCreatePlayerShop(buyerID);
         SourcesAndSinks sourcesAndSinks = FTBEconomyAPI.api().sourcesAndSinks();
 
+        MutableInt triedCount = new MutableInt(0);
         MutableInt successCount = new MutableInt(0);
 
         Set<TradeOffer> toRemove = new HashSet<>();
 
         shoppingBasket.forEach((offer, entry) -> {
-            TradeResourceBundle asking = offer.asking().multipleOf(entry.units());
-            Map<TradeResource,Long> resourcesNeeded = asking.getResourcesAsMap();
+            if (offer.getShopId().equals(shopId)) {
+                triedCount.increment();
 
-            // figure out what we can take from the buying player directly (assuming they're online)
-            // don't extract it just yet, though (see below)
-            Map<TradeResource,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
-            fromPlayer.forEach((key, ctx) ->
-                    resourcesNeeded.put(key, Math.max(0, resourcesNeeded.getOrDefault(key, 0L) - ctx.transferred()))
-            );
-            resourcesNeeded.values().removeIf(v -> v == 0L);
-            // what's left in resourcesNeeded now has to be found from the buyer's stock
+                TradeResourceBundle asking = offer.asking().multipleOf(entry.units());
+                Map<TradeResource,Long> resourcesNeeded = asking.getResourcesAsMap();
 
-            ResourceSource buyerStock = Transactable.start(sourcesAndSinks.shopStockSource(buyerShop));
-            ResourceSource sellerReserved = Transactable.start(sourcesAndSinks.shopReservedSource(offer.getShop(), buyerID));
-            ResourceSink sellerReceived = Transactable.start(sourcesAndSinks.shopPaymentReceivedSink(offer.getShop()));
-            ResourceSink buyerPending = Transactable.start(sourcesAndSinks.shopPlayerPendingSink(buyerShop));
+                // figure out what we can take from the buying player directly (assuming they're online)
+                // don't extract it just yet, though (see below)
+                Map<TradeResource,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
+                fromPlayer.forEach((key, ctx) ->
+                        resourcesNeeded.put(key, Math.max(0, resourcesNeeded.getOrDefault(key, 0L) - ctx.transferred()))
+                );
+                resourcesNeeded.values().removeIf(v -> v == 0L);
+                // what's left in resourcesNeeded now has to be found from the buyer's stock
 
-            TradeResourceBundle extractBundle = new TradeResourceBundleImpl(
-                    resourcesNeeded.entrySet().stream()
-                    .map(e -> e.getKey().createShipment(e.getValue()))
-                    .collect(Collectors.toList())
-            );
-            TradeResourceBundle insertBundle = offer.offering().multipleOf(entry.units());
+                ResourceSource buyerStock = Transactable.start(sourcesAndSinks.shopStockSource(buyerShop));
+                ResourceSource sellerReserved = Transactable.start(sourcesAndSinks.shopReservedSource(offer.getShop(), buyerID));
+                ResourceSink sellerReceived = Transactable.start(sourcesAndSinks.shopPaymentReceivedSink(offer.getShop()));
+                ResourceSink buyerPending = Transactable.start(sourcesAndSinks.shopPlayerPendingSink(buyerShop));
 
-            boolean isOK = buyerStock.extractResources(extractBundle)
-                && sellerReceived.insertResources(extractBundle)
-                && sellerReserved.extractResources(insertBundle)
-                && buyerPending.insertResources(insertBundle);
+                TradeResourceBundle extractBundle = new TradeResourceBundleImpl(
+                        resourcesNeeded.entrySet().stream()
+                                .map(e -> e.getKey().createShipment(e.getValue()))
+                                .collect(Collectors.toList())
+                );
+                TradeResourceBundle insertBundle = offer.offering().multipleOf(entry.units());
 
-            if (isOK) {
-                // extract any resources from the player that we checked for earlier
-                fromPlayer.values().forEach(TransferContext::apply);
+                boolean isOK = buyerStock.extractResources(extractBundle)
+                        && sellerReceived.insertResources(asking)
+                        && sellerReserved.extractResources(insertBundle)
+                        && buyerPending.insertResources(insertBundle);
 
-                toRemove.add(offer);
-                successCount.increment();
+                if (isOK) {
+                    // extract any resources from the player that we checked for earlier
+                    fromPlayer.values().forEach(TransferContext::apply);
+
+                    toRemove.add(offer);
+                    successCount.increment();
+                }
+
+                List.of(buyerStock, buyerPending, sellerReceived, sellerReserved)
+                        .forEach(t -> t.endTransaction(isOK));
             }
-
-            List.of(buyerStock, buyerPending, sellerReceived, sellerReserved)
-                    .forEach(t -> t.endTransaction(isOK));
         });
 
         if (!toRemove.isEmpty()) {
@@ -225,7 +230,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
             needSave = true;
         }
 
-        return successCount.intValue();
+        return new PurchaseResult(triedCount.intValue(), successCount.intValue());
     }
 
     @Override

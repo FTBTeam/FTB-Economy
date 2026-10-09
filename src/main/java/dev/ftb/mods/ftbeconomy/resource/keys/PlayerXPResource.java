@@ -18,9 +18,9 @@ import java.util.Optional;
 
 public class PlayerXPResource extends TradeResource.Simple {
     public static final ResourceLocation ID = FTBEconomyAPI.id("experience");
-    public static final PlayerXPResource INSTANCE = new PlayerXPResource();
-
     private static final Component DESC = Component.translatable("ftbeconomy.resource_type.playerxp");
+
+    public static final PlayerXPResource INSTANCE = new PlayerXPResource();
     private static final MapCodec<PlayerXPResource> CODEC = MapCodec.unit(INSTANCE);
     private static final StreamCodec<RegistryFriendlyByteBuf, PlayerXPResource> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 

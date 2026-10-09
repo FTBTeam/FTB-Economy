@@ -4,13 +4,19 @@ import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.ShipmentWidget;
+import dev.ftb.mods.ftbeconomy.net.PlaceOrderMessage;
+import dev.ftb.mods.ftbeconomy.registry.ModSounds;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.ui.*;
+import dev.ftb.mods.ftblibrary.util.client.ClientUtils;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
+import java.util.UUID;
 
 public class CheckoutModalPanel extends ModalPanel {
     private static final int PANEL_WIDTH = 200;
@@ -21,7 +27,7 @@ public class CheckoutModalPanel extends ModalPanel {
     private final ResourceStore buying, paying;
     private final Button okButton, cancelButton;
 
-    public CheckoutModalPanel(Panel panel) {
+    public CheckoutModalPanel(Panel panel, UUID shopId) {
         super(panel);
 
         title = new TextField(this);
@@ -38,16 +44,22 @@ public class CheckoutModalPanel extends ModalPanel {
         buying = new ResourceStoreImpl(Shop.StoreType.ADHOC);
         paying = new ResourceStoreImpl(Shop.StoreType.ADHOC);
         SyncedResources.getBasket().forEach((offer, entry) -> {
-            offer.offering().shipments().forEach(s -> buying.adjustStock(s.resource(), s.amount() * entry.units()));
-            offer.asking().shipments().forEach(s -> paying.adjustStock(s.resource(), s.amount() * entry.units()));
+            if (offer.getShopId().equals(shopId)) {
+                offer.offering().shipments().forEach(s -> buying.adjustStock(s.resource(), s.amount() * entry.units()));
+                offer.asking().shipments().forEach(s -> paying.adjustStock(s.resource(), s.amount() * entry.units()));
+            }
         });
 
-        okButton = SimpleTextButton.accept(this, mb -> {});
-        cancelButton = SimpleTextButton.cancel(this, mb -> {});
+        okButton = SimpleTextButton.accept(this, mb -> {
+            PacketDistributor.sendToServer(PlaceOrderMessage.INSTANCE);
+            Minecraft.getInstance().player.playSound(ModSounds.COINS.get());
+            getGui().closeModalPanel(this);
+        });
+        cancelButton = SimpleTextButton.cancel(this, mb -> getGui().closeModalPanel(this));
     }
 
-    public static void open(Panel parent) {
-        CheckoutModalPanel c = new CheckoutModalPanel(parent);
+    public static void open(Panel parent, UUID shopId) {
+        CheckoutModalPanel c = new CheckoutModalPanel(parent, shopId);
         c.setExtraZlevel(200);
         c.getGui().pushModalPanel(c);
         c.setPos(

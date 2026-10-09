@@ -33,10 +33,21 @@ public interface PurchasingAgent {
      * <p>
      * Note that for every trade offer in the basket, resources for that offer will have been moved from the seller's
      * stock to the reserved-for-player area in the seller's shop (see {@link Shop#getReservedStore(UUID)}).
+     * <p>
+     * See also {@link #getShoppingBasket(UUID)} to retrieve only the orders added from a specific shop.
      *
      * @return the player's shopping basket
      */
     Map<TradeOffer, BasketEntry> getShoppingBasket();
+
+    /**
+     * Operates like {@link #getShoppingBasket()} but includes only those offers added from the given shop ID. It's
+     * important to note that a basket may simultaneously contain offers from multiple shops.
+     *
+     * @param shopId the shop ID to filter offers
+     * @return the player's filtered shopping basket
+     */
+    Map<TradeOffer, BasketEntry> getShoppingBasket(UUID shopId);
 
     /**
      * Add some units of the given trade offer to the buyer's shopping basket. Resources for the offer will be
@@ -116,7 +127,7 @@ public interface PurchasingAgent {
     void clearBasket();
 
     /**
-     * Make a purchase, attempting to exchange resources for every offer that is currently in the basket.
+     * Make a purchase, attempting to exchange resources for every offer for the given shop that is currently in the basket.
      * <p>It's possible that not
      * all offers in the basket can be fulfilled; although stock was checked when offers were added, stock and player
      * inventories could have changed in the meantime. Offers which can be fulfilled will be removed from the basket,
@@ -129,9 +140,20 @@ public interface PurchasingAgent {
      *     payment-received area</li>
      * </ul>
      *
+     * @param shopId only orders in the basket from the given shop ID are considered
      * @return the number of offers in the basket which could be fulfilled
      */
-    int completePurchase();
+    PurchaseResult completePurchase(UUID shopId);
+
+    /**
+     * Just like {@link #completePurchase(UUID)} but taking a {@link Shop} parameter.
+     *
+     * @param shop only orders in the basket from the given shop are considered
+     * @return the number of offers in the basket which could be fulfilled
+     */
+    default PurchaseResult completePurchase(Shop shop) {
+        return completePurchase(shop.getOwnerId());
+    }
 
     /**
      * Convenience method to get the purchasing agent for the given player
@@ -185,5 +207,8 @@ public interface PurchasingAgent {
                 return new BasketEntry(when, Integer.MAX_VALUE);
             }
         }
+    }
+
+    record PurchaseResult(int offersTried, int offersFulfilled) {
     }
 }

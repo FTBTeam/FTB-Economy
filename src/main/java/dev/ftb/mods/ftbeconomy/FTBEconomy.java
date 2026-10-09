@@ -30,6 +30,7 @@ public class FTBEconomy {
 		ModItems.ITEMS.register(modBus);
 		ModItems.CREATIVE_MODE_TABS.register(modBus);
 		ModMenuTypes.MENU_TYPES.register(modBus);
+		ModSounds.SOUNDS.register(modBus);
 		ModTradeResourceKeyTypes.TRADE_RESOURCE_KEYS.register(modBus);
 	}
 }

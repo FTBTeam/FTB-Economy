@@ -42,7 +42,7 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new ReceivingStationMenu(i, inventory, getBlockPos());
+        return new ReceivingStationMenu(i, inventory, getBlockPos(), shopIdOrNil());
     }
 
     @Override

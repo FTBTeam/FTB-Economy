@@ -79,7 +79,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new StockManagerMenu(i, inventory, getBlockPos());
+        return new StockManagerMenu(i, inventory, getBlockPos(), shopIdOrNil());
     }
 
     @Override

@@ -52,4 +52,6 @@ public interface TradeOffer {
             }
         });
     }
+
+    UUID getShopId();
 }

@@ -14,10 +14,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public class StockManagerMenu extends AbstractEconomyMenu<StockManagerBlockEntity> {
-    public StockManagerMenu(int id, Inventory inventory, BlockPos pos) {
-        super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, pos);
+    public StockManagerMenu(int id, Inventory inventory, BlockPos pos, UUID shopId) {
+        super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, pos, shopId);
     }
 
     public StockManagerMenu(int id, Inventory inventory, FriendlyByteBuf buf) {

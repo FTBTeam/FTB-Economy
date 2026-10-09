@@ -31,6 +31,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
     private final TradeListPanel tradeListPanel;
     private final PanelScrollBar scrollBar;
     private final RightSidePanel rightSidePanel;
+    private boolean hasBasket;
 
     public ShopScreen(ShopMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -133,6 +134,9 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
                 if (w instanceof Panel p) p.alignWidgets();
             });
             align(new WidgetLayout.Vertical(4, 2, 4));
+
+            hasBasket = SyncedResources.getBasket().keySet().stream()
+                    .anyMatch(offer -> offer.getShopId().equals(menu.getShopId()));
         }
 
         private void onOfferFilterChanged(String filter) {
@@ -169,7 +173,20 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             checkoutButton = new SimpleTextButton(this, Component.literal("Checkout..."), Icons.RIGHT) {
                 @Override
                 public void onClicked(MouseButton mouseButton) {
-                    CheckoutModalPanel.open(ShopScreen.this);
+                    if (hasBasket) {
+                        playClickSound();
+                        CheckoutModalPanel.open(ShopScreen.this, menu.getShopId());
+                    }
+                }
+
+                @Override
+                public boolean isEnabled() {
+                    return hasBasket;
+                }
+
+                @Override
+                public WidgetType getWidgetType() {
+                    return isEnabled() ? super.getWidgetType() : WidgetType.DISABLED;
                 }
             };
         }

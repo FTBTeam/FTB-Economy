@@ -20,29 +20,33 @@ import java.util.UUID;
 public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> extends AbstractContainerMenu {
     protected T blockEntity;
     protected int playerSlotsStart;
-    private UUID shopId = Util.NIL_UUID;
+    private final UUID shopId;// = Util.NIL_UUID;
     private String shopDisplayName = "";
     private boolean serverShop;
 
     public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, FriendlyByteBuf extraData) {
         // see AbstractEconomyBlockEntity#saveExtraData() for corresponding write
-        this(type, windowId, invPlayer, extraData.readBlockPos());
+        this(type, windowId, invPlayer, extraData.readBlockPos(), extraData.readUUID());
 
         shopDisplayName = extraData.readUtf(Short.MAX_VALUE);
-        shopId = extraData.readUUID();
+//        shopId = extraData.readUUID();
         serverShop = extraData.readBoolean();
 
         addSlots(invPlayer);
     }
 
-    public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer) {
-        this(type, windowId, invPlayer, (BlockPos) null);
+//    public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, UUID shopId) {
+//        this(type, windowId, invPlayer, (BlockPos) null);
+//
+//        this.shopId = shopId;
+//
+//        addSlots(invPlayer);
+//    }
 
-        addSlots(invPlayer);
-    }
-
-    protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, BlockPos pos) {
+    protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, BlockPos pos, UUID shopId) {
         super(menuType, id);
+
+        this.shopId = shopId;
 
         if (pos != null) {
             BlockEntity te0 = inventory.player.level().getBlockEntity(pos);
@@ -69,7 +73,7 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         return shopDisplayName;
     }
 
-    public UUID getShopOwnerId() {
+    public UUID getShopId() {
         return shopId;
     }
 

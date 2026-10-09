@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
+import com.google.common.base.Preconditions;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyRegistries;
@@ -112,6 +113,9 @@ public interface TradeResource {
         private final int hash;
 
         protected Simple(ResourceLocation id, Component description) {
+            Preconditions.checkNotNull(id);
+            Preconditions.checkNotNull(description);
+
             this.description = description;
 
             hash = id.hashCode();

@@ -100,6 +100,11 @@ public class TradeOfferImpl implements TradeOffer {
     }
 
     @Override
+    public UUID getShopId() {
+        return shopId;
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;

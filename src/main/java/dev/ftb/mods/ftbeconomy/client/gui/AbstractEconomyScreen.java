@@ -140,6 +140,6 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
 
     public boolean isOwnShop() {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && player.getUUID().equals(menu.getShopOwnerId());
+        return player != null && player.getUUID().equals(menu.getShopId());
     }
 }
