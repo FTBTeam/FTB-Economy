@@ -9,6 +9,8 @@ import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -44,7 +46,7 @@ public class FluidTradeResource implements TradeResource {
     }
 
     public FluidStack getFluidStack() {
-        return stack;
+        return stack.copy();
     }
 
     @Override
@@ -54,7 +56,7 @@ public class FluidTradeResource implements TradeResource {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(MiscUtil.friendlyAmount(amount)).append("mB ").append(stack.getHoverName());
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append("mB ").append(stack.getHoverName()).withStyle(ChatFormatting.GREEN);
     }
 
     @Override
@@ -74,6 +76,12 @@ public class FluidTradeResource implements TradeResource {
     public int hashCode() {
         return hash;
     }
+
+    @Override
+    public String toString() {
+        return "FluidTradeResource[" + BuiltInRegistries.FLUID.getKey(stack.getFluid()) + "]";
+    }
+
 
     @Override
     public int naturalStackSize() {

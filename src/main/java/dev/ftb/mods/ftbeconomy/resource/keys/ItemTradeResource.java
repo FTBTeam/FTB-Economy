@@ -9,6 +9,7 @@ import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerItemTransferHandler;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -50,7 +51,7 @@ public class ItemTradeResource implements TradeResource {
     }
 
     public ItemStack getStack() {
-        return stack;
+        return stack.copy();
     }
 
     public ItemStack getStack(int amount) {
@@ -64,7 +65,7 @@ public class ItemTradeResource implements TradeResource {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" x ").append(stack.getDisplayName());
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" x ").append(stack.getItem().getDescription()).withStyle(ChatFormatting.GREEN);
     }
 
     @Override

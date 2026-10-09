@@ -28,6 +28,7 @@ public class FTBEconomy {
 		ModBlocks.BLOCKS.register(modBus);
 		ModBlockEntities.BLOCK_ENTITIES.register(modBus);
 		ModItems.ITEMS.register(modBus);
+		ModItems.CREATIVE_MODE_TABS.register(modBus);
 		ModMenuTypes.MENU_TYPES.register(modBus);
 		ModTradeResourceKeyTypes.TRADE_RESOURCE_KEYS.register(modBus);
 	}

@@ -172,7 +172,10 @@ public interface Shop {
     void removeObservingPlayer(ServerPlayer player, StoreType type);
 
     enum StoreType implements StringRepresentable {
-        UNKNOWN("unknown"),
+        /**
+         * Used for temporary resource stores
+         */
+        ADHOC("adhoc"),
         STOCK("stock"),
         PAYMENT_RECEIVED("payment_received"),
         PLAYER_PENDING("player_pending"),

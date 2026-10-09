@@ -17,7 +17,7 @@ import net.minecraft.world.item.Items;
 import java.util.Optional;
 
 public class PlayerXPResource extends TradeResource.Simple {
-    public static final ResourceLocation ID = FTBEconomyAPI.id("playerxp");
+    public static final ResourceLocation ID = FTBEconomyAPI.id("experience");
     public static final PlayerXPResource INSTANCE = new PlayerXPResource();
 
     private static final Component DESC = Component.translatable("ftbeconomy.resource_type.playerxp");

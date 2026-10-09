@@ -16,10 +16,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.function.Supplier;
 
 public class ModItems {
-    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(FTBEconomyAPI.MOD_ID);
-
-    private static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS
+    public static final DeferredRegister.Items ITEMS
+            = DeferredRegister.createItems(FTBEconomyAPI.MOD_ID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS
             = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FTBEconomy.MOD_ID);
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB
             = CREATIVE_MODE_TABS.register("default", () -> CreativeModeTab.builder()
             .title(Component.translatable("ftbeconomy.itemGroup.tab"))

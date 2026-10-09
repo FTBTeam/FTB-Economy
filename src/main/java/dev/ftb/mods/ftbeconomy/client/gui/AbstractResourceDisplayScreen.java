@@ -86,10 +86,10 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
     }
 
     @Override
-    public boolean mouseScrolled(double scroll) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double xDelta, double yDelta) {
         return resourceListPanel.isMouseOver() || scrollBar.isMouseOver() ?
-                scrollBar.mouseScrolled(scroll) :
-                super.mouseScrolled(scroll);
+                scrollBar.mouseScrolled(mouseX, mouseY, xDelta, yDelta) :
+                super.mouseScrolled(mouseX, mouseY, xDelta, yDelta);
     }
 
     @Override

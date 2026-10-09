@@ -18,6 +18,7 @@ public class FTBEconomyCommands {
         event.getDispatcher().register(literal(FTBEconomy.MOD_ID)
                 .then(literal("playeraccount")
                         .then(AccountCommands.makeAccountBalanceCommands())
+                        .then(AccountCommands.makeAddStockCommands())
                 )
                 .then(literal("player-shop")
                         .then(PlayerShopCommands.makeShowCommands())

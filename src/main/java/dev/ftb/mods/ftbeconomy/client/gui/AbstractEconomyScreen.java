@@ -40,7 +40,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         blockEntity = menu.getBlockEntity();
         this.title = title;
 
-        Component txt = Component.literal(menu.getShopDisplayName());
+        Component txt = Component.literal(menu.getShopDisplayName()).append(" ▼");
         shopLabel = new TextField(this).setText(txt);
         shopSelector = SimpleTextButton.create(this, txt, Icon.empty(),
                 btn -> PacketDistributor.sendToServer(new RequestGUIChangeMessage(Optional.of(blockEntity.getBlockPos()), OpenOp.OPEN_SHOP_SELECT)),
@@ -61,6 +61,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
     public void alignWidgets() {
         shopLabel.setPos(width - shopLabel.width - 5, 4);
         shopSelector.setPos(width - shopSelector.width - 2, 2);
+        shopSelector.setHeight(16);
 
         menu.repositionSlots(width, height);
     }
@@ -79,8 +80,8 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         super.drawBackground(graphics, theme, x, y, w, h);
 
         // inset panel for resource list
-        NordColors.POLAR_NIGHT_0.draw(graphics, x + 7, y + getListTop(), getListWidth(), getListHeight());
-        GuiHelper.drawRectWithShade(graphics,x + 7, y + getListTop(), getListWidth(), getListHeight(), NordColors.POLAR_NIGHT_0, -16);
+        NordColors.POLAR_NIGHT_0.draw(graphics, x + 5, y + getListTop(), getListWidth(), getListHeight());
+        GuiHelper.drawRectWithShade(graphics,x + 5, y + getListTop(), getListWidth(), getListHeight(), NordColors.POLAR_NIGHT_0, -16);
     }
 
     @Override
@@ -91,7 +92,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
 
         if (problem != null) {
             int txtW = getTheme().getStringWidth(problem);
-            getTheme().drawString(graphics, problem, (width - txtW) / 2, -getTheme().getFontHeight() - 2, NordColors.ORANGE.rgb());
+            getTheme().drawString(graphics, problem.copy().withStyle(NordColors.ORANGE.toStyle()), x + (width - txtW) / 2, y - getTheme().getFontHeight() - 2, Theme.SHADOW);
         }
     }
 

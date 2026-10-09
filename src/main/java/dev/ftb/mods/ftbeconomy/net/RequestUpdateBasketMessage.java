@@ -30,7 +30,7 @@ public record RequestUpdateBasketMessage(long offerId, int adjustment) implement
                     PurchasingAgent purchasingAgent = FTBEconomyAPI.api().getPurchasingAgent(serverPlayer);
                     boolean ok = message.adjustment > 0 ?
                             purchasingAgent.addToBasket(offer, message.adjustment) :
-                            purchasingAgent.removeFromBasket(offer, message.adjustment);
+                            purchasingAgent.removeFromBasket(offer, -message.adjustment);
                     SyncBasketMessage.syncTo(serverPlayer, ok ? null : purchasingAgent.getLastProblem());
                 }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown offer " + message.offerId).withStyle(ChatFormatting.RED), false));
             });

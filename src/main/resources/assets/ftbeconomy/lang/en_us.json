@@ -25,6 +25,8 @@
   "ftbeconomy.gui.basket": "Basket",
   "ftbeconomy.gui.checkout": "Checkout",
   "ftbeconomy.gui.place_order": "Place Order",
+  "ftbeconomy.gui.buying": "Buying",
+  "ftbeconomy.gui.paying": "Paying",
   "ftbeconomy.message.basket.basket.zero_units": "Can't add zero units to basket!",
   "ftbeconomy.message.basket.basket_full": "Basket is full!",
   "ftbeconomy.message.basket.buyer_not_enough": "Buyer doesn't have enough resources!",

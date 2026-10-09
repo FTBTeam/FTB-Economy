@@ -42,7 +42,7 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResource,Long> res
     }
 
     public static SyncResourcesMessage create(ResourceStore store, Collection<TradeResource> keys) {
-        StoreType storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.UNKNOWN;
+        StoreType storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.ADHOC;
         if (keys.isEmpty()) {
             return new SyncResourcesMessage(true, store.getAllStored(), storeType);
         } else {

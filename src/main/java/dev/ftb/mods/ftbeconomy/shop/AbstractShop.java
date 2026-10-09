@@ -31,6 +31,7 @@ import org.jetbrains.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID> {
@@ -46,14 +47,19 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     protected String displayName;
 
+    private static final Codec<Map<UUID, ResourceStore>> RESERVED_MAP_CODEC
+            = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ResourceStoreImpl.CODEC).xmap(HashMap::new, Function.identity());
+    private static final Codec<Map<Long, TradeOfferImpl>> OFFERS_CODEC
+            = Codec.unboundedMap(CodecUtil.stringable(Long::parseLong), TradeOfferImpl.CODEC).xmap(HashMap::new, Function.identity());
+
     protected static <T extends AbstractShop> Products.P6<RecordCodecBuilder.Mu<T>, UUID, ResourceStore, ResourceStore, ResourceStore, Map<UUID,ResourceStore>, Map<Long,TradeOfferImpl>> baseShopFields(RecordCodecBuilder.Instance<T> pInstance) {
         return pInstance.group(
                 UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(AbstractShop::getOwnerId),
                 ResourceStoreImpl.CODEC.fieldOf("stock").forGetter(AbstractShop::getStock),
                 ResourceStoreImpl.CODEC.fieldOf("payment_received").forGetter(AbstractShop::getPaymentReceivedStore),
                 ResourceStoreImpl.CODEC.fieldOf("player_pending").forGetter(AbstractShop::getPlayerPendingStore),
-                Codec.unboundedMap(UUIDUtil.STRING_CODEC, ResourceStoreImpl.CODEC).fieldOf("reserved").forGetter(AbstractShop::getReservedStore),
-                Codec.unboundedMap(CodecUtil.stringable(Long::parseLong), TradeOfferImpl.CODEC).fieldOf("offers").forGetter(AbstractShop::getTradeOffers)
+                RESERVED_MAP_CODEC.fieldOf("reserved").forGetter(AbstractShop::getReservedStore),
+                OFFERS_CODEC.fieldOf("offers").forGetter(AbstractShop::getTradeOffers)
         );
     }
 

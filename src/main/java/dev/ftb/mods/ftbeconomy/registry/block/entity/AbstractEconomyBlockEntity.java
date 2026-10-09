@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerListener;
 import net.minecraft.world.MenuProvider;
@@ -60,7 +59,9 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.saveAdditional(tag, provider);
 
-        tag.putString("ownerId", ownerId.toString());
+        if (ownerId != null) {
+            tag.putString("ownerId", ownerId.toString());
+        }
     }
 
     @Override

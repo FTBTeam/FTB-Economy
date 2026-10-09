@@ -1,14 +1,25 @@
 package dev.ftb.mods.ftbeconomy.client.util;
 
 import dev.ftb.mods.ftbeconomy.util.Textures;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.PartIcon;
+import dev.ftb.mods.ftblibrary.ui.GuiHelper;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
 
 public class GuiUtil {
-
     public static final PartIcon BACKGROUND_TILE = new PartIcon(Textures.BACKGROUND.toString(),
             0, 0, 32, 32, 4, 256, 256);
+
+    public static void drawBoxedText(GuiGraphics graphics, Font font, String text) {
+        int w = font.width(text);
+        int h = font.lineHeight;
+
+        GuiHelper.drawHollowRect(graphics, -2, -2, w + 4, h + 4, Color4I.GREEN, true);
+        Color4I.GREEN.addBrightness(-0.5f).withAlpha(160).draw(graphics, -1, -1, w + 2, h + 2);
+        graphics.drawString(font, text, 0, 0, Color4I.WHITE.rgb(), true);
+    }
 
     public static void drawPanel(GuiGraphics graphics, Rect2i area, int bgColor, int borderColor, BorderStyle borderStyle, int borderWidth) {
         int xMax = area.getX() + area.getWidth();

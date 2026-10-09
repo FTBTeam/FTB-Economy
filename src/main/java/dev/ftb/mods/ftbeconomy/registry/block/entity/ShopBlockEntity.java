@@ -1,6 +1,9 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
+import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
@@ -41,7 +44,9 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     @Override
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
+                    shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
                     PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE));
+                    PacketDistributor.sendToPlayer(serverPlayer, SyncResourcesMessage.create(shop.getStock(), List.of()));
                     SyncBasketMessage.syncTo(serverPlayer);
                 }
         );

@@ -9,12 +9,10 @@ import net.minecraft.client.gui.GuiGraphics;
 public class IconWidget extends Widget {
     private final Icon icon;
 
-    public IconWidget(Panel panel, int pWidth, int pHeight, Icon icon) {
+    public IconWidget(Panel panel, Icon icon) {
         super(panel);
 
         this.icon = icon;
-
-        setSize(pWidth, pHeight);
     }
 
     @Override

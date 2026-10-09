@@ -82,7 +82,7 @@ public class ShadowResourceStore implements ResourceStore {
 
     @Override
     public Shop.StoreType getStoreType() {
-        return Shop.StoreType.UNKNOWN;
+        return Shop.StoreType.ADHOC;
     }
 
     @Override

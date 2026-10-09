@@ -129,6 +129,11 @@ public interface TradeResource {
         }
 
         @Override
+        public String toString() {
+            return description.getString();
+        }
+
+        @Override
         public Component getDescription(long amount) {
             return description;
         }
