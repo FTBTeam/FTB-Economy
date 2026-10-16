@@ -86,6 +86,11 @@ public class ShadowResourceStore implements ResourceStore {
     }
 
     @Override
+    public boolean isEmpty() {
+        return getAllStored().isEmpty();
+    }
+
+    @Override
     public int maxSlots() {
         return wrapped.maxSlots();
     }

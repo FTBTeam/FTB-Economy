@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResources;
+import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
@@ -39,24 +40,27 @@ public class ShopTest {
     @Test
     @DisplayName("Test basic shop creation and stock adding")
     public void shopCreation() {
-        Shop shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
+        // note: all shop creation is done in Common.setupTestEnvironment()
 
-        assertNotNull(shop);
-        assertNotNull(shop.getStock());
-        assertNotNull(shop.getPaymentReceivedStore());
-        assertNotNull(shop.getPlayerPendingStore());
+        Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
+        Shop p2Shop = Shop.forPlayer(Common.PLAYER2_ID);
 
-        assertEquals(shop, Shop.forPlayer(Common.PLAYER1_ID));
-        assertEquals(shop, api.getOrCreatePlayerShop(Common.PLAYER1_ID));
-        assertNotEquals(shop, api.getOrCreatePlayerShop(Common.PLAYER2_ID));
+        assertNotNull(p1Shop);
+        assertNotNull(p1Shop.getStock());
+        assertNotNull(p1Shop.getPaymentReceivedStore());
+        assertNotNull(p1Shop.getPlayerPendingStore());
 
-        ResourceStore stock = shop.getStock();
+        assertEquals(p1Shop, Shop.forPlayer(Common.PLAYER1_ID));
+        assertEquals(p1Shop, api.getPlayerShop(Common.PLAYER1_ID));
+        assertNotEquals(p1Shop, p2Shop);
+
+        ResourceStore stock = p1Shop.getStock();
 
         assertTrue(stock.adjustStock(FTBCoinResource.INSTANCE, 500L));
         assertEquals(1000L, stock.getStoredAmount(FTBCoinResource.INSTANCE));
         assertFalse(stock.adjustStock(FTBCoinResource.INSTANCE, -2000L));
 
-        var offers = shop.getTradesOffering(Common.STONE.get());
+        var offers = p1Shop.getTradesOffering(Common.STONE.get());
         assertEquals(1, offers.size());
         List<TradeOffer> offerList = new ArrayList<>(offers);
         assertTrue(offerList.getFirst().offering().shipments().contains(Shipment.of(Common.STONE.get(), 500)));
@@ -98,7 +102,7 @@ public class ShopTest {
     @Test
     @DisplayName("Test shop/store/resource serialization/deserialization")
     public void serialization() {
-        Shop shop = Shop.forPlayer(Common.PLAYER1_ID);
+        PlayerShop shop = Shop.forPlayer(Common.PLAYER1_ID);
 
         // we don't have registry access available so using a plain NbtOps here
         //  this is OK as long as we don't try to touch any dynamic registries (e.g. enchantments)

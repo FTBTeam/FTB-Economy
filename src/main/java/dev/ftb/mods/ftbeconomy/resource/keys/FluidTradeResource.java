@@ -9,14 +9,20 @@ import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
-import net.minecraft.ChatFormatting;
+import dev.ftb.mods.ftblibrary.icon.ItemIcon;
+import dev.ftb.mods.ftblibrary.icon.LazyIcon;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.apache.commons.lang3.Validate;
 
 import java.util.Objects;
@@ -24,14 +30,21 @@ import java.util.Optional;
 
 public class FluidTradeResource implements TradeResource {
     public static final ResourceLocation ID = FTBEconomyAPI.id("fluid");
+    private static final Component DESC = TradeResource.getTypeDescription(ID);
+
     public static final MapCodec<FluidTradeResource> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
-        FluidStack.CODEC.fieldOf("fluidstack").forGetter(FluidTradeResource::getFluidStack)
+            FluidStack.CODEC.fieldOf("fluidstack").forGetter(FluidTradeResource::getFluidStack)
     ).apply(builder, FluidTradeResource::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, FluidTradeResource> STREAM_CODEC = StreamCodec.composite(
             FluidStack.STREAM_CODEC, FluidTradeResource::getFluidStack,
             FluidTradeResource::new
     );
-    public static final Type<FluidTradeResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
+    public static final Type<FluidTradeResource> TYPE = new Type<>(
+            CODEC, STREAM_CODEC,
+            new LazyIcon(() -> ItemIcon.getItemIcon(Items.WATER_BUCKET)),
+            DESC,
+            () -> new FluidTradeResource(Fluids.WATER)
+    );
 
     private final FluidStack stack;
     private final int hash;
@@ -45,8 +58,16 @@ public class FluidTradeResource implements TradeResource {
         hash = Objects.hash(ID, stack.getFluid(), stack.getComponents().hashCode());
     }
 
+    public FluidTradeResource(Fluid fluid) {
+        this(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
+    }
+
     public FluidStack getFluidStack() {
         return stack.copy();
+    }
+
+    public FluidStack getFluidStack(int amount) {
+        return stack.copyWithAmount(amount);
     }
 
     @Override
@@ -56,7 +77,7 @@ public class FluidTradeResource implements TradeResource {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(MiscUtil.friendlyAmount(amount)).append("mB ").append(stack.getHoverName()).withStyle(ChatFormatting.GREEN);
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" mB ").append(stack.getHoverName());
     }
 
     @Override

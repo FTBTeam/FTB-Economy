@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * transferred to/from the player's inventory, while FTBCoin resources are transferred to/from their player
  * account. So it's up to implementors of this interface to determine how or if resources should be transferred.
  * <p>
- * This supports the concept of transfer for offline player, although not all implementations will necessarily support
+ * This supports the concept of transfer for offline players, although not all implementations will necessarily support
  * offline transfer. For example, item transfer requires the player to be online to access their inventory, while
  * FTBCoin transfer can move funds to and from a player while they are offline.
  */

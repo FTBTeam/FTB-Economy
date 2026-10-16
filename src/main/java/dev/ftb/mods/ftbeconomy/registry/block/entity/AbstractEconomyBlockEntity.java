@@ -2,11 +2,14 @@ package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.shop.AbstractShop;
 import net.minecraft.Util;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerListener;
 import net.minecraft.world.MenuProvider;
@@ -36,7 +39,8 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
         if (shop == null) {
             shop = FTBEconomyAPI.api().getShopManager().getServerShop(ownerId).orElse(null);
             if (shop == null) {
-                shop = FTBEconomyAPI.api().getOrCreatePlayerShop(ownerId);
+                shop = FTBEconomyAPI.api().getPlayerShop(ownerId);
+                // TODO shop shouldn't be null at this point, break the block maybe?
             }
         }
         return Optional.ofNullable(shop);
@@ -71,12 +75,12 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
         ownerId = UUID.fromString(compoundTag.getString("ownerId"));
     }
 
-    public void writeMenuData(FriendlyByteBuf buf) {
+    public void writeMenuData(RegistryFriendlyByteBuf buf) {
         // see AbstractEconomyMenu ctor for corresponding read
-        buf.writeBlockPos(getBlockPos());
+        buf.writeOptional(Optional.of(getBlockPos()), (b, pos) -> b.writeBlockPos(pos));
         buf.writeUUID(getConnectedShop().map(Shop::getOwnerId).orElse(Util.NIL_UUID));
-        buf.writeUtf(getConnectedShop().map(Shop::getDisplayName).orElse("<???>"));
         buf.writeBoolean(getConnectedShop().map(Shop::isServerShop).orElse(false));
+        ComponentSerialization.STREAM_CODEC.encode(buf, getConnectedShop().map(Shop::getDisplayName).orElse(AbstractShop.UNKNOWN_NAME));
     }
 
     protected UUID shopIdOrNil() {
@@ -89,5 +93,10 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
     }
 
     public void serverTick() {
+    }
+
+    public boolean hasPermissionToUse(ServerPlayer serverPlayer) {
+        return serverPlayer.hasPermissions(Commands.LEVEL_GAMEMASTERS) && serverPlayer.isCreative()
+                || getConnectedShop().map(s -> s.getOwnerId().equals(serverPlayer.getUUID())).orElse(false);
     }
 }

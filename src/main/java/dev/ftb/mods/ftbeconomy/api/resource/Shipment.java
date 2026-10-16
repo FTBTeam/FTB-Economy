@@ -53,8 +53,9 @@ public record Shipment(TradeResource resource, long amount) {
     }
 
     /**
-     * Check if this shipment can be extracted directly from the given online player, without doing any actual
-     * extraction.
+     * Prepare to extract this shipment from given online player, assuming a registered {@link PlayerTransferHandler} for the
+     * trade resource key. This doesn't immediately extract the shipment, but returns a transfer context, which can be
+     *  used to apply the operation.
      * <p>
      * <strong>Important: do not cache the returned transfer context!</strong> It becomes invalid as soon as any
      * changes are made to the underlying storage.
@@ -70,9 +71,9 @@ public record Shipment(TradeResource resource, long amount) {
     }
 
     /**
-     * Attempt to deliver this shipment to the given player, assuming a registered {@link PlayerTransferHandler} for the
+     * Prepare to deliver this shipment to the given player, assuming a registered {@link PlayerTransferHandler} for the
      * trade resource key. This doesn't immediately deliver the shipment, but returns a transfer context, which can be
-     * used to apply the transfer.
+     * used to apply the operation.
      * <p>
      * <strong>Important: do not cache the returned transfer context!</strong> It becomes invalid as soon as any
      * changes are made to the underlying storage.
@@ -81,8 +82,6 @@ public record Shipment(TradeResource resource, long amount) {
      * @param requireExact if true, the entire shipment must be deliverable (if not, nothing is delivered);
      *                     if false, as much as possible will be delivered
      * @return a transfer context indicating the success or failure of the operation
-     * @apiNote use this in preference to {@link PlayerTransferHandler#deliver(Shipment, ServerPlayer, UUID, boolean)}
-     * when the shipment type isn't known, i.e. you have a {@code Shipment} object.
      */
     public TransferContext deliverToPlayer(ServerPlayer player, boolean requireExact) {
         return resource.getPlayerTransferHandler()

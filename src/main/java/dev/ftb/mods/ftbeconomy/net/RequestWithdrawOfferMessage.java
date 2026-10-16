@@ -27,13 +27,12 @@ public record RequestWithdrawOfferMessage(long offerId, boolean ejectUnusedStock
 
     static void handle(RequestWithdrawOfferMessage message, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer serverPlayer && serverPlayer.containerMenu instanceof ShopMenu menu) {
-            menu.getConnectedShop().ifPresent(shop -> {
-                shop.getOfferById(message.offerId).ifPresentOrElse(offer -> {
-                    if (shop.withdrawOffer(offer, message.ejectUnusedStock)) {
-                        PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(offer), SyncTradeOffersMessage.SyncOp.REMOVE));
-                    }
-                }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown offer ID " + message.offerId).withStyle(ChatFormatting.RED), false));
-            });
+            menu.getConnectedShop().ifPresent(shop ->
+                    shop.getOfferById(message.offerId).ifPresentOrElse(offer -> {
+                        if (shop.withdrawOffer(offer, message.ejectUnusedStock)) {
+                            PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(offer), SyncTradeOffersMessage.SyncOp.REMOVE));
+                        }
+                    }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown offer ID " + message.offerId).withStyle(ChatFormatting.RED), false)));
         }
     }
 

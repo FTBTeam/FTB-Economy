@@ -19,6 +19,7 @@ public class SyncedResources {
     private static final Map<StoreType, ResourceStore> stores = new EnumMap<>(StoreType.class);
     private static final Long2ObjectMap<TradeOffer> offers = new Long2ObjectOpenHashMap<>();
     private static final Map<TradeOffer, PurchasingAgent.BasketEntry> basket = new Object2ObjectOpenHashMap<>();
+    private static long playerBalance;
 
     public static ResourceStore getStore(StoreType storeType) {
         return stores.computeIfAbsent(storeType, k -> new ResourceStoreImpl(storeType));
@@ -32,6 +33,10 @@ public class SyncedResources {
         return basket;
     }
 
+    public static long getPlayerBalance() {
+        return playerBalance;
+    }
+
     public static void clear() {
         stores.clear();
         offers.clear();
@@ -40,11 +45,11 @@ public class SyncedResources {
 
     public static void updateOffers(Collection<? extends TradeOffer> newOffers, SyncTradeOffersMessage.SyncOp op) {
         switch (op) {
-            case REPLACE -> {
+            case REPLACE_ALL -> {
                 offers.clear();
                 newOffers.forEach(o -> offers.put(o.getOfferId(), o));
             }
-            case ADD -> newOffers.forEach(o -> offers.put(o.getOfferId(), o));
+            case UPDATE -> newOffers.forEach(o -> offers.put(o.getOfferId(), o));
             case REMOVE -> newOffers.forEach(o -> offers.remove(o.getOfferId()));
         }
     }
@@ -52,5 +57,9 @@ public class SyncedResources {
     public static void updateBasket(Map<? extends TradeOffer, PurchasingAgent.BasketEntry> shoppingBasket) {
         basket.clear();
         basket.putAll(shoppingBasket);
+    }
+
+    public static void updatePlayerBalance(long playerBalance) {
+        SyncedResources.playerBalance = playerBalance;
     }
 }

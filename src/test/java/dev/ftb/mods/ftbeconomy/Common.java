@@ -53,6 +53,12 @@ public class Common {
     }
 
     static void setupTestEnvironment() {
+        var api = FTBEconomyAPI.api();
+
+        api.getOrCreatePlayerShop(Common.PLAYER1_ID, "player1");
+        api.getOrCreatePlayerShop(Common.PLAYER2_ID, "player2");
+        api.getOrCreatePlayerShop(Common.PLAYER3_ID, "player3");
+
         // reset everything to a known state
         PLAYER_IDS.forEach(p -> clearAccount(PlayerAccount.forPlayer(p)));
         PLAYER_IDS.forEach(p -> {
@@ -109,7 +115,7 @@ public class Common {
                 Shipment.of(Common.DIAMOND.get(), 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
         ));
-        Optional<TradeOffer> offer = shop.addOffer(offering, asking);
+        Optional<TradeOffer> offer = shop.addOffer(offering, asking, false);
         assertTrue(offer.isPresent());
     }
 
@@ -121,7 +127,7 @@ public class Common {
                 Shipment.of(Common.SWORD.get(), 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 100_000L)
         ));
-        Optional<TradeOffer> offer = shop.addOffer(offering, asking);
+        Optional<TradeOffer> offer = shop.addOffer(offering, asking, false);
         assertTrue(offer.isPresent());
     }
 }

@@ -18,7 +18,7 @@ public class GuiUtil {
 
         GuiHelper.drawHollowRect(graphics, -2, -2, w + 4, h + 4, Color4I.GREEN, true);
         Color4I.GREEN.addBrightness(-0.5f).withAlpha(160).draw(graphics, -1, -1, w + 2, h + 2);
-        graphics.drawString(font, text, 0, 0, Color4I.WHITE.rgb(), true);
+        graphics.drawString(font, text, 0, 1, Color4I.WHITE.rgb(), true);
     }
 
     public static void drawPanel(GuiGraphics graphics, Rect2i area, int bgColor, int borderColor, BorderStyle borderStyle, int borderWidth) {

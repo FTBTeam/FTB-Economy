@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
@@ -25,7 +26,7 @@ public interface Shop {
      *
      * @return the shop's display name
      */
-    String getDisplayName();
+    Component getDisplayName();
 
     boolean isServerShop();
 
@@ -75,11 +76,21 @@ public interface Shop {
      * Add a new trade offer to this shop. Adding the offer will fail if the shop has too many offers already (based
      * on server configuration), or if an identical offer already exists.
      *
-     * @param offering the resources being offered
-     * @param asking   the resources being asked for in return
+     * @param offering                 the resources being offered
+     * @param asking                   the resources being asked for in return
+     * @param infiniteOfferedResources
      * @return the new offer, or {@code Optional.empty()} if the offer could not be added
      */
-    Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking);
+    Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking, boolean infiniteOfferedResources);
+
+    /**
+     * Update an existing offer with new trade bundle information. The offer ID in the supplied offer must match an
+     * existing offer ID, and is not changed by this method.
+     *
+     * @param offer the new offer object
+     * @return true if the offer existed and was updated, false otherwise
+     */
+    boolean updateOffer(TradeOffer offer);
 
     /**
      * Get the shop's stock. This is the collection of resources that are either being sold or to be used as payment;
@@ -136,6 +147,7 @@ public interface Shop {
      * Convenience method to get the shop for the given player
      * @param player the player
      * @return the player's shop
+     * @throws NoSuchElementException if the player's shop is missing
      */
     @NotNull
     static Shop forPlayer(ServerPlayer player) {
@@ -144,12 +156,14 @@ public interface Shop {
 
     /**
      * Convenience method to get the shop for the given player ID; the player may be offline
+     *
      * @param playerId the player ID
      * @return the player's shop
+     * @throws NoSuchElementException if the player's shop is missing
      */
     @NotNull
-    static Shop forPlayer(UUID playerId) {
-        return FTBEconomyAPI.api().getOrCreatePlayerShop(playerId);
+    static PlayerShop forPlayer(UUID playerId) {
+        return FTBEconomyAPI.api().getPlayerShop(playerId);
     }
 
     /**

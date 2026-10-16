@@ -3,28 +3,33 @@ package dev.ftb.mods.ftbeconomy.client.gui.widget;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
+import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.Theme;
+import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Consumer;
 
 public class ShipmentWidget extends IconWidget {
-    private final Shipment shipment;
-    @Nullable
-    private final ResourceStore store;
-    private final String amount;
+    private Shipment shipment;
+    private String amountStr;
+
+    private ResourceStore store = null;
     private boolean showAmount = true;
     private boolean showDesc = false;
+    private Consumer<Shipment> onSelected = i -> {};
+    private boolean infinite;
 
-    public ShipmentWidget(Panel panel, Shipment shipment, @Nullable ResourceStore store) {
+    public ShipmentWidget(Panel panel, Shipment shipment) {
         super(panel, shipment.resource().getIcon());
 
-        amount = MiscUtil.friendlyAmount(shipment.amount());
+        amountStr = MiscUtil.friendlyAmount(shipment.amount());
         this.shipment = shipment;
-        this.store = store;
     }
 
     public ShipmentWidget showAmount(boolean show) {
@@ -37,6 +42,31 @@ public class ShipmentWidget extends IconWidget {
         return this;
     }
 
+    public ShipmentWidget withStore(ResourceStore store) {
+        this.store = store;
+        return this;
+    }
+
+    public ShipmentWidget withInfiniteStock(boolean infinite) {
+        this.infinite = infinite;
+        return this;
+    }
+
+    public ShipmentWidget onSelected(Consumer<Shipment> consumer) {
+        this.onSelected = consumer;
+        return this;
+    }
+
+    @Override
+    public boolean mousePressed(MouseButton button) {
+        if (isMouseOver()) {
+            onSelected.accept(shipment);
+            return true;
+        }
+
+        return super.mousePressed(button);
+    }
+
     @Override
     public void addMouseOverText(TooltipList list) {
         super.addMouseOverText(list);
@@ -44,8 +74,12 @@ public class ShipmentWidget extends IconWidget {
         if (!showDesc) {
             list.add(shipment.getDisplayString());
         }
-        if (store != null) {
-            list.add(Component.literal("In Stock: " + store.getStoredAmount(shipment.resource())).withStyle(ChatFormatting.BLUE));
+        if (infinite) {
+            list.add(Component.translatable("ftbeconomy.gui.infinite_offered").withStyle(ChatFormatting.BLUE));
+        } else if (store != null) {
+            long inStock = store.getStoredAmount(shipment.resource());
+            Component amount = Component.literal(String.valueOf(inStock)).withStyle(inStock == 0 ? ChatFormatting.RED : ChatFormatting.AQUA);
+            list.add(Component.translatable("ftbeconomy.gui.in_stock", amount).withStyle(ChatFormatting.BLUE));
         }
     }
 
@@ -54,15 +88,40 @@ public class ShipmentWidget extends IconWidget {
         super.draw(graphics, theme, x, y, h, h);
 
         if (showAmount) {
-            int width = theme.getStringWidth(amount);
+            float scale = amountStr.length() >= 5 ? 0.5f :  0.75f;
+            int width = theme.getStringWidth(amountStr);
             graphics.pose().pushPose();
-            graphics.pose().translate(getX() + h - width, getY() + height - theme.getFontHeight(), 200);
-            theme.drawString(graphics, amount, 0, 0, Theme.SHADOW);
+            graphics.pose().translate(getX() + h - width * scale, getY() + height - theme.getFontHeight() * scale, 200);
+            graphics.pose().scale(scale, scale, 1f);
+            theme.drawString(graphics, amountStr, -1, 0, Color4I.BLACK, 0);
+            theme.drawString(graphics, amountStr, 1, 0, Color4I.BLACK, 0);
+            theme.drawString(graphics, amountStr, 0, -1, Color4I.BLACK, 0);
+            theme.drawString(graphics, amountStr, 0, 1, Color4I.BLACK, 0);
+            theme.drawString(graphics, amountStr, 0, 0);
             graphics.pose().popPose();
         }
 
         if (showDesc) {
-            theme.drawString(graphics, shipment.getDisplayString(), x + h + 2, y + (h - theme.getFontHeight())/ 2, Theme.SHADOW);
+            int iconW = h + 2;
+            int availableW = width - iconW;
+            var txt = theme.getFont().substrByWidth(shipment.getDisplayString(), availableW);
+            theme.drawString(graphics, txt, x + iconW, y + (h - theme.getFontHeight()) / 2 + 1, Theme.SHADOW);
         }
+
+        if (!infinite && store != null && store.getStoredAmount(shipment.resource()) < shipment.amount()) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
+            Icons.CANCEL.withColor(Color4I.WHITE.withAlpha(176)).draw(graphics, x + 3, y, w - 6, h - 6);
+            graphics.pose().popPose();
+        }
+    }
+
+    public Shipment getShipment() {
+        return shipment;
+    }
+
+    public void setShipment(Shipment shipment) {
+        this.shipment = shipment;
+        amountStr = MiscUtil.friendlyAmount(shipment.amount());
     }
 }

@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbeconomy.api.shop;
 
+import net.minecraft.network.chat.Component;
+
 public interface ServerShop extends Shop {
     /**
      * Update the display name for this shop. Although the display name isn't the shop's "primary" key, each server shop
@@ -8,5 +10,7 @@ public interface ServerShop extends Shop {
      * @param displayName the new display name
      * @throws IllegalArgumentException if another server shop is already using this display name
      */
-    void setDisplayName(String displayName) throws IllegalArgumentException;
+    void setDisplayName(Component displayName) throws IllegalArgumentException;
+
+    String getShortName();
 }

@@ -60,6 +60,7 @@ public interface PurchasingAgent {
      * @param offer the trade offer to add to the basket
      * @param units number of units of the trade offer to add to the basket
      * @return true if the offer could be added to the basket, false otherwise
+     * @throws java.util.NoSuchElementException if the player shop for the buyer does not exist
      */
     boolean addToBasket(TradeOffer offer, int units);
 
@@ -140,19 +141,24 @@ public interface PurchasingAgent {
      *     payment-received area</li>
      * </ul>
      *
-     * @param shopId only orders in the basket from the given shop ID are considered
+     * @param shopId         only orders in the basket from the given shop ID are considered
+     * @param directToPlayer if true, purchased resources are moved to player-pending, for delivery to player's person;
+     *                       if false, purchased resource are instead sent to the player's payment-received store
      * @return the number of offers in the basket which could be fulfilled
+     * @throws java.util.NoSuchElementException if the player shop for the buyer does not exist
      */
-    PurchaseResult completePurchase(UUID shopId);
+    PurchaseResult completePurchase(UUID shopId, boolean directToPlayer);
 
     /**
-     * Just like {@link #completePurchase(UUID)} but taking a {@link Shop} parameter.
+     * Just like {@link #completePurchase(UUID, boolean)} but taking a {@link Shop} parameter.
      *
      * @param shop only orders in the basket from the given shop are considered
+     * @param directToPlayer if true, purchased resources are moved to player-pending, for delivery to player's person;
+     *                       if false, purchased resource are instead sent to the player's payment-received store
      * @return the number of offers in the basket which could be fulfilled
      */
-    default PurchaseResult completePurchase(Shop shop) {
-        return completePurchase(shop.getOwnerId());
+    default PurchaseResult completePurchase(Shop shop, boolean directToPlayer) {
+        return completePurchase(shop.getOwnerId(), directToPlayer);
     }
 
     /**

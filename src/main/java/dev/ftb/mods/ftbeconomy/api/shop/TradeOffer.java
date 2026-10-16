@@ -41,6 +41,14 @@ public interface TradeOffer {
      */
     TradeResourceBundle asking();
 
+    /**
+     * If true, stock will not be removed from the seller when the order is processed. This is intended for server
+     * shops which can supply resources infinitely, never for player shops.
+     *
+     * @return true if the resources being offered should come from an infinite supply
+     */
+    boolean areOfferedResourcesInfinite();
+
     default List<? extends Component> getDisplayStrings(boolean extended) {
         return Util.make(new ArrayList<>(), list -> {
             list.add(Component.translatable("ftbeconomy.misc.offering").append(": ").withStyle(ChatFormatting.YELLOW));

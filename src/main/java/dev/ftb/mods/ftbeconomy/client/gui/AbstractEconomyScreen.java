@@ -5,17 +5,20 @@ import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage.OpenOp;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
-import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -28,8 +31,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
 {
     private final BE blockEntity;
     private final Component title;
-    private final SimpleTextButton shopSelector;
-    private final TextField shopLabel;
+    private final Button shopSelectorBtn;
 
     private Component problem = null;
     private int problemTimer = 0;
@@ -40,28 +42,23 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         blockEntity = menu.getBlockEntity();
         this.title = title;
 
-        Component txt = Component.literal(menu.getShopDisplayName()).append(" ▼");
-        shopLabel = new TextField(this).setText(txt);
-        shopSelector = SimpleTextButton.create(this, txt, Icon.empty(),
-                btn -> PacketDistributor.sendToServer(new RequestGUIChangeMessage(Optional.of(blockEntity.getBlockPos()), OpenOp.OPEN_SHOP_SELECT)),
-                Component.literal("Change Connected Shop")
+        shopSelectorBtn = new SimpleButton(this, Component.translatable("ftbeconomy.gui.select_shop"), Icons.SETTINGS.withBorder(Color4I.DARK_GRAY, true), (b, mb) ->
+                PacketDistributor.sendToServer(new RequestGUIChangeMessage(Optional.of(blockEntity.getBlockPos()), OpenOp.OPEN_SHOP_SELECT))
         );
     }
 
     @Override
     public void addWidgets() {
-        if (shouldShowServerShops()) {
-            add(shopSelector);
-        } else {
-            add(shopLabel);
+        if (shouldShowShopSelector()) {
+            add(shopSelectorBtn);
         }
     }
 
     @Override
     public void alignWidgets() {
-        shopLabel.setPos(width - shopLabel.width - 5, 4);
-        shopSelector.setPos(width - shopSelector.width - 2, 2);
-        shopSelector.setHeight(16);
+        if (shouldShowShopSelector()) {
+            shopSelectorBtn.setPosAndSize(2, 2, 12, 12);
+        }
 
         menu.repositionSlots(width, height);
     }
@@ -88,11 +85,12 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
     public void drawForeground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
         super.drawForeground(graphics, theme, x, y, w, h);
 
-        getTheme().drawString(graphics, title, x + 5, y + 5, NordColors.SNOW_STORM_0.rgb());
+        Component txt = title.copy().append(" ").append(ComponentUtils.wrapInSquareBrackets(menu.getShopDisplayName()));
+        getTheme().drawString(graphics, txt, x + (shouldShowShopSelector() ? 17 : 5), y + 4, 0);
 
         if (problem != null) {
             int txtW = getTheme().getStringWidth(problem);
-            getTheme().drawString(graphics, problem.copy().withStyle(NordColors.ORANGE.toStyle()), x + (width - txtW) / 2, y - getTheme().getFontHeight() - 2, Theme.SHADOW);
+            getTheme().drawString(graphics, problem.copy().withStyle(ChatFormatting.GOLD), x + (width - txtW) / 2, y - getTheme().getFontHeight() - 2, Theme.SHADOW);
         }
     }
 
@@ -103,7 +101,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
     }
 
     public void showShopSelectionPanel(List<String> shopNames) {
-        if (shouldShowServerShops()) {
+        if (shouldShowShopSelector()) {
             String playerName = Minecraft.getInstance().player.getGameProfile().getName();
 
             ContextMenu menu = new ContextMenu(this, Util.make(new ArrayList<>(), list -> {
@@ -114,7 +112,9 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
             }));
 
             pushModalPanel(menu);
-            menu.setPos(shopSelector.getPosX(), shopSelector.getPosY() + shopSelector.height + 1);
+            if (shopSelectorBtn != null) {
+                menu.setPos(shopSelectorBtn.getPosX(), shopSelectorBtn.getPosY() + shopSelectorBtn.height + 1);
+            }
         }
     }
 
@@ -133,13 +133,17 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         return 20;
     }
 
-    public boolean shouldShowServerShops() {
-        // TODO implement a more sophisticated permission-based check (FTB Ranks maybe?)
-        return Minecraft.getInstance().player.hasPermissions(2);
+    public boolean shouldShowShopSelector() {
+        Player player = Minecraft.getInstance().player;
+        return player != null && player.hasPermissions(Commands.LEVEL_GAMEMASTERS) && player.isCreative();
     }
 
     public boolean isOwnShop() {
-        LocalPlayer player = Minecraft.getInstance().player;
+        Player player = Minecraft.getInstance().player;
         return player != null && player.getUUID().equals(menu.getShopId());
+    }
+
+    public boolean isServerShop() {
+        return menu.isServerShop();
     }
 }

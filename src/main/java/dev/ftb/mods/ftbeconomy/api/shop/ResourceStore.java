@@ -1,14 +1,15 @@
 package dev.ftb.mods.ftbeconomy.api.shop;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * A collection of resources
@@ -144,11 +145,19 @@ public interface ResourceStore {
         return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.resource());
     }
 
+    boolean isEmpty();
+
+    /**
+     * {@return the contents of this resource store as an unmodifiable list of shipments}
+     */
     default List<Shipment> asShipmentList() {
+        return stream().toList();
+    }
+
+    default Stream<Shipment> stream() {
         return getAllStored().entrySet().stream()
                 .filter(e -> e.getValue() > 0L)
-                .map(e -> Shipment.of(e.getKey(), e.getValue()))
-                .toList();
+                .map(e -> Shipment.of(e.getKey(), e.getValue()));
     }
 
     @FunctionalInterface

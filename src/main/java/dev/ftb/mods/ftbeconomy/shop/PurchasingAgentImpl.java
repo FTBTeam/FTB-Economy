@@ -4,13 +4,11 @@ import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler.TransferContext;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
-import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
-import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
-import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
+import dev.ftb.mods.ftbeconomy.api.shop.*;
 import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
-import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
+import dev.ftb.mods.ftbeconomy.resource.InfiniteResourceStore;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
@@ -68,6 +66,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
         }
 
         Shop sellerShop = offer.getShop();
+        PlayerShop buyerShop = FTBEconomyAPI.api().getPlayerShop(buyerID);
 
         long now = Util.getEpochMillis();
         BasketEntry existing = shoppingBasket.getOrDefault(offer, new BasketEntry(now, 0));
@@ -77,7 +76,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
             return failed("ftbeconomy.message.basket.basket_full");
         }
 
-        ServerPlayer buyer = getBuyingPlayer();
+        ServerPlayer buyer = getBuyingPlayer();  // might be null if player is offline
 
         // Verify the buyer can afford to pay, either directly from their person, or from their stock
         // Note: we don't take resources from the buyer yet; not until they actually try to buy the offer
@@ -94,7 +93,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
 
         if (!toCheck.values().stream().allMatch(v -> v == 0L)) {
             // player offline or couldn't supply everything; see if we can get what we need from their stock
-            ResourceStore stock = FTBEconomyAPI.api().getOrCreatePlayerShop(buyerID).getStock();
+            ResourceStore stock = buyerShop.getStock();
             toCheck.replaceAll((key, amount) -> Math.max(0L, amount - stock.getStoredAmount(key)));
         }
 
@@ -103,8 +102,9 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
             return failed("ftbeconomy.message.basket.buyer_not_enough");
         }
 
-        // attempt to move items from seller's stock to seller's reserved-for-player
-        if (!sellerShop.getStock().moveResources(sellerShop.getReservedStore(buyerID), offer.offering().multipleOf(actualUnits))) {
+        ResourceStore sourceStore = offer.areOfferedResourcesInfinite() ? InfiniteResourceStore.INSTANCE : sellerShop.getStock();
+        if (!sourceStore.moveResources(sellerShop.getReservedStore(buyerID), offer.offering().multipleOf(actualUnits))) {
+            // attempt to move items from seller's stock to seller's reserved-for-player
             return failed("ftbeconomy.message.basket.seller_not_enough");
         }
 
@@ -125,7 +125,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
         }
 
         int toRemove = Math.min(units, entry.units());
-        ResourceStore stock = offer.getShop().getStock();
+        ResourceStore stock = offer.areOfferedResourcesInfinite() ? InfiniteResourceStore.INSTANCE : offer.getShop().getStock();
         ResourceStore reserved = offer.getShop().getReservedStore(buyerID);
         if (!reserved.moveResources(stock, offer.offering(), toRemove)) {
             // TODO better failure handling here
@@ -152,7 +152,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
         Set<TradeOffer> toRemove = new HashSet<>();
 
         shoppingBasket.forEach((offer, entry) -> {
-            ResourceStore stock = offer.getShop().getStock();
+            ResourceStore stock = offer.areOfferedResourcesInfinite() ? InfiniteResourceStore.INSTANCE : offer.getShop().getStock();
             ResourceStore reserved = offer.getShop().getReservedStore(buyerID);
 
             // TODO it's possible for this to fail: stock could be too full, or reserved was somehow interfered with
@@ -169,9 +169,9 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
     }
 
     @Override
-    public PurchaseResult completePurchase(UUID shopId) {
+    public PurchaseResult completePurchase(UUID shopId, boolean directToPlayer) {
         ServerPlayer buyer = getBuyingPlayer();
-        Shop buyerShop = FTBEconomyAPI.api().getOrCreatePlayerShop(buyerID);
+        PlayerShop buyerShop = FTBEconomyAPI.api().getPlayerShop(buyerID);
         SourcesAndSinks sourcesAndSinks = FTBEconomyAPI.api().sourcesAndSinks();
 
         MutableInt triedCount = new MutableInt(0);
@@ -188,17 +188,24 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
 
                 // figure out what we can take from the buying player directly (assuming they're online)
                 // don't extract it just yet, though (see below)
-                Map<TradeResource,TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
+                Map<TradeResource, TransferContext> fromPlayer = toTakeFromPlayer(buyer, asking);
                 fromPlayer.forEach((key, ctx) ->
                         resourcesNeeded.put(key, Math.max(0, resourcesNeeded.getOrDefault(key, 0L) - ctx.transferred()))
                 );
                 resourcesNeeded.values().removeIf(v -> v == 0L);
                 // what's left in resourcesNeeded now has to be found from the buyer's stock
 
+                Shop sellerShop = offer.getShop();
                 ResourceSource buyerStock = Transactable.start(sourcesAndSinks.shopStockSource(buyerShop));
-                ResourceSource sellerReserved = Transactable.start(sourcesAndSinks.shopReservedSource(offer.getShop(), buyerID));
-                ResourceSink sellerReceived = Transactable.start(sourcesAndSinks.shopPaymentReceivedSink(offer.getShop()));
-                ResourceSink buyerPending = Transactable.start(sourcesAndSinks.shopPlayerPendingSink(buyerShop));
+                ResourceSource sellerReserved = Transactable.start(sourcesAndSinks.shopReservedSource(sellerShop, buyerID));
+                ResourceSink sellerReceived = Transactable.start(sellerShop.isServerShop() ?
+                        sourcesAndSinks.shopStockSink(sellerShop) :
+                        sourcesAndSinks.shopPaymentReceivedSink(sellerShop)
+                );
+                ResourceSink buyerPending = Transactable.start(directToPlayer ?
+                        sourcesAndSinks.shopPlayerPendingSink(buyerShop) :
+                        sourcesAndSinks.shopPaymentReceivedSink(buyerShop)
+                );
 
                 TradeResourceBundle extractBundle = new TradeResourceBundleImpl(
                         resourcesNeeded.entrySet().stream()

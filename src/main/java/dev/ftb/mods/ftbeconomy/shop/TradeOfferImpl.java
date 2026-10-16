@@ -23,13 +23,15 @@ public class TradeOfferImpl implements TradeOffer {
     public static final Codec<TradeOfferImpl> CODEC = RecordCodecBuilder.create(builder -> builder.group(
             Codec.LONG.fieldOf("id").forGetter(TradeOffer::getOfferId),
             TradeResourceBundleImpl.CODEC.fieldOf("offering").forGetter(TradeOffer::offering),
-            TradeResourceBundleImpl.CODEC.fieldOf("asking").forGetter(TradeOffer::asking)
+            TradeResourceBundleImpl.CODEC.fieldOf("asking").forGetter(TradeOffer::asking),
+            Codec.BOOL.optionalFieldOf("infinite", false).forGetter(TradeOffer::areOfferedResourcesInfinite)
     ).apply(builder, TradeOfferImpl::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, TradeOffer> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, TradeOffer::getOfferId,
             TradeResourceBundleImpl.STREAM_CODEC, TradeOffer::offering,
             TradeResourceBundleImpl.STREAM_CODEC, TradeOffer::asking,
             UUIDUtil.STREAM_CODEC, offer -> offer.getShop().getOwnerId(),
+            ByteBufCodecs.BOOL, TradeOffer::areOfferedResourcesInfinite,
             TradeOfferImpl::new
     );
 
@@ -38,31 +40,47 @@ public class TradeOfferImpl implements TradeOffer {
     private final TradeResourceBundle offering;
     private final TradeResourceBundle asking;
     private final int hash;
+    private final boolean infinite;
     private UUID shopId;
 
-    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking) {
+    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
         this.id = id;
         this.offering = offering;
         this.asking = asking;
 
         hash = Objects.hash(id);
+        this.infinite = infinite;
     }
 
-    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, UUID shopId) {
-        this(id, offering, asking);
+    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, UUID shopId, boolean infinite) {
+        this(id, offering, asking, infinite);
 
         this.shopId = shopId;
     }
 
-    public static TradeOfferImpl createForShop(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking) {
-        return new TradeOfferImpl(makeRandomId(shop), offering, asking).setShopId(shop.getOwnerId());
+    public static TradeOfferImpl createForShop(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
+        return new TradeOfferImpl(makeRandomId(shop), offering, asking, infinite).setShopId(shop.getOwnerId());
+    }
+
+    public static TradeOfferImpl createClientside(UUID shopId, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
+        return new TradeOfferImpl(0, offering, asking, infinite).setShopId(shopId);
+    }
+
+    public static TradeOfferImpl copyOf(TradeOffer offer) {
+        return new TradeOfferImpl(offer.getOfferId(), offer.offering(), offer.asking(), offer.areOfferedResourcesInfinite())
+                .setShopId(offer.getShopId());
+    }
+
+    public static TradeOffer copyOf(TradeOffer offer, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
+        return new TradeOfferImpl(offer.getOfferId(), offering, asking, infinite)
+                .setShopId(offer.getShopId());
     }
 
     private static long makeRandomId(Shop shop) {
         long id;
         do {
             id = Math.abs(RandomSource.create().nextLong());
-        } while (shop.getOfferById(id).isPresent());
+        } while (id == 0L || shop.getOfferById(id).isPresent());
         return id;
     }
 
@@ -97,6 +115,11 @@ public class TradeOfferImpl implements TradeOffer {
     @Override
     public TradeResourceBundle asking() {
         return asking;
+    }
+
+    @Override
+    public boolean areOfferedResourcesInfinite() {
+        return infinite;
     }
 
     @Override

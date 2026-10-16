@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.shop.AbstractShop;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,11 +18,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class StockManagerMenu extends AbstractEconomyMenu<StockManagerBlockEntity> {
-    public StockManagerMenu(int id, Inventory inventory, BlockPos pos, UUID shopId) {
-        super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, pos, shopId);
+    public StockManagerMenu(int id, Inventory inventory, BlockPos pos, Shop shop) {
+        super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, Optional.ofNullable(pos), shop.getOwnerId(), shop.isServerShop());
     }
 
-    public StockManagerMenu(int id, Inventory inventory, FriendlyByteBuf buf) {
+    public StockManagerMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
         super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, buf);
     }
 

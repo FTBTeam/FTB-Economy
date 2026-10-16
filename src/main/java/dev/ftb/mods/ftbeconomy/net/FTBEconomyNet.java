@@ -16,6 +16,7 @@ public class FTBEconomyNet {
 		registrar.playToClient(SyncTradeOffersMessage.TYPE, SyncTradeOffersMessage.STREAM_CODEC, SyncTradeOffersMessage::handle);
 		registrar.playToClient(SyncResourcesMessage.TYPE, SyncResourcesMessage.STREAM_CODEC, SyncResourcesMessage::handle);
 		registrar.playToClient(OpenShopSelectMessage.TYPE, OpenShopSelectMessage.STREAM_CODEC, OpenShopSelectMessage::handle);
+		registrar.playToClient(SyncPlayerBalanceMessage.TYPE, SyncPlayerBalanceMessage.STREAM_CODEC, SyncPlayerBalanceMessage::handle);
 
 		registrar.playToServer(ChangeShopMessage.TYPE, ChangeShopMessage.STREAM_CODEC, ChangeShopMessage::handle);
 		registrar.playToServer(EjectStockMessage.TYPE, EjectStockMessage.STREAM_CODEC, EjectStockMessage::handle);
@@ -23,6 +24,7 @@ public class FTBEconomyNet {
 		registrar.playToServer(RequestGUIChangeMessage.TYPE, RequestGUIChangeMessage.STREAM_CODEC, RequestGUIChangeMessage::handle);
 		registrar.playToServer(RequestWithdrawOfferMessage.TYPE, RequestWithdrawOfferMessage.STREAM_CODEC, RequestWithdrawOfferMessage::handle);
 		registrar.playToServer(RequestUpdateBasketMessage.TYPE, RequestUpdateBasketMessage.STREAM_CODEC, RequestUpdateBasketMessage::handle);
+		registrar.playToServer(RequestUpdateOfferMessage.TYPE, RequestUpdateOfferMessage.STREAM_CODEC, RequestUpdateOfferMessage::handle);
 		registrar.playToServer(PlaceOrderMessage.TYPE, PlaceOrderMessage.STREAM_CODEC, PlaceOrderMessage::handle);
 	}
 }

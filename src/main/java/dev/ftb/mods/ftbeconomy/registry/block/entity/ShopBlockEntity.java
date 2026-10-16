@@ -1,15 +1,13 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
+import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -40,17 +38,22 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new ShopMenu(i, inventory, getBlockPos(), shopIdOrNil());
+        return getConnectedShop().map(shop -> new ShopMenu(i, inventory, getBlockPos(), shop)).orElse(null);
     }
 
     @Override
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
                     shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
-                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE));
+                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE_ALL));
                     PacketDistributor.sendToPlayer(serverPlayer, SyncResourcesMessage.create(shop.getStock(), List.of()));
                     SyncBasketMessage.syncTo(serverPlayer);
                 }
         );
+    }
+
+    @Override
+    public boolean hasPermissionToUse(ServerPlayer serverPlayer) {
+        return true;
     }
 }

@@ -10,20 +10,23 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.common.util.Lazy;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * A single trade resource (e.g. an itemstack, a fluidstack, some currency...). Trade resources do <em>not</em>
- * include quantities; see {@link Shipment} for that.
+ * include quantities; see {@link Shipment} for an object which includes a trade resource and quantity.
  * <p>
  * This interface may be implemented by third parties to allow for custom resource types (e.g. some modded concept
- * such as a magical substance of some kind). Serializers for the implementation must be registered as normal
+ * such as a magical substance of some kind). Serializers for the implementation must be registered as standard
  * registry objects in {@code FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY}.
  * <p>
- * Since trade resource keys are used as keys, <strong>all implementations must provide a sensible implementation
+ * Since trade resource keys are used as keys, <strong>all implementations must provide a useful implementation
  * of equals() and hashCode()!</strong> At a minimum, the type ID must be included. If the resource key depends on
- * extra data (e.g. the item resource key depends on the item and possible NBT), that must be also be included.
+ * extra data (e.g. the item resource key depends on the item and possible data components), that data must be also
+ * be included.
  */
 public interface TradeResource {
     Codec<TradeResource> CODEC = FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY.byNameCodec()
@@ -83,7 +86,8 @@ public interface TradeResource {
     Optional<PlayerTransferHandler> getPlayerTransferHandler();
 
     /**
-     * Get the icon used to represent this trade resource in client GUIs.
+     * Get the icon used to represent this trade resource in client GUIs. This differs from {@link Type#icon()} in
+     * that it may be dependent on extra resource data, e.g. the actual item in an item trade resource.
      *
      * @return the icon for the trade resource
      * @apiNote while the {@link Icon} class is safe to reference on the server, <em>this method must
@@ -104,19 +108,28 @@ public interface TradeResource {
     }
 
     /**
-     * A simple trade resource key implementation which can be extended, for keys which don't have any extra data.
-     * Simple keys must be immutable singleton objects; implementations should create a single instance object which
-     * can be re-used.
+     * Convenience method to create a text component with the translation key for this resource type's description. Keys
+     * are in the form {@code "trade_resource_type.<namespace>.<name>"}
+     * <p>
+     * {@return a player-friendly description of this resource type}
+     *
+     * @param typeId the registered resource type ID
+     */
+    static Component getTypeDescription(ResourceLocation typeId) {
+        return Component.translatable(typeId.toLanguageKey("trade_resource_type"));
+    }
+
+    /**
+     * A simple trade resource key implementation which can be extended, for resources which are a simple scalar and
+     * don't have any extra data, e.g. a currency amount. Simple keys <strong>must</strong> be immutable singleton objects;
+     * implementations should create a single instance object which can be re-used.
      */
     abstract class Simple implements TradeResource {
-        private final Component description;
+        private final Lazy<String> descriptionStr = Lazy.of(() -> getDescription().getString());
         private final int hash;
 
-        protected Simple(ResourceLocation id, Component description) {
+        protected Simple(ResourceLocation id) {
             Preconditions.checkNotNull(id);
-            Preconditions.checkNotNull(description);
-
-            this.description = description;
 
             hash = id.hashCode();
         }
@@ -134,12 +147,12 @@ public interface TradeResource {
 
         @Override
         public String toString() {
-            return description.getString();
+            return descriptionStr.get();
         }
 
         @Override
         public Component getDescription(long amount) {
-            return description;
+            return Component.literal(Long.toString(amount)).append(" ").append(getDescription());
         }
     }
 
@@ -148,10 +161,15 @@ public interface TradeResource {
      *
      * @param codec the codec
      * @param streamCodec the stream codec
+     * @param icon an icon to represent the trade resource
+     * @param description a very brief (one or two words) description of the trade resource
      * @param <T> the trade resource type
      */
     record Type<T extends TradeResource>(
             MapCodec<T> codec,
-            StreamCodec<RegistryFriendlyByteBuf, T> streamCodec
+            StreamCodec<RegistryFriendlyByteBuf, T> streamCodec,
+            Icon icon,
+            Component description,
+            Supplier<T> defaultInstance
     ) { }
 }

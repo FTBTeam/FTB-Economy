@@ -31,7 +31,7 @@ public record SyncBasketMessage(Map<TradeOffer, BasketEntry> shoppingBasket, Opt
 
     static void handle(SyncBasketMessage message, IPayloadContext ignored) {
         SyncedResources.updateBasket(message.shoppingBasket);
-        message.statusMsg.ifPresent(FTBEconomyClient::refreshGuiIfOpen);
+        FTBEconomyClient.refreshGuiIfOpen(message.statusMsg.orElse(Component.empty()));
     }
 
     public static void syncTo(ServerPlayer player) {

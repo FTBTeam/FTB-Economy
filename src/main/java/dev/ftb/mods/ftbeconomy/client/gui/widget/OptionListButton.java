@@ -26,10 +26,10 @@ public class OptionListButton<T> extends SimpleTextButton {
     private final ValueListSupplier<T> values;
     private final Function<T, Component> valueStringifier;
     private final OnValueChange<T> onValueChange;
-    private final Supplier<Component> tooltipSupplier;
+    private final Function<T, Component> tooltipSupplier;
     private final boolean displayOnlyValue;
 
-    private OptionListButton(Panel parent, Component label, Component name, Icon icon, int index, T currentVal, ValueListSupplier<T> values, Function<T, Component> valueStringifier, OnValueChange<T> onValueChange, Supplier<Component> tooltipSupplier, boolean displayOnlyValue) {
+    private OptionListButton(Panel parent, Component label, Component name, Icon icon, int index, T currentVal, ValueListSupplier<T> values, Function<T, Component> valueStringifier, OnValueChange<T> onValueChange, Function<T, Component> tooltipSupplier, boolean displayOnlyValue) {
         super(parent, label, icon);
 
         this.name = name;
@@ -85,21 +85,24 @@ public class OptionListButton<T> extends SimpleTextButton {
     @Override
     public void addMouseOverText(TooltipList list) {
         if (tooltipSupplier != null) {
-            list.add(tooltipSupplier.get());
+            list.add(tooltipSupplier.apply(currentVal));
         } else {
             super.addMouseOverText(list);
         }
     }
 
     @Override
-    public boolean mouseScrolled(double scroll) {
-        if (scroll > 0.0) {
-            this.cycleValue(-1);
-        } else if (scroll < 0.0) {
-            this.cycleValue(1);
-        }
+    public boolean mouseScrolled(double mouseX, double mouseY, double xDelta, double yDelta) {
+        if (isMouseOver) {
+            if (mouseY > 0.0) {
+                this.cycleValue(-1);
+            } else if (mouseY < 0.0) {
+                this.cycleValue(1);
+            }
 
-        return true;
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, xDelta, yDelta);
     }
 
     public static <T> Builder<T> builder(Panel parent, Function<T,Component> valueStringifier) {
@@ -157,7 +160,7 @@ public class OptionListButton<T> extends SimpleTextButton {
         private T initialValue;
         private final Panel parent;
         private final Function<T, Component> valueStringifier;
-        private Supplier<Component> tooltipSupplier = null;
+        private Function<T, Component> tooltipSupplier = null;
         private ValueListSupplier<T> values = ValueListSupplier.create(ImmutableList.of());
         private boolean displayOnlyValue;
         private Icon icon = Icon.empty();
@@ -181,7 +184,7 @@ public class OptionListButton<T> extends SimpleTextButton {
             return this;
         }
 
-        public Builder<T> withTooltip(Supplier<Component> tooltipSupplier) {
+        public Builder<T> withTooltip(Function<T, Component> tooltipSupplier) {
             this.tooltipSupplier = tooltipSupplier;
             return this;
         }

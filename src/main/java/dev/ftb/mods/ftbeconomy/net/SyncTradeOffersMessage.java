@@ -35,8 +35,8 @@ public record SyncTradeOffersMessage(Collection<TradeOffer> offers, SyncOp op) i
     }
 
     public enum SyncOp {
-        REPLACE,
-        ADD,
+        REPLACE_ALL,
+        UPDATE,
         REMOVE
     }
 }

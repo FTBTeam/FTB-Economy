@@ -75,31 +75,19 @@ public class ResourceStoreImpl implements ResourceStore {
 
     @Override
     public boolean moveResources(ResourceStore other, Shipment shipment, int units) {
-        try {
-            Shipment shipment1 = shipment.multipleOf(units);
-            ResourceSource source = new StorageSourceSink(this);
-            source.startTransaction();
-
-            ResourceSink sink = new StorageSourceSink(other);
-            sink.startTransaction();
-
-            boolean ok = source.extractResources(shipment1) && sink.insertResources(shipment1);
-
-            source.endTransaction(ok);
-            sink.endTransaction(ok);
-
-            return ok;
-        } catch (ArithmeticException e) {
-            return false;
-        }
+        return moveShipment(this, other, shipment, units);
     }
 
     @Override
     public boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units) {
-        ResourceSource source = new StorageSourceSink(this);
+        return moveBundle(this, other, bundle, units);
+    }
+
+    static boolean moveBundle(ResourceStore from, ResourceStore to, TradeResourceBundle bundle, int units) {
+        ResourceSource source = new StorageSourceSink(from);
         source.startTransaction();
 
-        ResourceSink sink = new StorageSourceSink(other);
+        ResourceSink sink = new StorageSourceSink(to);
         sink.startTransaction();
 
         boolean ok;
@@ -114,6 +102,26 @@ public class ResourceStoreImpl implements ResourceStore {
         sink.endTransaction(ok);
 
         return ok;
+    }
+
+    static boolean moveShipment(ResourceStore from, ResourceStore to, Shipment shipment, int units) {
+        try {
+            Shipment shipment1 = shipment.multipleOf(units);
+            ResourceSource source = new StorageSourceSink(from);
+            source.startTransaction();
+
+            ResourceSink sink = new StorageSourceSink(to);
+            sink.startTransaction();
+
+            boolean ok = source.extractResources(shipment1) && sink.insertResources(shipment1);
+
+            source.endTransaction(ok);
+            sink.endTransaction(ok);
+
+            return ok;
+        } catch (ArithmeticException e) {
+            return false;
+        }
     }
 
     static boolean doAdjustment(TradeResource resource, long adjustment, Map<TradeResource, Long> map, boolean removeIfZero) {
@@ -135,6 +143,11 @@ public class ResourceStoreImpl implements ResourceStore {
     public ResourceStoreImpl onChanged(@NotNull ChangeListener changeListener) {
         this.changeListener = changeListener;
         return this;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return store.isEmpty();
     }
 
     @Override

@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.util;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 
+import java.math.BigInteger;
 import java.util.function.Function;
 
 public class CodecUtil {
@@ -15,4 +16,12 @@ public class CodecUtil {
             }
         }, String::valueOf);
     }
+
+    public static Codec<BigInteger> BIG_INTEGER_CODEC = Codec.STRING.comapFlatMap(s -> {
+        try {
+            return DataResult.success(new BigInteger(s, 36));
+        } catch (NumberFormatException e) {
+            return DataResult.error(() -> "invalid encoded BigInteger: " + s);
+        }
+    }, bigInteger -> bigInteger.toString(36));
 }

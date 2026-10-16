@@ -1,4 +1,4 @@
-package dev.ftb.mods.ftbeconomy.impl;
+package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
@@ -45,8 +45,13 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     }
 
     @Override
-    public PlayerShop getOrCreatePlayerShop(UUID playerId) {
-        return ShopManagerImpl.INSTANCE.getOrCreatePlayerShop(playerId);
+    public PlayerShop getOrCreatePlayerShop(UUID playerId, String playerName) {
+        return ShopManagerImpl.INSTANCE.getOrCreatePlayerShop(playerId, playerName);
+    }
+
+    @Override
+    public PlayerShop getPlayerShop(UUID playerId) {
+        return ShopManagerImpl.INSTANCE.getPlayerShop(playerId).orElseThrow();
     }
 
     @Override

@@ -7,7 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerXPTransferHandler;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import net.minecraft.ChatFormatting;
+import dev.ftb.mods.ftblibrary.icon.LazyIcon;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,17 +18,22 @@ import java.util.Optional;
 
 public class PlayerXPResource extends TradeResource.Simple {
     public static final ResourceLocation ID = FTBEconomyAPI.id("experience");
-    private static final Component DESC = Component.translatable("ftbeconomy.resource_type.playerxp");
+    private static final Component DESC = TradeResource.getTypeDescription(ID);
 
     public static final PlayerXPResource INSTANCE = new PlayerXPResource();
     private static final MapCodec<PlayerXPResource> CODEC = MapCodec.unit(INSTANCE);
     private static final StreamCodec<RegistryFriendlyByteBuf, PlayerXPResource> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     private static final Icon ICON = ItemIcon.getItemIcon(Items.EXPERIENCE_BOTTLE);
-    public static final Type<PlayerXPResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
+    public static final Type<PlayerXPResource> TYPE = new Type<>(
+            CODEC, STREAM_CODEC,
+            new LazyIcon(() -> ItemIcon.getItemIcon(Items.EXPERIENCE_BOTTLE)),
+            DESC,
+            () -> INSTANCE
+    );
 
     private PlayerXPResource() {
-        super(ID, DESC);
+        super(ID);
     }
 
     @Override
@@ -38,8 +43,7 @@ public class PlayerXPResource extends TradeResource.Simple {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(Long.toString(amount)).withStyle(ChatFormatting.YELLOW)
-                .append(" ").append(DESC.copy().withStyle(ChatFormatting.GREEN));
+        return Component.literal(Long.toString(amount)).append(" ").append(DESC);
     }
 
     @Override

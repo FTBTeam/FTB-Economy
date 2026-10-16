@@ -86,7 +86,7 @@ public class PurchaseTest {
         assertFalse(p3Agent.addToBasket(offer, 1));
 
         // nothing in basket yet, should be a no-op
-        var result = p2Agent.completePurchase(p1Shop);
+        var result = p2Agent.completePurchase(p1Shop, true);
         assertEquals(0, result.offersTried());
         assertEquals(0, result.offersFulfilled());
 
@@ -104,7 +104,7 @@ public class PurchaseTest {
         assertTrue(p2Shop.getStock().adjustStock(Common.SWORD.get(), -1));
 
         // ensure 1 offer was removed from basket on purchase completion
-        result = p2Agent.completePurchase(p1Shop);
+        result = p2Agent.completePurchase(p1Shop, true);
         assertEquals(2, result.offersTried());
         assertEquals(1, result.offersFulfilled());
         assertEquals(1, p2Agent.getShoppingBasket().size());

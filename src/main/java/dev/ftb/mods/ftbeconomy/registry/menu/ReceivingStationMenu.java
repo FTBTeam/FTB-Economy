@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbeconomy.registry.block.entity.ReceivingStationBlockEntity
 import dev.ftb.mods.ftbeconomy.shop.AbstractShop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -14,11 +15,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBlockEntity> {
-    public ReceivingStationMenu(int id, Inventory inventory, BlockPos pos, UUID shopId) {
-        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, pos, shopId);
+    public ReceivingStationMenu(int id, Inventory inventory, BlockPos pos, Shop shop) {
+        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, Optional.ofNullable(pos), shop.getOwnerId(), shop.isServerShop());
     }
 
-    public ReceivingStationMenu(int id, Inventory inventory, FriendlyByteBuf buf) {
+    public ReceivingStationMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {
         super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, buf);
     }
 

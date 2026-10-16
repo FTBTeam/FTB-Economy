@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.net;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.shop.ServerShop;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import net.minecraft.commands.Commands;
@@ -32,10 +33,10 @@ public record RequestGUIChangeMessage(Optional<BlockPos> pos, OpenOp op) impleme
         if (context.player() instanceof ServerPlayer sp) {
             switch (message.op) {
                 case OPEN_SHOP_SELECT -> {
-                    if (sp.hasPermissions(Commands.LEVEL_GAMEMASTERS)) {
-                        // only admins can change the shop a block is connected to
+                    // only admins in creative mode can change the shop a block is connected to
+                    if (sp.hasPermissions(Commands.LEVEL_GAMEMASTERS) && sp.isCreative()) {
                         message.pos.ifPresent(pos -> {
-                            List<String> shops = FTBEconomyAPI.api().getShopManager().allServerShops().stream().map(Shop::getDisplayName).toList();
+                            List<String> shops = FTBEconomyAPI.api().getShopManager().allServerShops().stream().map(ServerShop::getShortName).toList();
                             PacketDistributor.sendToPlayer(sp, new OpenShopSelectMessage(pos, shops));
                         });
                     }

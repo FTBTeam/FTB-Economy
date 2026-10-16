@@ -3,7 +3,6 @@ package dev.ftb.mods.ftbeconomy.client.gui;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.OptionListButton;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
@@ -44,7 +43,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
     @Override
     public boolean onInit() {
         setWidth(284);
-        setHeight(getScreen().getGuiScaledHeight() * 3 / 4);
+        setHeight(getWindow().getGuiScaledHeight() * 3 / 4);
         return true;
     }
 
@@ -145,6 +144,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
                 if (w instanceof Panel p) p.alignWidgets();
             });
             align(WidgetLayout.VERTICAL);
+            setScrollY(0);
         }
 
         private int compare(Shipment s1, Shipment s2) {
@@ -232,7 +232,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
         @Override
         public void addWidgets() {
-            add(new TextField(this).setText(Component.literal("Filter")));
+            add(new TextField(this).setText(Component.translatable("ftbeconomy.gui.filter")));
             add(searchBox);
             add(new VerticalSpaceWidget(this, 5));
             add(displayButton);

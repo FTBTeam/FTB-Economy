@@ -1,7 +1,6 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
-import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.registry.*;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;

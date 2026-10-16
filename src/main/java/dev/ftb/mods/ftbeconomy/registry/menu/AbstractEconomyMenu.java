@@ -1,10 +1,12 @@
 package dev.ftb.mods.ftbeconomy.registry.menu;
 
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,38 +20,34 @@ import java.util.Optional;
 import java.util.UUID;
 
 public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> extends AbstractContainerMenu {
+    @Nullable
     protected T blockEntity;
     protected int playerSlotsStart;
-    private final UUID shopId;// = Util.NIL_UUID;
-    private String shopDisplayName = "";
-    private boolean serverShop;
+    private final UUID shopId;
+    private final boolean isServerShop;
+    private Component shopDisplayName = Component.empty();
 
-    public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, FriendlyByteBuf extraData) {
-        // see AbstractEconomyBlockEntity#saveExtraData() for corresponding write
-        this(type, windowId, invPlayer, extraData.readBlockPos(), extraData.readUUID());
+    public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, RegistryFriendlyByteBuf extraData) {
+        // see AbstractEconomyBlockEntity#writeMenuData() for corresponding network write
+        this(type, windowId, invPlayer,
+                extraData.readOptional(b -> b.readBlockPos()),
+                extraData.readUUID(),
+                extraData.readBoolean()
+        );
 
-        shopDisplayName = extraData.readUtf(Short.MAX_VALUE);
-//        shopId = extraData.readUUID();
-        serverShop = extraData.readBoolean();
+        shopDisplayName = ComponentSerialization.STREAM_CODEC.decode(extraData);
 
         addSlots(invPlayer);
     }
 
-//    public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, UUID shopId) {
-//        this(type, windowId, invPlayer, (BlockPos) null);
-//
-//        this.shopId = shopId;
-//
-//        addSlots(invPlayer);
-//    }
-
-    protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, BlockPos pos, UUID shopId) {
+    protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, @SuppressWarnings("OptionalUsedAsFieldOrParameterType") Optional<BlockPos> pos, UUID shopId, boolean isServerShop) {
         super(menuType, id);
 
         this.shopId = shopId;
+        this.isServerShop = isServerShop;
 
-        if (pos != null) {
-            BlockEntity te0 = inventory.player.level().getBlockEntity(pos);
+        if (pos.isPresent()) {
+            BlockEntity te0 = inventory.player.level().getBlockEntity(pos.get());
             if (te0 instanceof AbstractEconomyBlockEntity) {
                 //noinspection unchecked
                 blockEntity = (T) te0;  // should be safe: T extends AbstractEconomyBlockEntity, and we're doing an instanceof
@@ -63,13 +61,19 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         addSlots(inventory);
     }
 
+    /**
+     * Gets the connected shop if called server-side. Returns {@code Optional.empty()} if called client-side.
+     * @return the connected shop
+     */
     public Optional<Shop> getConnectedShop() {
-        return Optional.ofNullable(blockEntity).flatMap(AbstractEconomyBlockEntity::getConnectedShop);
+        return blockEntity != null ?
+                blockEntity.getConnectedShop() :
+                FTBEconomyAPI.api().getShopManager().getShop(shopId);
     }
 
     protected abstract void addSlots(Inventory inventory);
 
-    public String getShopDisplayName() {
+    public Component getShopDisplayName() {
         return shopDisplayName;
     }
 
@@ -78,7 +82,7 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
     }
 
     public boolean isServerShop() {
-        return serverShop;
+        return isServerShop;
     }
 
     protected void addPlayerSlots(Inventory inventory, int xOffset, int yOffset) {
@@ -139,11 +143,8 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         return blockEntity.isGuiUseableByPlayer(player);
     }
 
+    @Nullable
     public T getBlockEntity() {
         return blockEntity;
-    }
-
-    public BlockPos getBlockEntityPos() {
-        return getBlockEntity() == null ? null : getBlockEntity().getBlockPos();
     }
 }

@@ -1,18 +1,22 @@
 package dev.ftb.mods.ftbeconomy.account;
 
+import com.mojang.datafixers.Products;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.account.Account;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
-import net.minecraft.Util;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import org.apache.commons.lang3.Validate;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
-import java.util.function.BiFunction;
 
 public abstract class AbstractAccount implements Account, FileLoader.Identifiable<UUID> {
     protected final UUID accountId;
@@ -20,29 +24,18 @@ public abstract class AbstractAccount implements Account, FileLoader.Identifiabl
     private final String accountName;
     private boolean needSave = false;
 
-    public AbstractAccount(UUID accountId, String accountName) {
+    protected static <T extends AbstractAccount> Products.P3<RecordCodecBuilder.Mu<T>, UUID, String, Long> baseAccountFields(RecordCodecBuilder.Instance<T> pInstance) {
+        return pInstance.group(
+                UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(AbstractAccount::getAccountId),
+                Codec.STRING.fieldOf("short_name").forGetter(AbstractAccount::getAccountName),
+                Codec.LONG.fieldOf("balance").forGetter(AbstractAccount::getBalance)
+        );
+    }
+
+    protected AbstractAccount(UUID accountId, String accountName, long balance) {
         this.accountId = accountId;
         this.accountName = accountName;
-
-        balance = 0L;
-    }
-
-    public static <T extends AbstractAccount> T fromNBT(CompoundTag tag, BiFunction<UUID,String,T> creator) {
-        UUID id = UUID.fromString(tag.getString("id"));
-        String shortName = tag.getString("short_name");
-        long balance = tag.getLong("balance");
-
-        T account = creator.apply(id, shortName);
-        account.balance = balance;
-        return account;
-    }
-
-    public CompoundTag toNBT() {
-        return Util.make(new CompoundTag(), tag -> {
-            tag.putString("id", accountId.toString());
-            tag.putString("short_name", accountName);
-            tag.putLong("balance", balance);
-        });
+        this.balance = balance;
     }
 
     @Override
@@ -104,6 +97,10 @@ public abstract class AbstractAccount implements Account, FileLoader.Identifiabl
     protected void adjustBy(long amount) {
         balance += amount;
         needSave();
+        syncToClientIfNeeded();
+    }
+
+    protected void syncToClientIfNeeded() {
     }
 
     protected void needSave() {
@@ -119,10 +116,13 @@ public abstract class AbstractAccount implements Account, FileLoader.Identifiabl
         return root.resolve(subDir);
     }
 
-    void saveIfNeeded() {
+    <T extends AbstractAccount> void saveIfNeeded(T account, Codec<T> codec) {
         if (needSave) {
             try {
-                SNBT.tryWrite(getSavePath(), toNBT());
+                Tag tag = codec.encodeStart(NbtOps.INSTANCE, account).getOrThrow();
+                if (tag instanceof CompoundTag c) {
+                    SNBT.tryWrite(getSavePath(), c);
+                }
             } catch (IOException e) {
                 FTBEconomy.LOGGER.error("can't write account file {}: {}", getSavePath(), e.getMessage());
             }

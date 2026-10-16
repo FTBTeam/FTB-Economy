@@ -1,7 +1,14 @@
 package dev.ftb.mods.ftbeconomy.account;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.account.PlayerAccount;
+import dev.ftb.mods.ftbeconomy.net.SyncPlayerBalanceMessage;
+import dev.ftb.mods.ftbeconomy.util.CodecUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.apache.commons.lang3.Validate;
 
 import java.math.BigInteger;
@@ -10,22 +17,23 @@ import java.util.UUID;
 public class PlayerAccountImpl extends AbstractAccount implements PlayerAccount {
     static final String PLAYER_PATH = "player";
 
+    public static final Codec<PlayerAccountImpl> CODEC = RecordCodecBuilder.create(builder ->
+            baseAccountFields(builder).and(
+                    CodecUtil.BIG_INTEGER_CODEC.optionalFieldOf("savings", BigInteger.ZERO).forGetter(PlayerAccountImpl::getSavingsBalance)
+            ).apply(builder, PlayerAccountImpl::new));
+
     private BigInteger savingsBalance;
 
-    public PlayerAccountImpl(UUID id, String shortName) {
-        super(id, shortName);
+    public PlayerAccountImpl(UUID id, String shortName, long balance, BigInteger savingsBalance) {
+        super(id, shortName, balance);
 
-        savingsBalance = BigInteger.ZERO;
+        this.savingsBalance = savingsBalance;
     }
 
-    public static PlayerAccountImpl fromNBT(CompoundTag tag) {
-        PlayerAccountImpl account = AbstractAccount.fromNBT(tag, PlayerAccountImpl::new);
+    public PlayerAccountImpl(UUID id, String shortName) {
+        super(id, shortName, 0L);
 
-        if (tag.contains("savings")) {
-            account.savingsBalance = new BigInteger(tag.getString("savings"));
-        }
-
-        return account;
+        savingsBalance = BigInteger.ZERO;
     }
 
     @Override
@@ -56,19 +64,30 @@ public class PlayerAccountImpl extends AbstractAccount implements PlayerAccount 
         return false;
     }
 
-    @Override
-    public CompoundTag toNBT() {
-        CompoundTag tag = super.toNBT();
-
-        if (savingsBalance.compareTo(BigInteger.ZERO) > 0) {
-            tag.putString("savings", savingsBalance.toString());
-        }
-
-        return tag;
-    }
+//    @Override
+//    public CompoundTag toNBT() {
+//        CompoundTag tag = super.toNBT();
+//
+//        if (savingsBalance.compareTo(BigInteger.ZERO) > 0) {
+//            tag.putString("savings", savingsBalance.toString());
+//        }
+//
+//        return tag;
+//    }
 
     @Override
     protected String getSaveSubPath() {
         return PLAYER_PATH;
+    }
+
+    @Override
+    protected void syncToClientIfNeeded() {
+        var server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            var player = server.getPlayerList().getPlayer(accountId);
+            if (player != null) {
+                PacketDistributor.sendToPlayer(player, new SyncPlayerBalanceMessage(balance));
+            }
+        }
     }
 }

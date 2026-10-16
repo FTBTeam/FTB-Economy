@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.api.shop;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -12,10 +13,6 @@ import java.util.UUID;
  * Tracks all known shops on the server. Get an instance of this with {@link FTBEconomyAPI.API#getShopManager()}.
  */
 public interface ShopManager {
-    default Optional<PlayerShop> getPlayerShop(Player player) {
-        return getPlayerShop(player.getUUID());
-    }
-
     Optional<Shop> getShop(UUID shopId);
 
     Optional<PlayerShop> getPlayerShop(UUID playerId);
@@ -24,9 +21,9 @@ public interface ShopManager {
 
     Optional<ServerShop> getServerShopByName(String shopName);
 
-    @NotNull PlayerShop getOrCreatePlayerShop(UUID playerId);
+    @NotNull PlayerShop getOrCreatePlayerShop(UUID playerId, String playerName);
 
-    @NotNull ServerShop getOrCreateServerShop(UUID shopId);
+    @NotNull ServerShop createServerShop(String shortName, Component displayName);
 
     boolean deleteServerShop(ServerShop serverShop);
 

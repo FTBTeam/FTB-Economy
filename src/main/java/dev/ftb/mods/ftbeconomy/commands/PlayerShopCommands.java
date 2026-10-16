@@ -68,19 +68,19 @@ public class PlayerShopCommands {
     }
 
     private static int showResourceStore(CommandSourceStack source, Function<Shop, ResourceStore> storeGetter) throws CommandSyntaxException {
-        Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(source.getPlayerOrException());
+        Shop shop = FTBEconomyAPI.api().getPlayerShop(source.getPlayerOrException().getUUID());
         return FTBEconomyCommands.displayStoreContents(source, storeGetter.apply(shop));
     }
 
     private static int listOffers(CommandSourceStack source, ServerPlayer player) {
-        Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
+        Shop shop = FTBEconomyAPI.api().getPlayerShop(player);
         return FTBEconomyCommands.displayOffers(source, shop,
                 offer -> "/ftbeconomy player-shop offers show " + player.getGameProfile().getName() + " " + offer.getOfferId()
         );
     }
 
     private static int showOffer(CommandSourceStack source, ServerPlayer player, long offerId) {
-        Shop shop = FTBEconomyAPI.api().getOrCreatePlayerShop(player);
+        Shop shop = FTBEconomyAPI.api().getPlayerShop(player);
         return displayOfferDetails(source, shop, offerId);
     }
 
@@ -102,7 +102,7 @@ public class PlayerShopCommands {
                 new Shipment(off, player.getOffhandItem().getCount())
         ));
 
-        FTBEconomyAPI.api().getOrCreatePlayerShop(player).addOffer(offering, asking).ifPresentOrElse(offer ->
+        FTBEconomyAPI.api().getPlayerShop(player).addOffer(offering, asking, false).ifPresentOrElse(offer ->
                         source.sendSuccess(() -> Component.translatable("ftbeconomy.commands.added_trade_offer", offer.getOfferId()), false),
                 () -> source.sendFailure(Component.translatable("ftbeconomy.commands.could_not_add_trade_offer"))
         );

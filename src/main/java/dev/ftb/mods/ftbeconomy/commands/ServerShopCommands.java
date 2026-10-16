@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.commands;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -17,9 +18,10 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
-import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.network.chat.Component;
@@ -40,10 +42,16 @@ public class ServerShopCommands {
     private static final DynamicCommandExceptionType UNKNOWN_SHOP = new DynamicCommandExceptionType(
             (type) -> Component.translatable("ftbeconomy.commands.unknown_server_shop", type));
 
-    static LiteralArgumentBuilder<CommandSourceStack> makeCreateCommand() {
+    static LiteralArgumentBuilder<CommandSourceStack> makeCreateCommand(CommandBuildContext buildContext) {
         return literal("create")
                 .then(argument("name", StringArgumentType.string())
-                        .executes(ctx -> createServerShop(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
+                        .then(argument("display_name", ComponentArgument.textComponent(buildContext))
+                                .executes(ctx -> createServerShop(
+                                        ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "name"),
+                                        ComponentArgument.getComponent(ctx, "display_name")
+                                ))
+                        )
                 );
     }
 
@@ -63,9 +71,23 @@ public class ServerShopCommands {
                 );
     }
 
-    public static LiteralArgumentBuilder<CommandSourceStack> makeListCommand() {
+    static LiteralArgumentBuilder<CommandSourceStack> makeListCommand() {
         return literal("list")
                 .executes(ctx -> listServerShops(ctx.getSource()));
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> makeDisplayNameCommand(CommandBuildContext buildContext) {
+        return literal("display_name")
+                .then(argument("name", StringArgumentType.string())
+                        .then(argument("new_display", ComponentArgument.textComponent(buildContext))
+                                .suggests((ctx, builder) -> suggestServerShops(false, builder))
+                                .executes(ctx -> setServerShopDisplayName(
+                                        ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "name"),
+                                        ComponentArgument.getComponent(ctx, "new_display"))
+                                )
+                        )
+                );
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> makeShowCommands() {
@@ -114,22 +136,21 @@ public class ServerShopCommands {
 
     private static int listServerShops(CommandSourceStack source) {
         FTBEconomyAPI.api().getShopManager().allServerShops().forEach(shop -> {
-            MutableComponent txt = Component.literal(shop.getDisplayName())
+            MutableComponent txt = shop.getDisplayName().copy()
                     .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent(
                             HoverEvent.Action.SHOW_TEXT, Component.literal(shop.getOwnerId().toString())
                     )));
-            source.sendSuccess(() -> Component.literal("• ").append(txt).withStyle(ChatFormatting.YELLOW), false);
+            source.sendSuccess(() -> Component.literal("• ").append(txt), false);
         });
         return 1;
     }
 
-    private static int createServerShop(CommandSourceStack source, String name) {
-        ServerShop serverShop = FTBEconomyAPI.api().getShopManager().getOrCreateServerShop(UUID.randomUUID());
+    private static int createServerShop(CommandSourceStack source, String shortName, Component displayName) {
+        ServerShop serverShop = FTBEconomyAPI.api().getShopManager().createServerShop(shortName, displayName);
 
         try {
-            serverShop.setDisplayName(name);
             source.sendSuccess(() -> Component.literal("Server shop created: id = " + serverShop.getOwnerId()), false);
-            return 1;
+            return Command.SINGLE_SUCCESS;
         } catch (IllegalArgumentException e) {
             source.sendFailure(Component.literal("Can't create server shop: " + e.getMessage()));
             FTBEconomyAPI.api().getShopManager().deleteServerShop(serverShop);
@@ -144,7 +165,17 @@ public class ServerShopCommands {
                     source.sendSuccess(() -> Component.literal("Server shop deleted: id = " + shop.getOwnerId()), false);
                 },
                 () -> source.sendFailure(Component.literal("Unknown server shop: " + name)));
-        return 1;
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setServerShopDisplayName(CommandSourceStack source, String name, Component newDisplayName) {
+        ShopManager shopManager = FTBEconomyAPI.api().getShopManager();
+        shopManager.getServerShopByName(name).ifPresentOrElse(shop -> {
+                    shop.setDisplayName(newDisplayName);
+                    source.sendSuccess(() -> Component.literal("Server shop deleted: id = " + shop.getOwnerId()), false);
+                },
+                () -> source.sendFailure(Component.literal("Unknown server shop: " + name)));
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int deleteServerShop(CommandSourceStack source, UUID id) {
@@ -202,7 +233,7 @@ public class ServerShopCommands {
         ServerShop shop = FTBEconomyAPI.api().getShopManager().getServerShopByName(shopName)
                 .orElseThrow(() -> UNKNOWN_SHOP.create(shopName));
 
-        shop.addOffer(offering, asking).ifPresentOrElse(
+        shop.addOffer(offering, asking, false).ifPresentOrElse(
                 offer -> source.sendSuccess(() -> Component.translatable("ftbeconomy.commands.added_trade_offer", offer.getOfferId()), false),
                 () -> source.sendFailure(Component.translatable("ftbeconomy.commands.could_not_add_trade_offer"))
         );

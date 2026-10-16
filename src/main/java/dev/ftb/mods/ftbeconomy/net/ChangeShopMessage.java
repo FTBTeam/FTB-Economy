@@ -1,8 +1,6 @@
 package dev.ftb.mods.ftbeconomy.net;
 
 import com.mojang.authlib.GameProfile;
-import dev.architectury.networking.NetworkManager;
-import dev.architectury.registry.menu.MenuRegistry;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
@@ -47,7 +45,7 @@ public record ChangeShopMessage(String name, boolean serverShop, Optional<BlockP
                         }
                     },
                     () -> {
-                        // TODO handle item case
+                        // TODO handle item/entity cases
                     }
             );
         }
@@ -56,8 +54,10 @@ public record ChangeShopMessage(String name, boolean serverShop, Optional<BlockP
     private Optional<UUID> getShopId(MinecraftServer server) {
         if (serverShop) {
             return FTBEconomyAPI.api().getShopManager().getServerShopByName(name).map(Shop::getOwnerId);
-        } else {
+        } else if (server.getProfileCache() != null) {
             return server.getProfileCache().get(name).map(GameProfile::getId);
+        } else {
+            return Optional.empty();
         }
     }
 

@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
+import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -16,14 +17,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
     private final StockItemHandler stockItemHandler = new StockItemHandler();
+    private final StockFluidHandler stockFluidHandler = new StockFluidHandler();
 
     public ReceivingStationBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.RECEIVING_STATION.get(), blockPos, blockState);
@@ -42,7 +49,7 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new ReceivingStationMenu(i, inventory, getBlockPos(), shopIdOrNil());
+        return getConnectedShop().map(shop -> new ReceivingStationMenu(i, inventory, getBlockPos(), shop)).orElse(null);
     }
 
     @Override
@@ -57,17 +64,18 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
         return stockItemHandler;
     }
 
-    protected ItemStack _extractItem(int slot, int amount, boolean simulate) {
+    public IFluidHandler getStockFluidHandler() {
+        return stockFluidHandler;
+    }
+
+    protected ItemStack _extractItem(int amount, boolean simulate) {
         return getConnectedShop().map(shop -> {
             ResourceStore store = shop.getPaymentReceivedStore();
             if (store.usedSlots() > 0) {
-                TradeResource key = store.getAllStored().keySet().stream()
-                        .filter(k -> k instanceof ItemTradeResource)
-                        .findFirst()
-                        .orElse(null);
+                var key = findTradeResource(store, ItemTradeResource.class, t -> true);
                 if (key != null) {
                     int toTake = (int) Math.min(amount, store.getStoredAmount(key));
-                    ItemStack stack = ((ItemTradeResource) key).getStack(toTake);
+                    ItemStack stack = key.getStack(toTake);
                     if (simulate || store.adjustStock(key, -toTake)) {
                         return stack;
                     }
@@ -75,6 +83,33 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
             }
             return ItemStack.EMPTY;
         }).orElse(ItemStack.EMPTY);
+    }
+
+    protected FluidStack _extractFluid(Fluid fluid, int amount, boolean simulate) {
+        return getConnectedShop().map(shop -> {
+            ResourceStore store = shop.getPaymentReceivedStore();
+            if (store.usedSlots() > 0) {
+                var key = findTradeResource(store, FluidTradeResource.class, t -> fluid == Fluids.EMPTY || t.getFluidStack().is(fluid));
+                if (key != null) {
+                    int toTake = (int) Math.min(amount, store.getStoredAmount(key));
+                    FluidStack stack = key.getFluidStack(toTake);
+                    if (simulate || store.adjustStock(key, -toTake)) {
+                        return stack;
+                    }
+                }
+            }
+            return FluidStack.EMPTY;
+        }).orElse(FluidStack.EMPTY);
+    }
+
+
+    static <T extends TradeResource> T findTradeResource(ResourceStore store, Class<T> cls, Predicate<T> predicate) {
+        return store.getAllStored().keySet().stream()
+                .filter(k -> cls.isAssignableFrom(k.getClass()))
+                .findFirst()
+                .map(cls::cast)
+                .filter(predicate)
+                .orElse(null);
     }
 
     private class StockItemHandler implements IItemHandler {
@@ -95,7 +130,7 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
 
         @Override
         public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return _extractItem(slot, amount, simulate);
+            return _extractItem(amount, simulate);
         }
 
         @Override
@@ -106,6 +141,43 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             return true;
+        }
+    }
+
+    private class StockFluidHandler implements IFluidHandler {
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return FluidStack.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return true;
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            return 0;  // no inserting
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return _extractFluid(resource.getFluid(), resource.getAmount(), action.simulate());
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return _extractFluid(Fluids.EMPTY, maxDrain, action.simulate());
         }
     }
 }

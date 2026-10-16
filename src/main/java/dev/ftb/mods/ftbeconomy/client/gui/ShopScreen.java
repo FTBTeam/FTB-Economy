@@ -1,17 +1,21 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.TradeOfferWidget;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
-import dev.ftb.mods.ftbeconomy.net.RequestUpdateBasketMessage;
+import dev.ftb.mods.ftbeconomy.net.RequestUpdateOfferMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestWithdrawOfferMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.ShopBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
+import dev.ftb.mods.ftbeconomy.shop.TradeOfferImpl;
+import dev.ftb.mods.ftbeconomy.util.Textures;
+import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.*;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -24,13 +28,15 @@ import java.util.Locale;
 public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu> implements SyncListeningScreen {
     private static final int LIST_WIDTH = 225;
     private static final int SCROLLBAR_WIDTH = 12;
-    public static final int OFFER_WIDGET_INSET = 4;
+    public static final int OFFER_WIDGET_INSET = 2;
 
+    private static boolean shopEditMode = false;
     private static DisplayOrder displayOrder = DisplayOrder.AMOUNT_DESC;
 
     private final TradeListPanel tradeListPanel;
     private final PanelScrollBar scrollBar;
     private final RightSidePanel rightSidePanel;
+    private final EditToggleButton editToggleButton;
     private boolean hasBasket;
 
     public ShopScreen(ShopMenu menu, Inventory playerInventory, Component title) {
@@ -39,6 +45,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         tradeListPanel = new TradeListPanel();
         rightSidePanel = new RightSidePanel();
         scrollBar = new PanelScrollBar(this, ScrollBar.Plane.VERTICAL, tradeListPanel);
+        editToggleButton = new EditToggleButton(this);
     }
 
     @Override
@@ -55,6 +62,9 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         add(tradeListPanel);
         add(scrollBar);
         add(rightSidePanel);
+        if (shouldShowShopSelector() || isOwnShop()) {
+            add(editToggleButton);
+        }
     }
 
     @Override
@@ -68,9 +78,22 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
                 tradeListPanel.getPosY(), SCROLLBAR_WIDTH, tradeListPanel.getHeight());
 
         int rx = tradeListPanel.posX + tradeListPanel.width + 5;
-        int rw = width - rx - 5;
-        rightSidePanel.setPosAndSize(rx, getListTop(), rw, getListHeight());
+        rightSidePanel.setPosAndSize(rx, getListTop(), width - rx - 4, getListHeight());
         rightSidePanel.alignWidgets();
+
+        editToggleButton.setPosAndSize(width - 18, 2, 16, 16);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        int prevWidth = tradeListPanel.width;
+        int newWidth = (scrollBar.shouldDraw() ? LIST_WIDTH - SCROLLBAR_WIDTH : LIST_WIDTH) /*- mainPanelInset().getFirst() * 2*/;
+        if (prevWidth != newWidth) {
+            tradeListPanel.setWidth(newWidth);
+            tradeListPanel.alignWidgets();
+        }
     }
 
     @Override
@@ -80,7 +103,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
     @Override
     protected int getListHeight() {
-        return height - getListTop() - 5;
+        return height - getListTop() - 4;
     }
 
     @Override
@@ -89,8 +112,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
     }
 
     private class TradeListPanel extends Panel {
-        private String offerFilter = "";
-        private String askFilter = "";
+        private String filter = "";
 
         public TradeListPanel() {
             super(ShopScreen.this);
@@ -101,8 +123,11 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             List<TradeOfferWidget> entries = new ArrayList<>();
 
             SyncedResources.getOffers().values().forEach(offer -> {
-                if (matchFilter(offer.offering(), offerFilter) && matchFilter(offer.asking(), askFilter)) {
-                    entries.add(new TradeOfferWidget(this, offer, LIST_WIDTH - OFFER_WIDGET_INSET * 2));
+                if (matchFilter(offer.offering(), filter) || matchFilter(offer.asking(), filter)) {
+                    TradeOfferWidget tw = shopEditMode ?
+                            new TradeOfferWidget(this, offer, this::editOffer, this::requestWithdrawOffer) :
+                            new TradeOfferWidget(this, offer);
+                    entries.add(tw);
                 }
             });
 
@@ -130,23 +155,16 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         @Override
         public void alignWidgets() {
             getWidgets().forEach(w -> {
+                w.setWidth(width - OFFER_WIDGET_INSET * 2);
                 w.setX(OFFER_WIDGET_INSET);
                 if (w instanceof Panel p) p.alignWidgets();
             });
-            align(new WidgetLayout.Vertical(4, 2, 4));
+            align(new WidgetLayout.Vertical(2, 2, 2));
 
             hasBasket = SyncedResources.getBasket().keySet().stream()
                     .anyMatch(offer -> offer.getShopId().equals(menu.getShopId()));
-        }
 
-        private void onOfferFilterChanged(String filter) {
-            this.offerFilter = filter.toLowerCase(Locale.ROOT);
-            refreshWidgets();
-        }
-
-        private void onAskFilterChanged(String filter) {
-            this.askFilter = filter.toLowerCase(Locale.ROOT);
-            refreshWidgets();
+            setScrollY(0);
         }
 
         public void setDisplayOrder(DisplayOrder displayOrder) {
@@ -154,51 +172,100 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             refreshWidgets();
         }
 
+        private void editOffer(TradeOffer offer) {
+            TradeOfferEditorModal.open(ShopScreen.this, offer,
+                    (asking, offering, infinite) ->
+                            PacketDistributor.sendToServer(new RequestUpdateOfferMessage(TradeOfferImpl.copyOf(offer, offering, asking, infinite))));
+        }
+
         private void requestWithdrawOffer(long offerId) {
             if (Screen.hasShiftDown()) {
                 PacketDistributor.sendToServer(new RequestWithdrawOfferMessage(offerId, Screen.hasControlDown()));
-            } else {
-                int count = -1;
-                PacketDistributor.sendToServer(new RequestUpdateBasketMessage(offerId, count));
             }
+        }
+
+        public void onFilterChanged(String filter) {
+            this.filter = filter;
+            refreshWidgets();
         }
     }
 
     private class RightSidePanel extends Panel {
         private final Button checkoutButton;
+        private final Button addOfferButton;
+        private final TextBox searchBox;
 
         public RightSidePanel() {
             super(ShopScreen.this);
 
-            checkoutButton = new SimpleTextButton(this, Component.literal("Checkout..."), Icons.RIGHT) {
-                @Override
-                public void onClicked(MouseButton mouseButton) {
-                    if (hasBasket) {
-                        playClickSound();
-                        CheckoutModalPanel.open(ShopScreen.this, menu.getShopId());
-                    }
-                }
+            checkoutButton = Button.builder(this, b -> CheckoutModal.open(ShopScreen.this, menu.getShopId()))
+                    .withLabel(Component.translatable("ftbeconomy.gui.checkout"))
+                    .withIcon(Icons.RIGHT)
+                    .enabledWhen(() -> hasBasket)
+                    .build();
 
+            searchBox = new TextBox(this) {
                 @Override
-                public boolean isEnabled() {
-                    return hasBasket;
-                }
-
-                @Override
-                public WidgetType getWidgetType() {
-                    return isEnabled() ? super.getWidgetType() : WidgetType.DISABLED;
+                public void onTextChanged() {
+                    tradeListPanel.onFilterChanged(getText());
                 }
             };
+            searchBox.ghostText = "Search";
+
+            addOfferButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.add_trade"), Icons.ADD,
+                    btn -> openTradeCreationPanel());
         }
 
         @Override
         public void addWidgets() {
+            if (shopEditMode && (shouldShowShopSelector() || isOwnShop())) {
+                add(addOfferButton);
+                add(new VerticalSpaceWidget(this,5));
+            }
+            add(new TextField(this).setText(Component.translatable("ftbeconomy.gui.filter")));
+            add(searchBox);
             add(checkoutButton);
         }
 
         @Override
         public void alignWidgets() {
-            checkoutButton.setPosAndSize(5, height - checkoutButton.height - 5, width - 10, checkoutButton.height);
+            align(new WidgetLayout.Vertical(0, 2, 0));
+            searchBox.setPosAndSize(5, searchBox.getPosY(), width - 5, getTheme().getFontHeight() + 4);
+            checkoutButton.setPosAndSize(0, height - checkoutButton.height - 5, width, checkoutButton.height);
+        }
+
+        private void openTradeCreationPanel() {
+            TradeOfferImpl newOffer = TradeOfferImpl.createClientside(menu.getShopId(),
+                    TradeResourceBundle.of(List.of()),
+                    TradeResourceBundle.of(List.of()),
+                    false
+            );
+            TradeOfferEditorModal.open(ShopScreen.this, newOffer, (asking, offering, infinite) ->
+                    PacketDistributor.sendToServer(new RequestUpdateOfferMessage(TradeOfferImpl.createClientside(menu.getShopId(), offering, asking, infinite))));
+        }
+    }
+
+    private class EditToggleButton extends SimpleButton {
+        private final Icon editIcon, editGrayIcon;
+
+        public EditToggleButton(Panel panel) {
+            super(panel, Component.literal("Toggle Offer Editing"), Icon.getIcon(Textures.EDIT_GRAY), (b, mb) -> {
+                shopEditMode = !shopEditMode;
+                tradeListPanel.refreshWidgets();
+                rightSidePanel.refreshWidgets();
+            });
+
+            editIcon = Icon.getIcon(Textures.EDIT);
+            editGrayIcon = Icon.getIcon(Textures.EDIT_GRAY);
+        }
+
+        @Override
+        public void drawIcon(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+            if (shopEditMode) {
+                editIcon.draw(graphics, x, y, w, h);
+            } else {
+                editGrayIcon.draw(graphics, x, y, w, h);
+            }
         }
     }
 

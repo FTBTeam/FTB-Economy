@@ -1,34 +1,33 @@
 package dev.ftb.mods.ftbeconomy.account;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.account.ServerAccount;
+import dev.ftb.mods.ftbeconomy.util.CodecUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 
 import java.util.UUID;
 
 public class ServerAccountImpl extends AbstractAccount implements ServerAccount {
     static final String SERVER_PATH = "server";
 
-    private boolean infinite;
+    public static final Codec<ServerAccountImpl> CODEC = RecordCodecBuilder.create(builder ->
+            baseAccountFields(builder).and(
+                    Codec.BOOL.fieldOf("infinite").forGetter(ServerAccountImpl::isInfinitelyFunded)
+            ).apply(builder, ServerAccountImpl::new));
+
+
+    private boolean infinite = false;
+
+    public ServerAccountImpl(UUID accountId, String shortName, long balance, boolean infinite) {
+        super(accountId, shortName, balance);
+
+        this.infinite = infinite;
+    }
 
     public ServerAccountImpl(UUID accountId, String shortName) {
-        super(accountId, shortName);
-    }
-
-    public static ServerAccountImpl fromNBT(CompoundTag tag) {
-        ServerAccountImpl account = AbstractAccount.fromNBT(tag, ServerAccountImpl::new);
-
-        account.infinite = tag.getBoolean("infinite");
-
-        return account;
-    }
-
-    @Override
-    public CompoundTag toNBT() {
-        CompoundTag tag = super.toNBT();
-
-        if (infinite) tag.putBoolean("infinite", true);
-
-        return tag;
+        super(accountId, shortName, 0L);
     }
 
     @Override

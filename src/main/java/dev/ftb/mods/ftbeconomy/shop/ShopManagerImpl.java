@@ -1,20 +1,23 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import com.mojang.serialization.Codec;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.api.shop.*;
-import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
 import java.util.*;
-import java.util.function.Function;
 
 public enum ShopManagerImpl implements ShopManager {
     INSTANCE;
@@ -22,8 +25,12 @@ public enum ShopManagerImpl implements ShopManager {
     private final Map<UUID, PlayerShopImpl> playerShops = new Object2ObjectOpenHashMap<>();
     private final Map<UUID, ServerShopImpl> serverShops = new Object2ObjectOpenHashMap<>();
     private final Map<UUID, PurchasingAgentImpl> agents = new Object2ObjectOpenHashMap<>();
-    private final Map<String, ServerShopImpl> byName = new Object2ObjectOpenHashMap<>();
-    private final Map<Long,TradeOffer> globalOfferMap = new Long2ObjectOpenHashMap<>();
+    private final Map<String, ServerShopImpl> byShortName = new Object2ObjectOpenHashMap<>();
+    private final Map<Long, TradeOffer> globalOfferMap = new Long2ObjectOpenHashMap<>();
+
+    public static <T extends AbstractShop> T deserialize(Tag tag, Codec<T> codec, HolderLookup.Provider registryAccess) {
+        return codec.parse(registryAccess.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
+    }
 
     @Override
     public Optional<Shop> getShop(UUID shopId) {
@@ -45,20 +52,33 @@ public enum ShopManagerImpl implements ShopManager {
     }
 
     @Override
-    public Optional<ServerShop> getServerShopByName(String shopName) {
-        return Optional.ofNullable(byName.get(shopName));
+    public Optional<ServerShop> getServerShopByName(String shortName) {
+        return Optional.ofNullable(byShortName.get(shortName));
     }
 
     @Override
     @NotNull
-    public PlayerShop getOrCreatePlayerShop(UUID playerId) {
-        return getOrCreateShop(playerId, playerShops, PlayerShopImpl::new);
+    public PlayerShop getOrCreatePlayerShop(UUID playerId, String playerName) {
+        return getPlayerShop(playerId).orElseGet(() -> {
+            PlayerShopImpl shop = new PlayerShopImpl(playerId, Component.translatable("ftbeconomy.misc.player_shop", playerName));
+            playerShops.put(playerId, shop);
+            shop.needSave();
+            return shop;
+        });
     }
 
     @Override
     @NotNull
-    public ServerShop getOrCreateServerShop(UUID shopId) {
-        return getOrCreateShop(shopId, serverShops, ServerShopImpl::new);
+    public ServerShop createServerShop(String shortName, Component displayName) {
+        if (byShortName.containsKey(shortName)) {
+            throw new IllegalArgumentException("server shop with shortname '" + shortName + "' already exists!");
+        }
+        var shop = new ServerShopImpl(UUID.randomUUID(), shortName, displayName);
+        shop.needSave();
+        serverShops.put(shop.getOwnerId(), shop);
+        byShortName.put(shortName, shop);
+
+        return shop;
     }
 
     @Override
@@ -67,7 +87,7 @@ public enum ShopManagerImpl implements ShopManager {
         if (serverShops.containsKey(id)) {
             serverShops.get(id).onDeleted();
             serverShops.remove(id);
-            byName.remove(serverShop.getDisplayName());
+            byShortName.remove(serverShop.getShortName());
             return true;
         }
         return false;
@@ -88,18 +108,6 @@ public enum ShopManagerImpl implements ShopManager {
         return Optional.ofNullable(globalOfferMap.get(offerId));
     }
 
-    private <T extends AbstractShop> T getOrCreateShop(UUID shopId, Map<UUID,T> map, Function<UUID,T> factory) {
-        T shop = map.get(shopId);
-        if (shop == null) {
-            T newShop = factory.apply(shopId);
-            map.put(shopId, newShop);
-            newShop.needSave();
-            return newShop;
-        } else {
-            return shop;
-        }
-    }
-
     public PurchasingAgent getOrCreatePurchasingAgent(UUID playerId) {
         return agents.computeIfAbsent(playerId, k -> new PurchasingAgentImpl(playerId));
     }
@@ -115,13 +123,15 @@ public enum ShopManagerImpl implements ShopManager {
 
         playerShops.clear();
         Path playerDir = getPath().resolve(PlayerShopImpl.PLAYER_PATH);
-        FileLoader.loadSNBTFiles(playerDir, playerShops, PlayerShopImpl::fromNBT, server.registryAccess());
+        FileLoader.loadSNBTFiles(playerDir, playerShops, (tag, registryAccess) ->
+                deserialize(tag, PlayerShopImpl.CODEC, registryAccess), server.registryAccess());
 
         serverShops.clear();
-        byName.clear();
+        byShortName.clear();
         Path serverDir = getPath().resolve(ServerShopImpl.SERVER_PATH);
-        FileLoader.loadSNBTFiles(serverDir, serverShops, ServerShopImpl::fromNBT, server.registryAccess());
-        serverShops.values().forEach(shop -> byName.put(shop.getDisplayName(), shop));
+        FileLoader.loadSNBTFiles(serverDir, serverShops, (tag, registryAccess) ->
+                deserialize(tag, ServerShopImpl.CODEC, registryAccess), server.registryAccess());
+        serverShops.values().forEach(shop -> byShortName.put(shop.getShortName(), shop));
 
         globalOfferMap.clear();
         playerShops.values().forEach(shop -> shop.allOffers()
@@ -140,15 +150,7 @@ public enum ShopManagerImpl implements ShopManager {
         agents.values().forEach(PurchasingAgentImpl::saveIfNeeded);
     }
 
-    public void updateServerShopName(ServerShopImpl shop, String oldName, String newName) {
-        if (byName.containsKey(newName)) {
-            throw new IllegalArgumentException("Name " + newName + " already in use!");
-        }
-        byName.remove(oldName);
-        byName.put(newName, shop);
-    }
-
-    public void onOfferAdded(TradeOfferEvent.Post event) {
+    public void onOfferAdded(TradeOfferEvent.AfterAdd event) {
         globalOfferMap.put(event.getOffer().getOfferId(), event.getOffer());
     }
 
@@ -182,6 +184,6 @@ public enum ShopManagerImpl implements ShopManager {
     public Collection<String> allServerShopNames(boolean ids) {
         return ids ?
                 serverShops.keySet().stream().map(UUID::toString).sorted().toList() :
-                byName.keySet().stream().map(s -> "\"" + s + "\"").sorted().toList();
+                byShortName.keySet().stream().map(s -> "\"" + s + "\"").sorted().toList();
     }
 }

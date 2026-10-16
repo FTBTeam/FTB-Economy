@@ -36,23 +36,19 @@ public class TransferTest {
         ));
 
 
-        Shop p1Shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
-        Shop p3Shop = api.getOrCreatePlayerShop(Common.PLAYER3_ID);
+        Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
+        Shop p3Shop = Shop.forPlayer(Common.PLAYER3_ID);
 
         ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(p1Shop);
         ResourceSource p3Source = api.sourcesAndSinks().shopStockSource(p3Shop);
 
         assertFalse(p1Source.hasTransaction());
         assertFalse(p3Source.hasTransaction());
-        bundle.shipments().forEach(s ->
-                assertFalse(p3Source.canProvide(s))
-        );
+        bundle.shipments().forEach(s -> assertFalse(p3Source.canProvide(s)));
 
         assertFalse(p3Source.extractResources(Shipment.of(Common.STONE.get(), 5L)));
 
-        bundle.shipments().forEach(s ->
-                assertTrue(p1Source.canProvide(s))
-        );
+        bundle.shipments().forEach(s -> assertTrue(p1Source.canProvide(s)));
 
         // test rolled-back transaction
         assertEquals(10L, p1Source.available(Common.DIAMOND.get()));
@@ -93,9 +89,9 @@ public class TransferTest {
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
         ));
 
-        Shop p1Shop = api.getOrCreatePlayerShop(Common.PLAYER1_ID);
-        Shop p2Shop = api.getOrCreatePlayerShop(Common.PLAYER2_ID);
-        Shop p3Shop = api.getOrCreatePlayerShop(Common.PLAYER3_ID);
+        Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
+        Shop p2Shop = Shop.forPlayer(Common.PLAYER2_ID);
+        Shop p3Shop = Shop.forPlayer(Common.PLAYER3_ID);
 
         ResourceSource p1Source = api.sourcesAndSinks().shopStockSource(p1Shop);
         ResourceSink p2Sink = api.sourcesAndSinks().shopStockSink(p2Shop);

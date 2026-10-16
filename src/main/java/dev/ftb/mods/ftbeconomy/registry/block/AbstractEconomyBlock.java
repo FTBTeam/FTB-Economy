@@ -1,7 +1,9 @@
 package dev.ftb.mods.ftbeconomy.registry.block;
 
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +39,10 @@ public abstract class AbstractEconomyBlock extends Block implements EntityBlock 
     @Override
     protected InteractionResult useWithoutItem(BlockState blockState, Level level, BlockPos blockPos, Player player, BlockHitResult blockHitResult) {
         if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(blockPos) instanceof AbstractEconomyBlockEntity be) {
+            if (!be.hasPermissionToUse(serverPlayer)) {
+                serverPlayer.displayClientMessage(Component.literal("Access denied!").withStyle(ChatFormatting.GOLD), true);
+                return InteractionResult.FAIL;
+            }
             be.onOpenGuiServerSide(serverPlayer);
             serverPlayer.openMenu(be, be::writeMenuData);
         }

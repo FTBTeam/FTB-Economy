@@ -18,11 +18,14 @@ import dev.ftb.mods.ftbeconomy.util.CodecUtil;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -35,6 +38,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID> {
+    public static final Component UNKNOWN_NAME = Component.literal("<unknown>").withStyle(ChatFormatting.ITALIC);
+
     private final UUID ownerId;
     private final ResourceStore stock;
     private final ResourceStore paymentReceived;
@@ -45,16 +50,17 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     private final Map<StoreType, Set<ServerPlayer>> observingPlayers = new EnumMap<>(StoreType.class);
     private boolean needSave;
 
-    protected String displayName;
+    protected Component displayName;
 
     private static final Codec<Map<UUID, ResourceStore>> RESERVED_MAP_CODEC
             = Codec.unboundedMap(UUIDUtil.STRING_CODEC, ResourceStoreImpl.CODEC).xmap(HashMap::new, Function.identity());
     private static final Codec<Map<Long, TradeOfferImpl>> OFFERS_CODEC
             = Codec.unboundedMap(CodecUtil.stringable(Long::parseLong), TradeOfferImpl.CODEC).xmap(HashMap::new, Function.identity());
 
-    protected static <T extends AbstractShop> Products.P6<RecordCodecBuilder.Mu<T>, UUID, ResourceStore, ResourceStore, ResourceStore, Map<UUID,ResourceStore>, Map<Long,TradeOfferImpl>> baseShopFields(RecordCodecBuilder.Instance<T> pInstance) {
+    protected static <T extends AbstractShop> Products.P7<RecordCodecBuilder.Mu<T>, UUID, Component, ResourceStore, ResourceStore, ResourceStore, Map<UUID,ResourceStore>, Map<Long,TradeOfferImpl>> baseShopFields(RecordCodecBuilder.Instance<T> pInstance) {
         return pInstance.group(
                 UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(AbstractShop::getOwnerId),
+                ComponentSerialization.CODEC.fieldOf("display_name").forGetter(AbstractShop::getDisplayName),
                 ResourceStoreImpl.CODEC.fieldOf("stock").forGetter(AbstractShop::getStock),
                 ResourceStoreImpl.CODEC.fieldOf("payment_received").forGetter(AbstractShop::getPaymentReceivedStore),
                 ResourceStoreImpl.CODEC.fieldOf("player_pending").forGetter(AbstractShop::getPlayerPendingStore),
@@ -63,8 +69,9 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         );
     }
 
-    public AbstractShop(UUID ownerId) {
+    protected AbstractShop(UUID ownerId, Component displayName) {
         this(ownerId,
+                displayName,
                 new ResourceStoreImpl(StoreType.STOCK),
                 new ResourceStoreImpl(StoreType.PAYMENT_RECEIVED),
                 new ResourceStoreImpl(StoreType.PLAYER_PENDING),
@@ -73,11 +80,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         );
     }
 
-    protected Map<Long, TradeOfferImpl> getTradeOffers() {
-        return tradeOffers;
-    }
-
-    protected AbstractShop(UUID ownerId, ResourceStore stock, ResourceStore paymentReceived, ResourceStore playerPending, Map<UUID, ResourceStore> reserved, Map<Long,TradeOfferImpl> offers) {
+    protected AbstractShop(UUID ownerId, Component displayName, ResourceStore stock, ResourceStore paymentReceived, ResourceStore playerPending, Map<UUID, ResourceStore> reserved, Map<Long,TradeOfferImpl> offers) {
         this.ownerId = ownerId;
         this.stock = stock.onChanged(this::onResourceChanged);
         this.paymentReceived = paymentReceived.onChanged(this::onResourceChanged);
@@ -85,9 +88,14 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         this.reserved = reserved;
         reserved.values().forEach(store -> store.onChanged(this::onResourceChanged));
         this.tradeOffers = new HashMap<>(offers);
+        this.displayName = displayName;
 
         index = new TradeOfferIndex(() -> tradeOffers);
         tradeOffers.values().forEach(offer -> offer.setShopId(ownerId));
+    }
+
+    protected Map<Long, TradeOfferImpl> getTradeOffers() {
+        return tradeOffers;
     }
 
     @Override
@@ -103,6 +111,11 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     @Override
     public boolean isServerShop() {
         return false;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return displayName;
     }
 
     @Override
@@ -147,21 +160,32 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     @Override
-    public Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking) {
+    public Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking, boolean infiniteOfferedResources) {
         if (tradeOffers.size() < FTBEconomyServerConfig.getMaxTradeOffers(ownerId)) {
-            TradeOfferImpl offer = TradeOfferImpl.createForShop(this, offering, asking);
-            TradeOfferEvent.Pre event = new TradeOfferEvent.Pre(offer);
+            TradeOfferImpl offer = TradeOfferImpl.createForShop(this, offering, asking, infiniteOfferedResources);
+            TradeOfferEvent.BeforeAdd event = new TradeOfferEvent.BeforeAdd(offer);
             NeoForge.EVENT_BUS.post(event);
             if (event.isCanceled()) {
                 return Optional.empty();
             }
             tradeOffers.put(offer.getOfferId(), offer);
             needSave();
-            NeoForge.EVENT_BUS.post(new TradeOfferEvent.Post(offer));
+            NeoForge.EVENT_BUS.post(new TradeOfferEvent.AfterAdd(offer));
             return Optional.of(offer);
         }
 
         return Optional.empty();
+    }
+
+    @Override
+    public boolean updateOffer(TradeOffer offer) {
+        if (tradeOffers.containsKey(offer.getOfferId())) {
+            tradeOffers.put(offer.getOfferId(), TradeOfferImpl.copyOf(offer));
+            needSave();
+            NeoForge.EVENT_BUS.post(new TradeOfferEvent.AfterUpdate(offer));
+            return true;
+        }
+        return false;
     }
 
     @Override

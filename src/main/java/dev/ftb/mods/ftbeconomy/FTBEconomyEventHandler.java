@@ -1,21 +1,25 @@
 package dev.ftb.mods.ftbeconomy;
 
 import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyRegistries;
 import dev.ftb.mods.ftbeconomy.commands.FTBEconomyCommands;
-import dev.ftb.mods.ftbeconomy.impl.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.net.FTBEconomyNet;
+import dev.ftb.mods.ftbeconomy.net.SyncPlayerBalanceMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.resource.ResourceSyncTracker;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 
 public class FTBEconomyEventHandler {
@@ -30,10 +34,18 @@ public class FTBEconomyEventHandler {
         bus.addListener(FTBEconomyEventHandler::onServerStopped);
         bus.addListener(FTBEconomyEventHandler::onLevelSave);
         bus.addListener(FTBEconomyEventHandler::onServerTickPost);
+        bus.addListener(FTBEconomyEventHandler::onPlayerLogin);
         bus.addListener(FTBEconomyCommands::register);
         
         bus.addListener(ShopManagerImpl.INSTANCE::onOfferAdded);
         bus.addListener(ShopManagerImpl.INSTANCE::onOfferWithdrawn);
+    }
+
+    private static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            var shop = FTBEconomyAPI.api().getOrCreatePlayerShop(sp.getUUID(), sp.getScoreboardName());
+            PacketDistributor.sendToPlayer(sp, new SyncPlayerBalanceMessage(FTBEconomyAPI.api().getBalance(sp)));
+        }
     }
 
     private static void newRegistries(NewRegistryEvent event) {
@@ -64,9 +76,13 @@ public class FTBEconomyEventHandler {
     private static void initCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.RECEIVING_STATION.get(),
                 (be, side) -> be.getStockItemHandler());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.RECEIVING_STATION.get(),
+                (be, side) -> be.getStockFluidHandler());
 
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.STOCK_MANAGER.get(),
                 (be, side) -> be.getStockItemHandler());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.STOCK_MANAGER.get(),
+                (be, side) -> be.getStockFluidHandler());
     }
 
 }

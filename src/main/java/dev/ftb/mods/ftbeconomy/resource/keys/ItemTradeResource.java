@@ -7,9 +7,9 @@ import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerItemTransferHandler;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -17,6 +17,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.util.Lazy;
 import org.apache.commons.lang3.Validate;
 
@@ -25,6 +26,8 @@ import java.util.Optional;
 
 public class ItemTradeResource implements TradeResource {
     public static final ResourceLocation ID = FTBEconomyAPI.id("item");
+    private static final Component DESC = TradeResource.getTypeDescription(ID);
+
     public static final MapCodec<ItemTradeResource> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
         ItemStack.SINGLE_ITEM_CODEC.fieldOf("stack").forGetter(ItemTradeResource::getStack)
     ).apply(builder, ItemTradeResource::new));
@@ -32,16 +35,21 @@ public class ItemTradeResource implements TradeResource {
             ItemStack.STREAM_CODEC, ItemTradeResource::getStack,
             ItemTradeResource::new
     );
-    public static final Type<ItemTradeResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
+    public static final Type<ItemTradeResource> TYPE = new Type<>(
+            CODEC, STREAM_CODEC,
+            Icon.getIcon(Textures.ITEM_ICON),
+            DESC,
+            () -> new ItemTradeResource(Items.STONE)
+    );
 
-    private final ItemStack stack;
+    private final ItemStack stack;  // TODO make this a ItemResource in 26.x
     private final int hash;
     private final Lazy<Icon> icon = Lazy.of(this::makeIcon);
 
     public ItemTradeResource(ItemStack stack) {
         Validate.isTrue(!stack.isEmpty());
 
-        this.stack = stack;
+        this.stack = stack.copyWithCount(1);
 
         hash = Objects.hash(ID, ItemStack.hashItemAndComponents(stack));
     }
@@ -65,7 +73,7 @@ public class ItemTradeResource implements TradeResource {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" x ").append(stack.getItem().getDescription()).withStyle(ChatFormatting.GREEN);
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" ").append(stack.getItem().getDescription());
     }
 
     @Override
@@ -107,8 +115,6 @@ public class ItemTradeResource implements TradeResource {
     }
 
     private Icon makeIcon() {
-        // always with size 1 so stack size isn't shown on the item itself
-        //  (a trade resource doesn't have a count - shipments do)
-        return ItemIcon.getItemIcon(stack.copyWithCount(1));
+        return ItemIcon.getItemIcon(stack);
     }
 }

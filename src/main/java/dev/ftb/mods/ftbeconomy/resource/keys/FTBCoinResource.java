@@ -7,7 +7,6 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,15 +16,19 @@ import java.util.Optional;
 
 public class FTBCoinResource extends TradeResource.Simple {
     public static final ResourceLocation ID = FTBEconomyAPI.id("ftbcoin");
-    private static final Component DESC = Component.literal("FTB¢");
+    private static final Component DESC = TradeResource.getTypeDescription(ID);
 
     public static final FTBCoinResource INSTANCE = new FTBCoinResource();
     public static final MapCodec<FTBCoinResource> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<RegistryFriendlyByteBuf, FTBCoinResource> STREAM_CODEC = StreamCodec.unit(INSTANCE);
-    public static final Type<FTBCoinResource> TYPE = new Type<>(CODEC, STREAM_CODEC);
+    public static final Type<FTBCoinResource> TYPE = new Type<>(CODEC, STREAM_CODEC,
+            Icons.MONEY,
+            DESC,
+            () -> INSTANCE
+    );
 
     private FTBCoinResource() {
-        super(ID, DESC);
+        super(ID);
     }
 
     @Override
@@ -35,8 +38,7 @@ public class FTBCoinResource extends TradeResource.Simple {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(Long.toString(amount))
-                .append(" ").append(DESC.copy().withStyle(ChatFormatting.GREEN));
+        return Component.literal(String.format("%,d", amount)).append(" ").append(DESC);
     }
 
     @Override

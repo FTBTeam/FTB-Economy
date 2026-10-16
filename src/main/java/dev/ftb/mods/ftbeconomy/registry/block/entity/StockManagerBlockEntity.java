@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
+import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.StockManagerMenu;
 import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
@@ -20,6 +21,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -32,6 +35,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
     public final SimpleContainer insertingEnergyContainer;
 
     private final StockItemHandler stockItemHandler = new StockItemHandler();
+    private final StockFluidHandler stockFluidHandler = new StockFluidHandler();
 
     public StockManagerBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.STOCK_MANAGER.get(), blockPos, blockState);
@@ -56,19 +60,38 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
         return stockItemHandler;
     }
 
-    protected ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+    public IFluidHandler getStockFluidHandler() {
+        return stockFluidHandler;
+    }
+
+    protected ItemStack insertItem(ItemStack stack, boolean simulate) {
         return getConnectedShop().map(shop -> {
-            ItemTradeResource key = new ItemTradeResource(stack);
+            ItemTradeResource resource = new ItemTradeResource(stack);
             ResourceStore stock = shop.getStock();
 
-            int toStore = (int) Math.min(stack.getCount(), stock.maxSlotSize() - stock.getStoredAmount(key));
+            int toStore = (int) Math.min(stack.getCount(), stock.maxSlotSize() - stock.getStoredAmount(resource));
 
-            if (simulate || stock.adjustStock(key, toStore)) {
+            if (simulate || stock.adjustStock(resource, toStore)) {
                 return toStore == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - toStore);
             } else {
                 return stack;
             }
         }).orElse(stack);
+    }
+
+    protected int insertFluid(FluidStack stack, boolean simulate) {
+        return getConnectedShop().map(shop -> {
+            FluidTradeResource resource = new FluidTradeResource(stack);
+            ResourceStore stock = shop.getStock();
+
+            int toInsert = (int) Math.min(stack.getAmount(), stock.maxSlotSize() - stock.getStoredAmount(resource));
+
+            if (simulate || stock.adjustStock(resource, toInsert)) {
+                return toInsert;
+            } else {
+                return 0;
+            }
+        }).orElse(0);
     }
 
     @Override
@@ -79,7 +102,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new StockManagerMenu(i, inventory, getBlockPos(), shopIdOrNil());
+        return getConnectedShop().map(shop -> new StockManagerMenu(i, inventory, getBlockPos(), shop)).orElse(null);
     }
 
     @Override
@@ -93,7 +116,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
                     setChanged();
                 }
             }
-            
+
             ItemStack stack1 = insertingFluidContainer.getItem(0);
             if (!stack1.isEmpty()) {
                 ExtractionUtil.FluidExtraction result = ExtractionUtil.extractFluid(stack1, 1000);
@@ -161,7 +184,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
 
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            return StockManagerBlockEntity.this.insertItem(slot, stack, simulate);
+            return StockManagerBlockEntity.this.insertItem(stack, simulate);
         }
 
         @Override
@@ -177,7 +200,43 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
             return true;
-//            return getConnectedShop().map(shop -> !shop.getTradesOffering(new ItemTradeResourceKey(stack)).isEmpty()).orElse(false);
+        }
+    }
+
+    private class StockFluidHandler implements IFluidHandler {
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return FluidStack.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return true;
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            return insertFluid(resource, action.simulate());
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return FluidStack.EMPTY;
         }
     }
 }

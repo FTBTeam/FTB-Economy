@@ -11,12 +11,14 @@ import java.util.Collection;
 
 public class MiscUtil {
     public static String friendlyAmount(long amount) {
-        if (amount < 1_000_000) {
+        if (amount <= 10_000) {
             return DecimalFormat.getNumberInstance().format(amount);
-        } else if (amount < 1_000_000_000) {
-            return String.format("%.2f M", amount / 1_000_000f);
+        } else if (amount <= 1_000_000) {
+            return String.format("%.2fK", amount / 1_000f);
+        } else if (amount <= 1_000_000_000) {
+            return String.format("%.2fM", amount / 1_000_000f);
         } else {
-            return String.format("%.2f B", amount / 1_000_000_000f);
+            return String.format("%.2fG", amount / 1_000_000_000f);
         }
     }
     

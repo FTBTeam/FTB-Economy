@@ -9,9 +9,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.ServerShop;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.Util;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
 import java.io.IOException;
@@ -24,38 +22,41 @@ import java.util.UUID;
 public class ServerShopImpl extends AbstractShop implements ServerShop {
     public static final String SERVER_PATH = "server";
 
-    private final List<RestockRule> restockRules;
-    private final Object2LongMap<TradeResource> lastRestock = new Object2LongOpenHashMap<>();
-
     public static final Codec<ServerShopImpl> CODEC = RecordCodecBuilder.create(
-            builder -> baseShopFields(builder).and(builder.group(
-                    RestockRule.CODEC.listOf().fieldOf("restock_rules").forGetter(s -> s.restockRules),
-                    Codec.STRING.fieldOf("display_name").forGetter(AbstractShop::getDisplayName)
-            )).apply(builder, ServerShopImpl::new)
+            builder -> baseShopFields(builder).and(
+                    ServerShopFields.CODEC.fieldOf("server").forGetter(s -> s.serverShopFields)
+            ).apply(builder, ServerShopImpl::new)
     );
 
-    public ServerShopImpl(UUID ownerId) {
-        super(ownerId);
+    private final ServerShopFields serverShopFields;
+    private final Object2LongMap<TradeResource> lastRestock = new Object2LongOpenHashMap<>();
 
-        this.restockRules = new ArrayList<>();
+    ServerShopImpl(UUID ownerId, String shortName, Component displayName) {
+        super(ownerId, displayName);
+
+        this.serverShopFields = new ServerShopFields(new ArrayList<>(), shortName);
     }
 
-    private ServerShopImpl(UUID ownerId, ResourceStore stock, ResourceStore paymentReceived, ResourceStore playerPending, Map<UUID, ResourceStore> reserved, Map<Long,TradeOfferImpl> offers, List<RestockRule> restockRules, String displayName) {
-        super(ownerId, stock, paymentReceived, playerPending, reserved, offers);
+    private ServerShopImpl(UUID ownerId, Component displayName, ResourceStore stock, ResourceStore paymentReceived, ResourceStore playerPending, Map<UUID, ResourceStore> reserved, Map<Long,TradeOfferImpl> offers, ServerShopFields serverShopFields) {
+        super(ownerId, displayName, stock, paymentReceived, playerPending, reserved, offers);
 
-        this.restockRules = new ArrayList<>(restockRules);
-        this.displayName = displayName;
+        this.serverShopFields = serverShopFields.deepCopy();
     }
 
     @Override
-    public String getDisplayName() {
+    public Component getDisplayName() {
         return displayName;
     }
 
     @Override
-    public void setDisplayName(String displayName) {
-        ShopManagerImpl.INSTANCE.updateServerShopName(this, this.displayName, displayName);
+    public String getShortName() {
+        return serverShopFields.shortName();
+    }
+
+    @Override
+    public void setDisplayName(Component displayName) {
         this.displayName = displayName;
+        needSave();
     }
 
     @Override
@@ -83,7 +84,7 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
         ResourceStore stock = getStock();
         long now = Util.getEpochMillis();
 
-        restockRules.forEach(rule -> {
+        serverShopFields.restockRules.forEach(rule -> {
             TradeResource key = rule.key();
             long stored = stock.getStoredAmount(key);
             if (stored < rule.maxAmount() && lastRestock.getLong(key) < now - rule.interval()) {
@@ -93,15 +94,22 @@ public class ServerShopImpl extends AbstractShop implements ServerShop {
         });
     }
 
-    public static ServerShopImpl fromNBT(CompoundTag tag, HolderLookup.Provider registryAccess) {
-        return CODEC.parse(registryAccess.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-    }
-
     public void onDeleted() {
         try {
             Files.delete(getSavePath());
         } catch (IOException e) {
             FTBEconomy.LOGGER.error("can't delete server shop file {}: {}", getSavePath(), e.getMessage());
         }
+    }
+
+    private record ServerShopFields(List<RestockRule> restockRules, String shortName) {
+        public static final Codec<ServerShopFields> CODEC = RecordCodecBuilder.create(builder -> builder.group(
+                RestockRule.CODEC.listOf().fieldOf("restock_rules").forGetter(ServerShopFields::restockRules),
+                Codec.STRING.fieldOf("short_name").forGetter(ServerShopFields::shortName)
+        ).apply(builder, ServerShopFields::new));
+        public ServerShopFields deepCopy() {
+            return new ServerShopFields(new ArrayList<>(restockRules), shortName);
+        }
+
     }
 }
