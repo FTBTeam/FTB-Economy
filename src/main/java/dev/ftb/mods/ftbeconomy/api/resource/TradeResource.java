@@ -11,7 +11,9 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.Lazy;
+import org.jetbrains.annotations.NotNull;
 
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -33,6 +35,8 @@ public interface TradeResource {
             .dispatch(TradeResource::type, Type::codec);
     StreamCodec<RegistryFriendlyByteBuf, TradeResource> STREAM_CODEC = ByteBufCodecs.registry(FTBEconomyRegistries.TRADE_RESOURCE_TYPE)
             .dispatch(TradeResource::type, Type::streamCodec);
+
+    Comparator<TradeResource> COMPARE_BY_DESC = Comparator.comparing(o -> o.getDescription().getString());
 
     /**
      * Get the type of this resource.

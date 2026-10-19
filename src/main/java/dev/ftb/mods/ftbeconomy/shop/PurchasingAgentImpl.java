@@ -102,7 +102,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
             return failed("ftbeconomy.message.basket.buyer_not_enough");
         }
 
-        ResourceStore sourceStore = offer.areOfferedResourcesInfinite() ? InfiniteResourceStore.INSTANCE : sellerShop.getStock();
+        ResourceStore sourceStore = offer.isInfiniteOffer() ? InfiniteResourceStore.INSTANCE : sellerShop.getStock();
         if (!sourceStore.moveResources(sellerShop.getReservedStore(buyerID), offer.offering().multipleOf(actualUnits))) {
             // attempt to move items from seller's stock to seller's reserved-for-player
             return failed("ftbeconomy.message.basket.seller_not_enough");
@@ -125,7 +125,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
         }
 
         int toRemove = Math.min(units, entry.units());
-        ResourceStore stock = offer.areOfferedResourcesInfinite() ? InfiniteResourceStore.INSTANCE : offer.getShop().getStock();
+        ResourceStore stock = offer.isInfiniteOffer() ? InfiniteResourceStore.INSTANCE : offer.getShop().getStock();
         ResourceStore reserved = offer.getShop().getReservedStore(buyerID);
         if (!reserved.moveResources(stock, offer.offering(), toRemove)) {
             // TODO better failure handling here
@@ -152,7 +152,7 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
         Set<TradeOffer> toRemove = new HashSet<>();
 
         shoppingBasket.forEach((offer, entry) -> {
-            ResourceStore stock = offer.areOfferedResourcesInfinite() ? InfiniteResourceStore.INSTANCE : offer.getShop().getStock();
+            ResourceStore stock = offer.isInfiniteOffer() ? InfiniteResourceStore.INSTANCE : offer.getShop().getStock();
             ResourceStore reserved = offer.getShop().getReservedStore(buyerID);
 
             // TODO it's possible for this to fail: stock could be too full, or reserved was somehow interfered with

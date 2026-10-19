@@ -88,6 +88,12 @@ public interface TradeResourceBundle {
         return FTBEconomyAPI.api().makeBundle(shipments);
     }
 
+    /**
+     * Convenience method to create a new trade bundle from a collection of shipments.
+     *
+     * @param shipments the shipments to include in the bundle
+     * @return a new resource bundle
+     */
     static TradeResourceBundle of(Shipment... shipments) {
         return FTBEconomyAPI.api().makeBundle(Arrays.asList(shipments));
     }

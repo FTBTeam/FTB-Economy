@@ -3,9 +3,7 @@ package dev.ftb.mods.ftbeconomy.api;
 import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.client.FTBEconomyClientAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
-import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
-import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
-import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
+import dev.ftb.mods.ftbeconomy.api.shop.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -137,23 +135,14 @@ public class FTBEconomyAPI {
             return getAccountManager().getOrCreatePlayerAccount(playerId).getSavingsBalance();
         }
 
-//        /**
-//         * Convenience method to get the shop for the given player.
-//         *
-//         * @param player the player
-//         * @return the player's shop
-//         */
-//        @NotNull
-//        default Shop getOrCreatePlayerShop(Player player) {
-//            return getOrCreatePlayerShop(player.getUUID(), );
-//        }
-
         /**
          * Convenience method to get or create the shop for the given player ID (who may be offline).
          *
          * @param playerId    the player ID
          * @param playerName  the player's printable name
          * @return the player's shop
+         * @apiNote this is primarily intended for creating a player's shop when they first connect to this server; in
+         * most cases, you should use {@link #getPlayerShop(Player)}.
          */
         PlayerShop getOrCreatePlayerShop(UUID playerId, String playerName);
 
@@ -175,14 +164,28 @@ public class FTBEconomyAPI {
          *
          * @param shipments the shipments
          * @return a new trade resource bundle containing the shipments
+         * @apiNote see also {@link TradeResourceBundle#of(Shipment...)} and {@link TradeResourceBundle#of(Collection)}
          */
         TradeResourceBundle makeBundle(Collection<Shipment> shipments);
 
+        /**
+         * Get the purchasing agent for the given server player. The purchasing agent is responsible for storing a
+         * shopping basket for the player, and handling the exchange of resources when a purchase is made.
+         *
+         * @param player the player
+         * @return the player's purchasing agent
+         */
         @NotNull
         default PurchasingAgent getPurchasingAgent(ServerPlayer player) {
             return getPurchasingAgent(player.getUUID());
         }
 
+        /**
+         * See {@link #getPurchasingAgent(ServerPlayer)}. This variant can be used when the player is offline.
+         *
+         * @param playerId the player's UUID
+         * @return the player's purchasing agent
+         */
         @NotNull
         PurchasingAgent getPurchasingAgent(UUID playerId);
 
@@ -206,5 +209,14 @@ public class FTBEconomyAPI {
          */
         TradeResource playerXPResource();
 
+        /**
+         * Create a trade based on the provided offer builder's settings. See also
+         * {@link TradeOffer#create(Shop, TradeResourceBundle, TradeResourceBundle)} and
+         * {@link TradeOffer#builder(Shop, TradeResourceBundle, TradeResourceBundle)}.
+         *
+         * @param builder the offer builder
+         * @return a new trader offer object
+         */
+        TradeOffer makeTradeOffer(TradeOffer.Builder builder);
     }
 }

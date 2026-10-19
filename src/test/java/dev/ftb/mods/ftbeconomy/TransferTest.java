@@ -30,11 +30,10 @@ public class TransferTest {
     @Test
     @DisplayName("Basic test for ResourceSource")
     public void source() {
-        TradeResourceBundle bundle = api.makeBundle(List.of(
+        TradeResourceBundle bundle = TradeResourceBundle.of(
                 Shipment.of(Common.DIAMOND, 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
-        ));
-
+        );
 
         Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
         Shop p3Shop = Shop.forPlayer(Common.PLAYER3_ID);
@@ -84,10 +83,10 @@ public class TransferTest {
     @Test
     @DisplayName("Test source -> sink transfers via TradeResourceBundle")
     public void transfer() {
-        TradeResourceBundle bundle = api.makeBundle(List.of(
+        TradeResourceBundle bundle = TradeResourceBundle.of(
                 Shipment.of(Common.DIAMOND, 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
-        ));
+        );
 
         Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
         Shop p2Shop = Shop.forPlayer(Common.PLAYER2_ID);
@@ -123,10 +122,10 @@ public class TransferTest {
     @Test
     @DisplayName("Test the ResourceStore#moveResources() method")
     void moveResources() {
-        TradeResourceBundle bundle = api.makeBundle(List.of(
+        TradeResourceBundle bundle = TradeResourceBundle.of(
                 Shipment.of(Common.DIAMOND, 1L),
                 Shipment.of(Common.STONE, 100_000L)
-        ));
+        );
 
         Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
         ResourceStore stock = p1Shop.getStock();

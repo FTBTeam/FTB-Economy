@@ -6,8 +6,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
+import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -95,14 +97,15 @@ public class PlayerShopCommands {
         ItemTradeResource main = new ItemTradeResource(player.getMainHandItem());
         ItemTradeResource off = new ItemTradeResource(player.getOffhandItem());
 
-        TradeResourceBundle offering = FTBEconomyAPI.api().makeBundle(List.of(
+        TradeResourceBundle offering = TradeResourceBundle.of(
                 new Shipment(main, player.getMainHandItem().getCount())
-        ));
-        TradeResourceBundle asking = FTBEconomyAPI.api().makeBundle(List.of(
+        );
+        TradeResourceBundle asking = TradeResourceBundle.of(
                 new Shipment(off, player.getOffhandItem().getCount())
-        ));
+        );
 
-        FTBEconomyAPI.api().getPlayerShop(player).addOffer(offering, asking, false).ifPresentOrElse(offer ->
+        PlayerShop playerShop = FTBEconomyAPI.api().getPlayerShop(player);
+        playerShop.addOffer(TradeOffer.create(playerShop, offering, asking)).ifPresentOrElse(offer ->
                         source.sendSuccess(() -> Component.translatable("ftbeconomy.commands.added_trade_offer", offer.getOfferId()), false),
                 () -> source.sendFailure(Component.translatable("ftbeconomy.commands.could_not_add_trade_offer"))
         );

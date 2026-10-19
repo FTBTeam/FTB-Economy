@@ -12,10 +12,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
-import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
-import dev.ftb.mods.ftbeconomy.api.shop.ServerShop;
-import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
+import dev.ftb.mods.ftbeconomy.api.shop.*;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
 import net.minecraft.commands.CommandBuildContext;
@@ -221,19 +218,19 @@ public class ServerShopCommands {
         ServerPlayer player = source.getPlayerOrException();
 
         ItemTradeResource main = new ItemTradeResource(player.getMainHandItem());
-        TradeResourceBundle offering = FTBEconomyAPI.api().makeBundle(List.of(
+        TradeResourceBundle offering = TradeResourceBundle.of(
                 new Shipment(main, player.getMainHandItem().getCount())
-        ));
+        );
 
         ItemTradeResource off = new ItemTradeResource(player.getOffhandItem());
-        TradeResourceBundle asking = FTBEconomyAPI.api().makeBundle(List.of(
+        TradeResourceBundle asking = TradeResourceBundle.of(
                 new Shipment(off, player.getOffhandItem().getCount())
-        ));
+        );
 
         ServerShop shop = FTBEconomyAPI.api().getShopManager().getServerShopByName(shopName)
                 .orElseThrow(() -> UNKNOWN_SHOP.create(shopName));
 
-        shop.addOffer(offering, asking, false).ifPresentOrElse(
+        shop.addOffer(TradeOffer.create(shop, offering, asking)).ifPresentOrElse(
                 offer -> source.sendSuccess(() -> Component.translatable("ftbeconomy.commands.added_trade_offer", offer.getOfferId()), false),
                 () -> source.sendFailure(Component.translatable("ftbeconomy.commands.could_not_add_trade_offer"))
         );

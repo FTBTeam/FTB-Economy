@@ -1,6 +1,5 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
-import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
@@ -15,10 +14,12 @@ import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -59,9 +60,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
     public void addWidgets() {
         super.addWidgets();
 
-        add(tradeListPanel);
-        add(scrollBar);
-        add(rightSidePanel);
+        addAll(tradeListPanel, scrollBar, rightSidePanel);
         if (shouldShowShopSelector() || isOwnShop()) {
             add(editToggleButton);
         }
@@ -122,8 +121,9 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         public void addWidgets() {
             List<TradeOfferWidget> entries = new ArrayList<>();
 
+            Player player = Minecraft.getInstance().player;
             SyncedResources.getOffers().values().forEach(offer -> {
-                if (matchFilter(offer.offering(), filter) || matchFilter(offer.asking(), filter)) {
+                if ((shopEditMode || offer.isGameStageOK(player)) && (matchFilter(offer.offering(), filter) || matchFilter(offer.asking(), filter))) {
                     TradeOfferWidget tw = shopEditMode ?
                             new TradeOfferWidget(this, offer, this::editOffer, this::requestWithdrawOffer) :
                             new TradeOfferWidget(this, offer);
@@ -174,8 +174,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
         private void editOffer(TradeOffer offer) {
             TradeOfferEditorModal.open(ShopScreen.this, offer,
-                    (asking, offering, infinite) ->
-                            PacketDistributor.sendToServer(new RequestUpdateOfferMessage(TradeOfferImpl.copyOf(offer, offering, asking, infinite))));
+                    updated -> PacketDistributor.sendToServer(new RequestUpdateOfferMessage(updated)));
         }
 
         private void requestWithdrawOffer(long offerId) {
@@ -235,13 +234,13 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         }
 
         private void openTradeCreationPanel() {
-            TradeOfferImpl newOffer = TradeOfferImpl.createClientside(menu.getShopId(),
-                    TradeResourceBundle.of(List.of()),
-                    TradeResourceBundle.of(List.of()),
-                    false
+            TradeOfferImpl newOffer = TradeOfferImpl.createClientside(0L, menu.getShopId(),
+                    TradeResourceBundle.of(), TradeResourceBundle.of(),
+                    false,
+                    ""
             );
-            TradeOfferEditorModal.open(ShopScreen.this, newOffer, (asking, offering, infinite) ->
-                    PacketDistributor.sendToServer(new RequestUpdateOfferMessage(TradeOfferImpl.createClientside(menu.getShopId(), offering, asking, infinite))));
+            TradeOfferEditorModal.open(ShopScreen.this, newOffer,
+                    updated -> PacketDistributor.sendToServer(new RequestUpdateOfferMessage(updated)));
         }
     }
 

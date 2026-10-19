@@ -27,11 +27,14 @@ public record RequestUpdateBasketMessage(long offerId, int adjustment) implement
         if (message.adjustment != 0 && context.player() instanceof ServerPlayer serverPlayer && serverPlayer.containerMenu instanceof ShopMenu shopMenu) {
             shopMenu.getConnectedShop().ifPresent(shop -> {
                 shop.getOfferById(message.offerId).ifPresentOrElse(offer -> {
-                    PurchasingAgent purchasingAgent = FTBEconomyAPI.api().getPurchasingAgent(serverPlayer);
-                    boolean ok = message.adjustment > 0 ?
-                            purchasingAgent.addToBasket(offer, message.adjustment) :
-                            purchasingAgent.removeFromBasket(offer, -message.adjustment);
-                    SyncBasketMessage.syncTo(serverPlayer, ok ? null : purchasingAgent.getLastProblem());
+                    if (offer.isGameStageOK(serverPlayer)) {
+                        // game stage should always be OK at this point, unless client is doing something naughty
+                        PurchasingAgent purchasingAgent = FTBEconomyAPI.api().getPurchasingAgent(serverPlayer);
+                        boolean ok = message.adjustment > 0 ?
+                                purchasingAgent.addToBasket(offer, message.adjustment) :
+                                purchasingAgent.removeFromBasket(offer, -message.adjustment);
+                        SyncBasketMessage.syncTo(serverPlayer, ok ? null : purchasingAgent.getLastProblem());
+                    }
                 }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown offer " + message.offerId).withStyle(ChatFormatting.RED), false));
             });
         }

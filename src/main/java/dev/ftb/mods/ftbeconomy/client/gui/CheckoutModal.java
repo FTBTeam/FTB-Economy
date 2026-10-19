@@ -85,7 +85,7 @@ public class CheckoutModal extends ModalPanel {
 
     @Override
     public void addWidgets() {
-        addAll(List.of(title, buyingLabel, buyingList, payingLabel, payingList, deliverOption, okButton, cancelButton));
+        addAll(title, buyingLabel, buyingList, payingLabel, payingList, deliverOption, okButton, cancelButton);
     }
 
     @Override

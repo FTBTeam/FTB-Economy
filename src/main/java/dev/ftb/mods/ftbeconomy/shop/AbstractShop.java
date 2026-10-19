@@ -8,7 +8,6 @@ import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
@@ -92,7 +91,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         this.displayName = displayName;
 
         index = new TradeOfferIndex(() -> tradeOffers);
-        tradeOffers.values().forEach(offer -> offer.setShopId(ownerId));
+        tradeOffers.values().forEach(offer -> offer.withShopId(ownerId));
     }
 
     protected Map<Long, TradeOfferImpl> getTradeOffers() {
@@ -161,18 +160,18 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     }
 
     @Override
-    public Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking, boolean infiniteOfferedResources) {
-        Preconditions.checkState(!infiniteOfferedResources || this.isServerShop(),
+    public Optional<TradeOffer> addOffer(TradeOffer offer) {
+        Preconditions.checkState(!offer.isInfiniteOffer() || this.isServerShop(),
                 "infinite offers can only be added to server shops!");
+        Preconditions.checkState(offer.getShop().getOwnerId().equals(getOwnerId()));
 
         if (tradeOffers.size() < FTBEconomyServerConfig.getMaxTradeOffers(ownerId)) {
-            TradeOfferImpl offer = TradeOfferImpl.createForShop(this, offering, asking, infiniteOfferedResources);
             TradeOfferEvent.BeforeAdd event = new TradeOfferEvent.BeforeAdd(offer);
             NeoForge.EVENT_BUS.post(event);
             if (event.isCanceled()) {
                 return Optional.empty();
             }
-            tradeOffers.put(offer.getOfferId(), offer);
+            tradeOffers.put(offer.getOfferId(), TradeOfferImpl.asImplementation(offer));
             needSave();
             NeoForge.EVENT_BUS.post(new TradeOfferEvent.AfterAdd(offer));
             return Optional.of(offer);
@@ -184,7 +183,7 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
     @Override
     public boolean updateOffer(TradeOffer offer) {
         if (tradeOffers.containsKey(offer.getOfferId())) {
-            tradeOffers.put(offer.getOfferId(), TradeOfferImpl.copyOf(offer));
+            tradeOffers.put(offer.getOfferId(), TradeOfferImpl.asImplementation(offer));
             needSave();
             NeoForge.EVENT_BUS.post(new TradeOfferEvent.AfterUpdate(offer));
             return true;

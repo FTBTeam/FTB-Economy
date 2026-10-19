@@ -2,7 +2,6 @@ package dev.ftb.mods.ftbeconomy.api.shop;
 
 import com.mojang.serialization.Codec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
-import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,14 +76,11 @@ public interface Shop {
      * Add a new trade offer to this shop. Adding the offer will fail if the shop has too many offers already (based
      * on server configuration), or if an identical offer already exists.
      *
-     * @param offering                 the resources being offered
-     * @param asking                   the resources being asked for in return
-     * @param infiniteOfferedResources if true, this offer is considered to have infinite resources in the shop stock;
-     *                                 only valid when added to server shops
-     * @return the new offer, or {@code Optional.empty()} if the offer could not be added
-     * @throws IllegalStateException if an infinite resources offer is added to a player shop
+     * @param offer@return the new offer, or {@code Optional.empty()} if the offer could not be added
+     * @throws IllegalStateException if an attempt is made to add an infinite resources offer, or an offer with a game stage,
+     *                               to a player shop
      */
-    Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking, boolean infiniteOfferedResources);
+    Optional<TradeOffer> addOffer(TradeOffer offer);
 
     /**
      * Update an existing offer with new trade bundle information. The offer ID in the supplied offer must match an
@@ -170,12 +166,6 @@ public interface Shop {
     }
 
     /**
-     * Do a full reset of this shop's contents and trade offers. Intended for setting up a predictable test environment.
-     */
-    @VisibleForTesting
-    void clearAll();
-
-    /**
      * Add the given player as an observer for the given resource store type in this shop. Any changes to this
      * resource store will cause a synchronization packet to be sent to that player's client. This should be called when
      * the player opens a GUI which needs to display levels for the given resource store.
@@ -193,6 +183,12 @@ public interface Shop {
      * @param type the resource store to stop observing
      */
     void removeObservingPlayer(ServerPlayer player, StoreType type);
+
+    /**
+     * Do a full reset of this shop's contents and trade offers. Intended for setting up a predictable test environment.
+     */
+    @VisibleForTesting
+    void clearAll();
 
     enum StoreType implements StringRepresentable {
         /**

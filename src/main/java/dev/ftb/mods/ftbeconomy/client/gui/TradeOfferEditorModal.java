@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.ShipmentsListPanel;
 import dev.ftb.mods.ftbeconomy.registry.ModTradeResourceKeyTypes;
+import dev.ftb.mods.ftbeconomy.shop.TradeOfferImpl;
 import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
@@ -18,28 +19,39 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
 
 public class TradeOfferEditorModal extends ModalPanel {
-    private final BundleEditorPanel buyPanel;
-    private final BundleEditorPanel sellPanel;
+    private static final Pattern STAGE_PAT = Pattern.compile("^[\\w-]+$");
+
+    private final BundleEditorPanel askPanel;
+    private final BundleEditorPanel offerPanel;
     private final ToggleableButton infinityButton;
     private final TextField infinityLabel;
+    private final TextField gameStageLabel;
+    private final TextBox gameStageBox;
     private final Callback callback;
     private final BottomPanel bottomPanel;
+    private final long offerId;
+    private final UUID shopId;
     private final boolean serverShop;
     private boolean infiniteResources;
 
-    public TradeOfferEditorModal(Panel panel, TradeResourceBundle buying, TradeResourceBundle selling, boolean infiniteResources, Callback callback) {
+    public TradeOfferEditorModal(Panel panel, TradeOffer offer, Callback callback) {
         super(panel);
 
-        buyPanel = new BundleEditorPanel(buying);
-        sellPanel = new BundleEditorPanel(selling);
+        offerId = offer.getOfferId();
+        shopId = offer.getShopId();
         this.callback = callback;
+
+        askPanel = new BundleEditorPanel(offer.asking());
+        offerPanel = new BundleEditorPanel(offer.offering());
         bottomPanel = new BottomPanel();
         serverShop = panel instanceof ShopScreen s && s.isServerShop();
         Icon blank = Icon.getIcon(Textures.BLANK);
-        infinityButton = new ToggleableButton(this, infiniteResources, blank.combineWith(Icons.ACCEPT), blank.combineWith(Icons.CANCEL),
+        infinityButton = new ToggleableButton(this, offer.isInfiniteOffer(), blank.combineWith(Icons.ACCEPT), blank.combineWith(Icons.CANCEL),
                 (b, val) -> this.infiniteResources = val)
                 .setEnabledText(Component.translatable("ftbeconomy.gui.infinite_offered.tooltip"))
                 .setDisabledText(Component.translatable("ftbeconomy.gui.infinite_offered.tooltip"));
@@ -53,11 +65,16 @@ public class TradeOfferEditorModal extends ModalPanel {
                 return super.mousePressed(button);
             }
         };
+        gameStageBox = new TextBox(this);
+        gameStageBox.setFilter(s -> STAGE_PAT.matcher(s).matches());
+        gameStageBox.setText(offer.getGameStage());
+        gameStageLabel = new TextField(this);
+        gameStageLabel.setText(Component.translatable("ftbeconomy.gui.required_stage"));
         infinityLabel.setText(Component.translatable("ftbeconomy.gui.infinite_offered"));
     }
 
     public static void open(Panel parent, TradeOffer offer, Callback callback) {
-        TradeOfferEditorModal c = new TradeOfferEditorModal(parent, offer.asking(), offer.offering(), offer.areOfferedResourcesInfinite(), callback);
+        TradeOfferEditorModal c = new TradeOfferEditorModal(parent, offer, callback);
         c.setExtraZlevel(200);
         c.getGui().pushModalPanel(c);
         c.setPos(
@@ -68,12 +85,9 @@ public class TradeOfferEditorModal extends ModalPanel {
 
     @Override
     public void addWidgets() {
-        add(buyPanel);
-        add(sellPanel);
-        add(bottomPanel);
+        addAll(askPanel, offerPanel, bottomPanel);
         if (serverShop) {
-            add(infinityButton);
-            add(infinityLabel);
+            addAll(infinityButton, infinityLabel, gameStageLabel, gameStageBox);
         }
     }
 
@@ -81,17 +95,21 @@ public class TradeOfferEditorModal extends ModalPanel {
     public void alignWidgets() {
         int panelW = Math.min(300, getWindow().getGuiScaledWidth() * 3 / 4);
 
-        int listHeight = buyPanel.shipmentsListPanel.getEntryHeight() * 6 + BundleEditorPanel.BUTTON_SIZE;
-        buyPanel.setPosAndSize(4, 15, panelW / 2 - 6, listHeight);
-        sellPanel.setPosAndSize(buyPanel.getPosX() + buyPanel.getWidth() + 4, 15, buyPanel.width, buyPanel.height);
+        int listHeight = askPanel.shipmentsListPanel.getEntryHeight() * 6 + BundleEditorPanel.BUTTON_SIZE;
+        askPanel.setPosAndSize(4, 15, panelW / 2 - 6, listHeight);
+        offerPanel.setPosAndSize(askPanel.getPosX() + askPanel.getWidth() + 4, 15, askPanel.width, askPanel.height);
 
-        infinityButton.setPosAndSize(4, buyPanel.getPosY() + buyPanel.getHeight() + 2, 16, 16);
+        infinityButton.setPosAndSize(4, askPanel.getPosY() + askPanel.getHeight() + 2, 16, 16);
         infinityLabel.setPos(infinityButton.getPosX() + infinityButton.getWidth() + 2, infinityButton.getPosY() + (infinityButton.getHeight() - getGui().getTheme().getFontHeight() + 1) / 2);
 
-        bottomPanel.setPosAndSize(0, infinityButton.getPosY() + infinityButton.getHeight() + 2, panelW, 30);
+        gameStageLabel.setPos(4, infinityButton.getPosY() + infinityButton.getHeight() + 4);
+        gameStageBox.setPosAndSize(gameStageLabel.getPosX() + gameStageLabel.getWidth() + 5, gameStageLabel.getPosY() - 3, 100, getGui().getTheme().getFontHeight() + 4);
 
-        buyPanel.alignWidgets();
-        sellPanel.alignWidgets();
+        int yPos = serverShop ? gameStageLabel.getPosY() + gameStageLabel.getHeight() + 5 : askPanel.getPosY() + askPanel.getHeight() + 2;
+        bottomPanel.setPosAndSize(0, yPos, panelW, 30);
+
+        askPanel.alignWidgets();
+        offerPanel.alignWidgets();
         bottomPanel.alignWidgets();
 
         setSize(panelW, bottomPanel.getPosY() + bottomPanel.getHeight());
@@ -101,8 +119,8 @@ public class TradeOfferEditorModal extends ModalPanel {
     public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
         super.draw(graphics, theme, x, y, w, h);
 
-        theme.drawString(graphics, Component.translatable("ftbeconomy.misc.asking"), buyPanel.getX(), buyPanel.getY() - theme.getFontHeight() - 2);
-        theme.drawString(graphics, Component.translatable("ftbeconomy.misc.offering"), sellPanel.getX(), sellPanel.getY() - theme.getFontHeight() - 2);
+        theme.drawString(graphics, Component.translatable("ftbeconomy.misc.asking"), askPanel.getX(), askPanel.getY() - theme.getFontHeight() - 2);
+        theme.drawString(graphics, Component.translatable("ftbeconomy.misc.offering"), offerPanel.getX(), offerPanel.getY() - theme.getFontHeight() - 2);
     }
 
     @Override
@@ -112,12 +130,12 @@ public class TradeOfferEditorModal extends ModalPanel {
 
     private void finished(boolean apply) {
         if (apply) {
-            if (buyPanel.isEmpty() || sellPanel.isEmpty()) {
+            if (askPanel.isEmpty() || offerPanel.isEmpty()) {
                 return;
             }
-            TradeResourceBundle b = TradeResourceBundle.of(buyPanel.shipmentsListPanel.getShipments());
-            TradeResourceBundle s = TradeResourceBundle.of(sellPanel.shipmentsListPanel.getShipments());
-            callback.accept(b, s, infiniteResources);
+            TradeResourceBundle ask = TradeResourceBundle.of(askPanel.shipmentsListPanel.getShipments());
+            TradeResourceBundle offer = TradeResourceBundle.of(offerPanel.shipmentsListPanel.getShipments());
+            callback.accept(TradeOfferImpl.createClientside(offerId, shopId, offer, ask, infiniteResources, gameStageBox.getText()));
         }
         getGui().closeModalPanel(this);
     }
@@ -234,7 +252,7 @@ public class TradeOfferEditorModal extends ModalPanel {
             super(TradeOfferEditorModal.this);
 
             okButton = SimpleTextButton.acceptBuilder(this, mb -> finished(true))
-                    .enabledWhen(() -> !buyPanel.isEmpty() && !sellPanel.isEmpty())
+                    .enabledWhen(() -> !askPanel.isEmpty() && !offerPanel.isEmpty())
                     .build();
             cancelButton = SimpleTextButton.cancel(this, mb -> finished(false));
         }
@@ -260,6 +278,7 @@ public class TradeOfferEditorModal extends ModalPanel {
 
     @FunctionalInterface
     public interface Callback {
-        void accept(TradeResourceBundle buying, TradeResourceBundle selling, boolean infiniteOfferedResources);
+        void accept(TradeOfferImpl newOffer);
+//        void accept(TradeResourceBundle buying, TradeResourceBundle selling, boolean infiniteOfferedResources, String gameStage);
     }
 }

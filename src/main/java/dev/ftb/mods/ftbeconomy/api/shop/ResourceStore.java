@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import javax.swing.event.ChangeListener;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -145,6 +146,9 @@ public interface ResourceStore {
         return shipment.amount() <= maxSlotSize() && maxSlotSize() - shipment.amount() >= getStoredAmount(shipment.resource());
     }
 
+    /**
+     * {@return true if this store contains no resources}
+     */
     boolean isEmpty();
 
     /**
@@ -154,6 +158,9 @@ public interface ResourceStore {
         return stream().toList();
     }
 
+    /**
+     * {@return a new stream of this store's resources}
+     */
     default Stream<Shipment> stream() {
         return getAllStored().entrySet().stream()
                 .filter(e -> e.getValue() > 0L)

@@ -51,9 +51,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
     public void addWidgets() {
         super.addWidgets();
 
-        add(resourceListPanel);
-        add(scrollBar);
-        add(rightSidePanel);
+        addAll(resourceListPanel, scrollBar, resourceListPanel);
     }
 
     @Override

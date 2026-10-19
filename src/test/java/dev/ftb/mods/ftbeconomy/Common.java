@@ -13,7 +13,6 @@ import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.jetbrains.annotations.UnknownNullability;
 
 import java.util.List;
 import java.util.Optional;
@@ -109,11 +108,10 @@ public class Common {
     }
 
     private static void addTestOfferServer1(ServerShop shop) {
-        shop.addOffer(
+        shop.addOffer(TradeOffer.create(shop,
                 TradeResourceBundle.of(Shipment.of(COBBLE, 64)),
-                TradeResourceBundle.of(Shipment.of(TradeResources.ftbCoin(), 2)),
-                true
-        );
+                TradeResourceBundle.of(Shipment.of(TradeResources.ftbCoin(), 2))
+        ));
     }
 
     static void addTestOffer1(Shop shop) {
@@ -124,7 +122,7 @@ public class Common {
                 Shipment.of(Common.DIAMOND, 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
         ));
-        Optional<TradeOffer> offer = shop.addOffer(offering, asking, false);
+        Optional<TradeOffer> offer = shop.addOffer(TradeOffer.create(shop, offering, asking));
         assertTrue(offer.isPresent());
     }
 
@@ -136,7 +134,7 @@ public class Common {
                 Shipment.of(Common.SWORD, 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 100_000L)
         ));
-        Optional<TradeOffer> offer = shop.addOffer(offering, asking, false);
+        Optional<TradeOffer> offer = shop.addOffer(TradeOffer.create(shop, offering, asking));
         assertTrue(offer.isPresent());
     }
 }

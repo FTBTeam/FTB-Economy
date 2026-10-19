@@ -86,7 +86,7 @@ public class TradeOfferWidget extends Panel {
         addAll(editMode ? List.of(editButton, withdrawButton) : List.of(addButton, removeButton));
 
         offer.offering().shipments().forEach(s -> offering.add(new ShipmentWidget(this, s)
-                .withInfiniteStock(offer.areOfferedResourcesInfinite())
+                .withInfiniteStock(offer.isInfiniteOffer())
                 .withStore(SyncedResources.getStore(Shop.StoreType.STOCK))));  // so GUI can show remaining stock
         addAll(offering);
 

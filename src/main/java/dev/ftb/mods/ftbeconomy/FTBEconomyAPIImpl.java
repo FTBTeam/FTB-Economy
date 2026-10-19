@@ -4,10 +4,7 @@ import dev.ftb.mods.ftbeconomy.account.AccountManagerImpl;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
-import dev.ftb.mods.ftbeconomy.api.shop.PlayerShop;
-import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
-import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
+import dev.ftb.mods.ftbeconomy.api.shop.*;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
@@ -15,6 +12,7 @@ import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResource;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
+import dev.ftb.mods.ftbeconomy.shop.TradeOfferImpl;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -83,6 +81,11 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     @Override
     public TradeResource playerXPResource() {
         return PlayerXPResource.INSTANCE;
+    }
+
+    @Override
+    public TradeOffer makeTradeOffer(TradeOffer.Builder builder) {
+        return TradeOfferImpl.createForShop(builder.shop, builder.offering, builder.asking, builder.infiniteOffer, builder.gameStage);
     }
 
     /*---------------------------------

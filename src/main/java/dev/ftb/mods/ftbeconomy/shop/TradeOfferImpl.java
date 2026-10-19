@@ -24,14 +24,16 @@ public class TradeOfferImpl implements TradeOffer {
             Codec.LONG.fieldOf("id").forGetter(TradeOffer::getOfferId),
             TradeResourceBundleImpl.CODEC.fieldOf("offering").forGetter(TradeOffer::offering),
             TradeResourceBundleImpl.CODEC.fieldOf("asking").forGetter(TradeOffer::asking),
-            Codec.BOOL.optionalFieldOf("infinite", false).forGetter(TradeOffer::areOfferedResourcesInfinite)
+            Codec.BOOL.optionalFieldOf("infinite", false).forGetter(TradeOffer::isInfiniteOffer),
+            Codec.STRING.optionalFieldOf("gamestage", "").forGetter(TradeOffer::getGameStage)
     ).apply(builder, TradeOfferImpl::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, TradeOffer> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, TradeOffer::getOfferId,
             TradeResourceBundleImpl.STREAM_CODEC, TradeOffer::offering,
             TradeResourceBundleImpl.STREAM_CODEC, TradeOffer::asking,
             UUIDUtil.STREAM_CODEC, offer -> offer.getShop().getOwnerId(),
-            ByteBufCodecs.BOOL, TradeOffer::areOfferedResourcesInfinite,
+            ByteBufCodecs.BOOL, TradeOffer::isInfiniteOffer,
+            ByteBufCodecs.STRING_UTF8, TradeOffer::getGameStage,
             TradeOfferImpl::new
     );
 
@@ -41,39 +43,38 @@ public class TradeOfferImpl implements TradeOffer {
     private final TradeResourceBundle asking;
     private final int hash;
     private final boolean infinite;
+    private final String gameStage;
     private UUID shopId;
 
-    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
+    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite, String gameStage) {
         this.id = id;
         this.offering = offering;
         this.asking = asking;
+        this.gameStage = gameStage;
+        this.infinite = infinite;
 
         hash = Objects.hash(id);
-        this.infinite = infinite;
     }
 
-    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, UUID shopId, boolean infinite) {
-        this(id, offering, asking, infinite);
+    private TradeOfferImpl(long id, TradeResourceBundle offering, TradeResourceBundle asking, UUID shopId, boolean infinite, String gameStage) {
+        this(id, offering, asking, infinite, gameStage);
 
         this.shopId = shopId;
     }
 
-    public static TradeOfferImpl createForShop(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
-        return new TradeOfferImpl(makeRandomId(shop), offering, asking, infinite).setShopId(shop.getOwnerId());
+    public static TradeOfferImpl createForShop(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite, String gameStage) {
+        return new TradeOfferImpl(makeRandomId(shop), offering, asking, infinite, gameStage).withShopId(shop.getOwnerId());
     }
 
-    public static TradeOfferImpl createClientside(UUID shopId, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
-        return new TradeOfferImpl(0, offering, asking, infinite).setShopId(shopId);
+    public static TradeOfferImpl createClientside(long offerId, UUID shopId, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite, String gameStage) {
+        return new TradeOfferImpl(offerId, offering, asking, infinite, gameStage).withShopId(shopId);
     }
 
-    public static TradeOfferImpl copyOf(TradeOffer offer) {
-        return new TradeOfferImpl(offer.getOfferId(), offer.offering(), offer.asking(), offer.areOfferedResourcesInfinite())
-                .setShopId(offer.getShopId());
-    }
-
-    public static TradeOffer copyOf(TradeOffer offer, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite) {
-        return new TradeOfferImpl(offer.getOfferId(), offering, asking, infinite)
-                .setShopId(offer.getShopId());
+    public static TradeOfferImpl asImplementation(TradeOffer offer) {
+        return offer instanceof TradeOfferImpl impl ?
+                impl :
+                new TradeOfferImpl(offer.getOfferId(), offer.offering(), offer.asking(), offer.isInfiniteOffer(), offer.getGameStage())
+                        .withShopId(offer.getShopId());
     }
 
     private static long makeRandomId(Shop shop) {
@@ -94,7 +95,7 @@ public class TradeOfferImpl implements TradeOffer {
         return FTBEconomyAPI.api().getShopManager().getShop(shopId).orElseThrow();
     }
 
-    public TradeOfferImpl setShopId(UUID shopId) {
+    public TradeOfferImpl withShopId(UUID shopId) {
         // called as soon as the offer is created, either from deserialization or directly
         // shopId is not a final field because it isn't serialized as part of the offer data
         Preconditions.checkState(this.shopId == null, "can't change shop ID after initial set!");
@@ -118,8 +119,13 @@ public class TradeOfferImpl implements TradeOffer {
     }
 
     @Override
-    public boolean areOfferedResourcesInfinite() {
+    public boolean isInfiniteOffer() {
         return infinite;
+    }
+
+    @Override
+    public String getGameStage() {
+        return gameStage;
     }
 
     @Override

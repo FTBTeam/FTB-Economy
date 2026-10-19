@@ -116,9 +116,7 @@ public class ShipmentsListPanel extends Panel {
         @Override
         public void addWidgets() {
             shipmentWidgets.clear();
-            shipmentStore.stream().sorted(Comparator.comparing(
-                    o -> o.resource().getDescription().getString())
-            ).forEach(shipment -> {
+            shipmentStore.stream().sorted(Shipment.COMPARE_BY_DESC).forEach(shipment -> {
                 ShipmentWidget sw = new ShipmentWidget(this, shipment)
                         .showDesc(true)
                         .showAmount(false)

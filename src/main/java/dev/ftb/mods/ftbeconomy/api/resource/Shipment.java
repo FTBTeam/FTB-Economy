@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import org.apache.commons.lang3.Validate;
 
+import java.util.Comparator;
 import java.util.UUID;
 
 /**
@@ -30,6 +31,9 @@ public record Shipment(TradeResource resource, long amount) {
             ByteBufCodecs.VAR_LONG, Shipment::amount,
             Shipment::new
     );
+
+    public static final Comparator<Shipment> COMPARE_BY_DESC
+            = Comparator.comparing(o -> o.resource().getDescription().getString());
 
     /**
      * Create a shipment from the given trade resource key and amount.

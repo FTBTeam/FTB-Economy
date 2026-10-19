@@ -33,10 +33,10 @@ public record RequestUpdateOfferMessage(TradeOffer offer) implements CustomPacke
     public static void handle(RequestUpdateOfferMessage message, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer serverPlayer && serverPlayer.containerMenu instanceof ShopMenu shopMenu) {
             shopMenu.getConnectedShop().ifPresent(shop -> {
-                if (message.offer.getShopId().equals(shop.getOwnerId()) && (shop.isServerShop() || !message.offer.areOfferedResourcesInfinite())) {
+                if (message.offer.getShopId().equals(shop.getOwnerId()) && (shop.isServerShop() || !message.offer.isInfiniteOffer())) {
                     if (message.offer.getOfferId() == 0L) {
                         // adding a new offer
-                        shop.addOffer(message.offer.offering(), message.offer.asking(), message.offer.areOfferedResourcesInfinite()).ifPresent(newOffer ->
+                        shop.addOffer(message.offer).ifPresent(newOffer ->
                                 PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(newOffer), SyncOp.UPDATE))
                         );
                     } else {

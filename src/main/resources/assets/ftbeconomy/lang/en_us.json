@@ -50,5 +50,6 @@
   "ftbeconomy.gui.deliver_to.player": "Player",
   "ftbeconomy.gui.deliver_to.player.tooltip": "Goods will be delivered direct to you if possible,\nand to your Receiving Station if not.",
   "ftbeconomy.gui.deliver_to.receiving": "Receiving Station",
-  "ftbeconomy.gui.deliver_to.receiving.tooltip": "Goods will be delivered to your Receiving Station."
+  "ftbeconomy.gui.deliver_to.receiving.tooltip": "Goods will be delivered to your Receiving Station.",
+  "ftbeconomy.gui.required_stage": "Required Game Stage"
 }
