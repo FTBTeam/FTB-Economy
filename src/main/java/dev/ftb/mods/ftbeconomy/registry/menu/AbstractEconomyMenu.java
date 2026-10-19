@@ -3,10 +3,16 @@ package dev.ftb.mods.ftbeconomy.registry.menu;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
+import dev.ftb.mods.ftbeconomy.shop.AbstractShop;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -14,23 +20,24 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
 
 public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> extends AbstractContainerMenu {
-    @Nullable
     protected T blockEntity;
     protected int playerSlotsStart;
     private final UUID shopId;
     private final boolean isServerShop;
     private Component shopDisplayName = Component.empty();
+    private final Source source;
 
     public AbstractEconomyMenu(MenuType type, int windowId, Inventory invPlayer, RegistryFriendlyByteBuf extraData) {
-        // see AbstractEconomyBlockEntity#writeMenuData() for corresponding network write
+        // see writeMenuData() for corresponding network write
         this(type, windowId, invPlayer,
-                extraData.readOptional(b -> b.readBlockPos()),
+                Source.STREAM_CODEC.decode(extraData),
                 extraData.readUUID(),
                 extraData.readBoolean()
         );
@@ -40,22 +47,33 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         addSlots(invPlayer);
     }
 
-    protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, @SuppressWarnings("OptionalUsedAsFieldOrParameterType") Optional<BlockPos> pos, UUID shopId, boolean isServerShop) {
+    @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+    public static void writeMenuData(RegistryFriendlyByteBuf buf, Source source, Optional<Shop> shop) {
+        // see AbstractEconomyMenu ctor for corresponding read
+        Source.STREAM_CODEC.encode(buf, source);
+        buf.writeUUID(shop.map(Shop::getOwnerId).orElse(Util.NIL_UUID));
+        buf.writeBoolean(shop.map(Shop::isServerShop).orElse(false));
+        ComponentSerialization.STREAM_CODEC.encode(buf, shop.map(Shop::getDisplayName).orElse(AbstractShop.UNKNOWN_NAME));
+    }
+
+    protected AbstractEconomyMenu(@Nullable MenuType<?> menuType, int id, Inventory inventory, Source source, UUID shopId, boolean isServerShop) {
         super(menuType, id);
 
+        this.source = source;
         this.shopId = shopId;
         this.isServerShop = isServerShop;
 
-        if (pos.isPresent()) {
-            BlockEntity te0 = inventory.player.level().getBlockEntity(pos.get());
-            if (te0 instanceof AbstractEconomyBlockEntity) {
-                //noinspection unchecked
-                blockEntity = (T) te0;  // should be safe: T extends AbstractEconomyBlockEntity, and we're doing an instanceof
-            } else {
-                blockEntity = null;
+        switch (source.type) {
+            case BLOCK -> {
+                BlockEntity te0 = inventory.player.level().getBlockEntity(source.pos);
+                if (te0 instanceof AbstractEconomyBlockEntity) {
+                    //noinspection unchecked
+                    blockEntity = (T) te0;  // should be safe: T extends AbstractEconomyBlockEntity, and we're doing an instanceof
+                } else {
+                    blockEntity = null;
+                }
             }
-        } else {
-            blockEntity = null;
+            default -> {}
         }
 
         addSlots(inventory);
@@ -140,11 +158,41 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
 
     @Override
     public boolean stillValid(Player player) {
-        return blockEntity.isGuiUseableByPlayer(player);
+        return blockEntity == null || blockEntity.isGuiUseableByPlayer(player);
     }
 
     @Nullable
     public T getBlockEntity() {
         return blockEntity;
+    }
+
+    public Source getSource() {
+        return source;
+    }
+
+    // indicates how the shop was opened
+    public record Source(Type type, BlockPos pos, int entityId, InteractionHand hand) {
+        public static final StreamCodec<FriendlyByteBuf, Source> STREAM_CODEC = StreamCodec.composite(
+                NeoForgeStreamCodecs.enumCodec(Type.class), Source::type,
+                BlockPos.STREAM_CODEC, Source::pos,
+                ByteBufCodecs.INT, Source::entityId,
+                NeoForgeStreamCodecs.enumCodec(InteractionHand.class), Source::hand,
+                Source::new
+        );
+
+        public static Source blockEntity(BlockPos blockPos) {
+            return new Source(Type.BLOCK, blockPos, 0, InteractionHand.MAIN_HAND);
+        }
+
+        public static Source command() {
+            return new Source(Type.COMMAND, BlockPos.ZERO, 0, InteractionHand.MAIN_HAND);
+        }
+
+        public enum Type {
+            BLOCK,
+            ENTITY,
+            ITEM,
+            COMMAND
+        }
     }
 }

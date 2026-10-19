@@ -184,6 +184,6 @@ public enum ShopManagerImpl implements ShopManager {
     public Collection<String> allServerShopNames(boolean ids) {
         return ids ?
                 serverShops.keySet().stream().map(UUID::toString).sorted().toList() :
-                byShortName.keySet().stream().map(s -> "\"" + s + "\"").sorted().toList();
+                byShortName.keySet().stream().sorted().toList();
     }
 }

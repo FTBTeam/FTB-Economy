@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.*;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -16,6 +17,7 @@ import static net.minecraft.commands.Commands.literal;
 public class FTBEconomyCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal(FTBEconomy.MOD_ID)
+                .requires(cs -> cs.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(literal("playeraccount")
                         .then(AccountCommands.makeAccountBalanceCommands())
                         .then(AccountCommands.makeAddStockCommands())
@@ -29,8 +31,9 @@ public class FTBEconomyCommands {
                         .then(ServerShopCommands.makeDeleteCommand())
                         .then(ServerShopCommands.makeDisplayNameCommand(event.getBuildContext()))
                         .then(ServerShopCommands.makeListCommand())
-                        .then(ServerShopCommands.makeShowCommands())
-                        .then(ServerShopCommands.makeTradeCommands())
+                        .then(ServerShopCommands.makeShowCommand())
+                        .then(ServerShopCommands.makeTradeCommand())
+                        .then(ServerShopCommands.makeOpenCommand())
                 )
         );
     }

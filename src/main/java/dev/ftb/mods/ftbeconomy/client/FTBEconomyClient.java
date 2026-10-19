@@ -37,7 +37,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -50,6 +49,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -149,7 +149,7 @@ public class FTBEconomyClient implements FTBEconomyClientAPI {
         }
     }
 
-    public static void showShopSelectionMenu(BlockPos pos, List<String> shopNames) {
+    public static void showShopSelectionMenu(Map<String, UUID> shopNames) {
         AbstractEconomyScreen<?,?> screen = ClientUtils.getCurrentGuiAs(AbstractEconomyScreen.class);
         if (screen != null) {
             screen.showShopSelectionPanel(shopNames);

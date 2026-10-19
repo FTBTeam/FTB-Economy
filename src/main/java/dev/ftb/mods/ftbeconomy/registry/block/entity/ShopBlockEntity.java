@@ -5,6 +5,8 @@ import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
+import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
+import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
 import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
 import net.minecraft.core.BlockPos;
@@ -38,22 +40,24 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return getConnectedShop().map(shop -> new ShopMenu(i, inventory, getBlockPos(), shop)).orElse(null);
+        return getConnectedShop().map(shop -> new ShopMenu(i, inventory, Source.blockEntity(getBlockPos()), shop)).orElse(null);
     }
 
     @Override
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
-        getConnectedShop().ifPresent(shop -> {
-                    shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
-                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE_ALL));
-                    PacketDistributor.sendToPlayer(serverPlayer, SyncResourcesMessage.create(shop.getStock(), List.of()));
-                    SyncBasketMessage.syncTo(serverPlayer);
-                }
-        );
+        getConnectedShop().ifPresent(shop -> syncToClient(serverPlayer, shop));
+    }
+
+    public static void syncToClient(ServerPlayer serverPlayer, Shop shop) {
+        shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
+        PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE_ALL));
+        PacketDistributor.sendToPlayer(serverPlayer, SyncResourcesMessage.create(shop.getStock(), List.of()));
+        SyncBasketMessage.syncTo(serverPlayer);
     }
 
     @Override
     public boolean hasPermissionToUse(ServerPlayer serverPlayer) {
         return true;
     }
+
 }

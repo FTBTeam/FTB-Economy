@@ -18,8 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class StockManagerMenu extends AbstractEconomyMenu<StockManagerBlockEntity> {
-    public StockManagerMenu(int id, Inventory inventory, BlockPos pos, Shop shop) {
-        super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, Optional.ofNullable(pos), shop.getOwnerId(), shop.isServerShop());
+    public StockManagerMenu(int id, Inventory inventory, Source source, Shop shop) {
+        super(ModMenuTypes.STOCK_MANAGER.get(), id, inventory, source, shop.getOwnerId(), shop.isServerShop());
     }
 
     public StockManagerMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {

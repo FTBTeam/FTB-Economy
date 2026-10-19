@@ -13,11 +13,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /**
  * Sent by server in response to a RequestGUIChangeMessage with op = OPEN_ADD_TRADE or OPEN_BASKET
  */
-public record OpenNonMenuScreenMessage(BlockPos pos, RequestGUIChangeMessage.OpenOp op) implements CustomPacketPayload {
+public record OpenNonMenuScreenMessage(BlockPos pos, RequestShopList.OpenOp op) implements CustomPacketPayload {
     static final Type<OpenNonMenuScreenMessage> TYPE = new Type<>(FTBEconomyAPI.id("open_non_menu_screen"));
     static final StreamCodec<FriendlyByteBuf, OpenNonMenuScreenMessage> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, OpenNonMenuScreenMessage::pos,
-            NeoForgeStreamCodecs.enumCodec(RequestGUIChangeMessage.OpenOp.class), OpenNonMenuScreenMessage::op,
+            NeoForgeStreamCodecs.enumCodec(RequestShopList.OpenOp.class), OpenNonMenuScreenMessage::op,
             OpenNonMenuScreenMessage::new
     );
 

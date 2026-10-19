@@ -15,8 +15,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBlockEntity> {
-    public ReceivingStationMenu(int id, Inventory inventory, BlockPos pos, Shop shop) {
-        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, Optional.ofNullable(pos), shop.getOwnerId(), shop.isServerShop());
+    public ReceivingStationMenu(int id, Inventory inventory, Source source, Shop shop) {
+        super(ModMenuTypes.RECEIVING_STATION.get(), id, inventory, source, shop.getOwnerId(), shop.isServerShop());
     }
 
     public ReceivingStationMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buf) {

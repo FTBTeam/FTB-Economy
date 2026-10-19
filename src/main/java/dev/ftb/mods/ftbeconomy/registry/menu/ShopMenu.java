@@ -12,8 +12,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public class ShopMenu extends AbstractEconomyMenu<ShopBlockEntity> {
-    public ShopMenu(int id, Inventory inventory, BlockPos pos, Shop shop) {
-        super(ModMenuTypes.SHOP.get(), id, inventory, Optional.ofNullable(pos), shop.getOwnerId(), shop.isServerShop());
+    public ShopMenu(int id, Inventory inventory, Source source, Shop shop) {
+        super(ModMenuTypes.SHOP.get(), id, inventory, source, shop.getOwnerId(), shop.isServerShop());
     }
 
     public ShopMenu(int windowId, Inventory invPlayer, RegistryFriendlyByteBuf extraData) {
@@ -24,4 +24,5 @@ public class ShopMenu extends AbstractEconomyMenu<ShopBlockEntity> {
     protected void addSlots(Inventory inventory) {
         // no slots to add
     }
+
 }

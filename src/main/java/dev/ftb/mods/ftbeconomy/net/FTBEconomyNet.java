@@ -18,10 +18,10 @@ public class FTBEconomyNet {
 		registrar.playToClient(OpenShopSelectMessage.TYPE, OpenShopSelectMessage.STREAM_CODEC, OpenShopSelectMessage::handle);
 		registrar.playToClient(SyncPlayerBalanceMessage.TYPE, SyncPlayerBalanceMessage.STREAM_CODEC, SyncPlayerBalanceMessage::handle);
 
-		registrar.playToServer(ChangeShopMessage.TYPE, ChangeShopMessage.STREAM_CODEC, ChangeShopMessage::handle);
+		registrar.playToServer(RequestChangeShopMessage.TYPE, RequestChangeShopMessage.STREAM_CODEC, RequestChangeShopMessage::handle);
 		registrar.playToServer(EjectStockMessage.TYPE, EjectStockMessage.STREAM_CODEC, EjectStockMessage::handle);
 		registrar.playToServer(ExtractStockMessage.TYPE, ExtractStockMessage.STREAM_CODEC, ExtractStockMessage::handle);
-		registrar.playToServer(RequestGUIChangeMessage.TYPE, RequestGUIChangeMessage.STREAM_CODEC, RequestGUIChangeMessage::handle);
+		registrar.playToServer(RequestShopList.TYPE, RequestShopList.STREAM_CODEC, RequestShopList::handle);
 		registrar.playToServer(RequestWithdrawOfferMessage.TYPE, RequestWithdrawOfferMessage.STREAM_CODEC, RequestWithdrawOfferMessage::handle);
 		registrar.playToServer(RequestUpdateBasketMessage.TYPE, RequestUpdateBasketMessage.STREAM_CODEC, RequestUpdateBasketMessage::handle);
 		registrar.playToServer(RequestUpdateOfferMessage.TYPE, RequestUpdateOfferMessage.STREAM_CODEC, RequestUpdateOfferMessage::handle);

@@ -5,6 +5,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
+import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
 import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
 import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
@@ -25,7 +26,6 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
@@ -49,13 +49,13 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return getConnectedShop().map(shop -> new ReceivingStationMenu(i, inventory, getBlockPos(), shop)).orElse(null);
+        return getConnectedShop().map(shop -> new ReceivingStationMenu(i, inventory, Source.blockEntity(getBlockPos()), shop)).orElse(null);
     }
 
     @Override
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
-            SyncResourcesMessage.sync(serverPlayer, shop.getPaymentReceivedStore(), List.of());
+            SyncResourcesMessage.sync(serverPlayer, shop.getPaymentReceivedStore());
             shop.addObservingPlayer(serverPlayer, Shop.StoreType.PAYMENT_RECEIVED);
         });
     }

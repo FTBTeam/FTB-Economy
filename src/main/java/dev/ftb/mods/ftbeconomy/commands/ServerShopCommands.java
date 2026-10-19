@@ -13,21 +13,30 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.*;
+import dev.ftb.mods.ftbeconomy.registry.block.entity.ShopBlockEntity;
+import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
+import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
 import dev.ftb.mods.ftbeconomy.shop.ShopManagerImpl;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.UuidArgument;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -41,7 +50,7 @@ public class ServerShopCommands {
 
     static LiteralArgumentBuilder<CommandSourceStack> makeCreateCommand(CommandBuildContext buildContext) {
         return literal("create")
-                .then(argument("name", StringArgumentType.string())
+                .then(argument("name", StringArgumentType.word())
                         .then(argument("display_name", ComponentArgument.textComponent(buildContext))
                                 .executes(ctx -> createServerShop(
                                         ctx.getSource(),
@@ -55,7 +64,7 @@ public class ServerShopCommands {
     public static LiteralArgumentBuilder<CommandSourceStack> makeDeleteCommand() {
         return literal("delete")
                 .then(literal("name")
-                        .then(argument("name", StringArgumentType.string())
+                        .then(argument("name", StringArgumentType.word())
                                 .suggests((ctx, builder) -> suggestServerShops(false, builder))
                                 .executes(ctx -> deleteServerShop(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
                         )
@@ -75,7 +84,7 @@ public class ServerShopCommands {
 
     static LiteralArgumentBuilder<CommandSourceStack> makeDisplayNameCommand(CommandBuildContext buildContext) {
         return literal("display_name")
-                .then(argument("name", StringArgumentType.string())
+                .then(argument("name", StringArgumentType.word())
                         .then(argument("new_display", ComponentArgument.textComponent(buildContext))
                                 .suggests((ctx, builder) -> suggestServerShops(false, builder))
                                 .executes(ctx -> setServerShopDisplayName(
@@ -87,9 +96,9 @@ public class ServerShopCommands {
                 );
     }
 
-    static LiteralArgumentBuilder<CommandSourceStack> makeShowCommands() {
+    static LiteralArgumentBuilder<CommandSourceStack> makeShowCommand() {
         return literal("show")
-                .then(argument("shop_name", StringArgumentType.string())
+                .then(argument("shop_name", StringArgumentType.word())
                         .suggests((ctx, builder) -> suggestServerShops(false, builder))
                         .then(literal("stock")
                                 .executes(ctx -> showResourceStore(ctx.getSource(), getShopName(ctx), Shop::getStock))
@@ -111,9 +120,9 @@ public class ServerShopCommands {
                 );
     }
 
-    static LiteralArgumentBuilder<CommandSourceStack> makeTradeCommands() {
+    static LiteralArgumentBuilder<CommandSourceStack> makeTradeCommand() {
         return literal("offers")
-                .then(argument("shop_name", StringArgumentType.string())
+                .then(argument("shop_name", StringArgumentType.word())
                         .suggests((ctx, builder) -> suggestServerShops(false, builder))
                         .then(literal("add")
                                 .then(literal("test")
@@ -129,6 +138,26 @@ public class ServerShopCommands {
                                 )
                         )
                 );
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> makeOpenCommand() {
+        return literal("open")
+                .then(argument("shop_name", StringArgumentType.word())
+                        .suggests((ctx, builder) -> suggestServerShops(false, builder))
+                        .executes(ctx -> openServerShop(ctx.getSource(), getShopName(ctx)))
+                );
+    }
+
+    private static int openServerShop(CommandSourceStack source, String shopName) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        return FTBEconomyAPI.api().getShopManager().getServerShopByName(shopName).map(shop -> {
+            ShopBlockEntity.syncToClient(player, shop);
+            player.openMenu(new ShopMenuProvider(shop));
+            return Command.SINGLE_SUCCESS;
+        }).orElseGet(() -> {
+            source.sendFailure(Component.literal("unknown shop: " + shopName).withStyle(ChatFormatting.RED));
+            return 0;
+        });
     }
 
     private static int listServerShops(CommandSourceStack source) {
@@ -165,16 +194,6 @@ public class ServerShopCommands {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int setServerShopDisplayName(CommandSourceStack source, String name, Component newDisplayName) {
-        ShopManager shopManager = FTBEconomyAPI.api().getShopManager();
-        shopManager.getServerShopByName(name).ifPresentOrElse(shop -> {
-                    shop.setDisplayName(newDisplayName);
-                    source.sendSuccess(() -> Component.literal("Server shop deleted: id = " + shop.getOwnerId()), false);
-                },
-                () -> source.sendFailure(Component.literal("Unknown server shop: " + name)));
-        return Command.SINGLE_SUCCESS;
-    }
-
     private static int deleteServerShop(CommandSourceStack source, UUID id) {
         ShopManager shopManager = FTBEconomyAPI.api().getShopManager();
         shopManager.getServerShop(id).ifPresentOrElse(shop -> {
@@ -183,6 +202,16 @@ public class ServerShopCommands {
                 },
                 () -> source.sendFailure(Component.literal("Unknown server shop: " + id)));
         return 1;
+    }
+
+    private static int setServerShopDisplayName(CommandSourceStack source, String name, Component newDisplayName) {
+        ShopManager shopManager = FTBEconomyAPI.api().getShopManager();
+        shopManager.getServerShopByName(name).ifPresentOrElse(shop -> {
+                    shop.setDisplayName(newDisplayName);
+                    source.sendSuccess(() -> Component.literal("Server shop display name updated: id = " + shop.getOwnerId()), false);
+                },
+                () -> source.sendFailure(Component.literal("Unknown server shop: " + name)));
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int showResourceStore(CommandSourceStack source, String shopName, Function<Shop, ResourceStore> storeGetter) throws CommandSyntaxException {
@@ -244,5 +273,22 @@ public class ServerShopCommands {
 
     private static String getShopName(CommandContext<CommandSourceStack> ctx) {
         return StringArgumentType.getString(ctx, "shop_name");
+    }
+
+    private record ShopMenuProvider(ServerShop shop) implements MenuProvider {
+        @Override
+        public Component getDisplayName() {
+            return Component.translatable("ftbeconomy.misc.server_shop");
+        }
+
+        @Override
+        public AbstractContainerMenu createMenu(int windowId, Inventory inv, Player player) {
+            return new ShopMenu(windowId, inv, AbstractEconomyMenu.Source.command(), shop);
+        }
+
+        @Override
+        public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+            ShopMenu.writeMenuData(buffer, AbstractEconomyMenu.Source.command(), Optional.of(shop));
+        }
     }
 }

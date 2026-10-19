@@ -1,10 +1,11 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
-import dev.ftb.mods.ftbeconomy.net.ChangeShopMessage;
-import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage;
-import dev.ftb.mods.ftbeconomy.net.RequestGUIChangeMessage.OpenOp;
+import com.mojang.authlib.GameProfile;
+import dev.ftb.mods.ftbeconomy.net.RequestChangeShopMessage;
+import dev.ftb.mods.ftbeconomy.net.RequestShopList;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
+import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.*;
@@ -14,16 +15,13 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntity, M extends AbstractEconomyMenu<BE>>
         extends BaseMenuScreen<M>
@@ -42,8 +40,11 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         blockEntity = menu.getBlockEntity();
         this.title = title;
 
-        shopSelectorBtn = new SimpleButton(this, Component.translatable("ftbeconomy.gui.select_shop"), Icons.SETTINGS.withBorder(Color4I.DARK_GRAY, true), (b, mb) ->
-                PacketDistributor.sendToServer(new RequestGUIChangeMessage(Optional.of(blockEntity.getBlockPos()), OpenOp.OPEN_SHOP_SELECT))
+        shopSelectorBtn = new SimpleButton(this, Component.translatable("ftbeconomy.gui.select_shop"), Icons.SETTINGS.withBorder(Color4I.DARK_GRAY, true), (b, mb) -> {
+            if (blockEntity != null) {
+                PacketDistributor.sendToServer(RequestShopList.INSTANCE);
+            }
+        }
         );
     }
 
@@ -100,28 +101,26 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         problemTimer = 60;
     }
 
-    public void showShopSelectionPanel(List<String> shopNames) {
+    public void showShopSelectionPanel(Map<String, UUID> shopNames) {
         if (shouldShowShopSelector()) {
-            String playerName = Minecraft.getInstance().player.getGameProfile().getName();
+            GameProfile gameProfile = Minecraft.getInstance().player.getGameProfile();
 
             ContextMenu menu = new ContextMenu(this, Util.make(new ArrayList<>(), list -> {
-                list.add(new ContextMenuItem(Component.literal(playerName), Icons.PLAYER,
-                        btn -> sendShopChange(playerName, false)));
-                shopNames.forEach(name -> list.add(new ContextMenuItem(Component.literal(name), Icons.GLOBE,
-                        btn -> sendShopChange(name, true))));
+                list.add(new ContextMenuItem(Component.literal(gameProfile.getName()), Icons.PLAYER,
+                        btn -> sendShopChange(gameProfile.getId(), false)));
+                shopNames.keySet().stream().sorted().forEach(name ->
+                        list.add(new ContextMenuItem(Component.literal(name), Icons.GLOBE, btn ->
+                                sendShopChange(shopNames.get(name), true))));
             }));
 
             pushModalPanel(menu);
-            if (shopSelectorBtn != null) {
-                menu.setPos(shopSelectorBtn.getPosX(), shopSelectorBtn.getPosY() + shopSelectorBtn.height + 1);
-            }
+            menu.setPos(shopSelectorBtn.getPosX(), shopSelectorBtn.getPosY() + shopSelectorBtn.height + 1);
         }
     }
 
-    private void sendShopChange(String shopName, boolean isServer) {
-        if (!shopName.equals(menu.getShopDisplayName())) {
-            BlockPos pos = blockEntity == null ? null : blockEntity.getBlockPos();
-            PacketDistributor.sendToServer(new ChangeShopMessage(shopName, isServer, Optional.ofNullable(pos)));
+    private void sendShopChange(UUID shopId, boolean isServer) {
+        if (!shopId.equals(menu.getShopId())) {
+            PacketDistributor.sendToServer(new RequestChangeShopMessage(shopId, isServer));
         }
     }
 
@@ -135,7 +134,10 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
 
     public boolean shouldShowShopSelector() {
         Player player = Minecraft.getInstance().player;
-        return player != null && player.hasPermissions(Commands.LEVEL_GAMEMASTERS) && player.isCreative();
+        return player != null
+                && player.hasPermissions(Commands.LEVEL_GAMEMASTERS)
+                && player.isCreative()
+                && menu.getSource().type() != Source.Type.COMMAND;
     }
 
     public boolean isOwnShop() {

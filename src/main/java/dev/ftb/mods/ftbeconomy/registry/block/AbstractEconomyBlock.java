@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.registry.block;
 
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
+import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 public abstract class AbstractEconomyBlock extends Block implements EntityBlock {
     public AbstractEconomyBlock(Properties properties) {
