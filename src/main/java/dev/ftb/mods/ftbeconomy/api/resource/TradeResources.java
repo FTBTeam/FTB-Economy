@@ -1,7 +1,9 @@
 package dev.ftb.mods.ftbeconomy.api.resource;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public interface TradeResources {
@@ -19,6 +21,10 @@ public interface TradeResources {
         return FTBEconomyAPI.api().makeItemResource(stack);
     }
 
+    static TradeResource item(Item item) {
+        return item(item.getDefaultInstance());
+    }
+
     /**
      * Create a fluid resource for keying in {@link dev.ftb.mods.ftbeconomy.api.shop.ResourceStore}
      * and related objects. The fluid ID and possible data components of the supplied fluid stack are used to make the
@@ -31,6 +37,10 @@ public interface TradeResources {
      */
     static TradeResource fluid(FluidStack stack) {
         return FTBEconomyAPI.api().makeFluidResource(stack);
+    }
+
+    static TradeResource fluid(Fluid fluid) {
+        return fluid(new FluidStack(fluid, 1));
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.resource;
 
+import dev.ftb.mods.ftbeconomy.api.resource.ResourceSink;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
@@ -13,7 +14,7 @@ public enum InfiniteResourceStore implements ResourceStore {
 
     @Override
     public long getStoredAmount(TradeResource resource) {
-        return resource.naturalStackSize();
+        return Long.MAX_VALUE / 2;  // a bit kludgy...
     }
 
     @Override
@@ -42,12 +43,24 @@ public enum InfiniteResourceStore implements ResourceStore {
 
     @Override
     public boolean moveResources(ResourceStore other, Shipment shipment, int units) {
-        return ResourceStoreImpl.moveShipment(this, other, shipment, units);
+        return other.adjustStock(shipment.resource(), shipment.amount());
     }
 
     @Override
     public boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units) {
-        return ResourceStoreImpl.moveBundle(this, other, bundle, units);
+        ResourceSink sink = new StorageSourceSink(other);
+        sink.startTransaction();
+        int moved = 0;
+        for (Shipment shipment : bundle.shipments()) {
+            if (sink.insertResources(shipment)) {
+                moved++;
+            } else {
+                break;
+            }
+        }
+        boolean ok = moved == bundle.shipments().size();
+        sink.endTransaction(ok);
+        return ok;
     }
 
     @Override

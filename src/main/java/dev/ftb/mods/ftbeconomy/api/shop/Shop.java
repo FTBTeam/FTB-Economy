@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.VisibleForTesting;
 
 import java.util.*;
 
@@ -78,8 +79,10 @@ public interface Shop {
      *
      * @param offering                 the resources being offered
      * @param asking                   the resources being asked for in return
-     * @param infiniteOfferedResources
+     * @param infiniteOfferedResources if true, this offer is considered to have infinite resources in the shop stock;
+     *                                 only valid when added to server shops
      * @return the new offer, or {@code Optional.empty()} if the offer could not be added
+     * @throws IllegalStateException if an infinite resources offer is added to a player shop
      */
     Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking, boolean infiniteOfferedResources);
 
@@ -165,6 +168,12 @@ public interface Shop {
     static PlayerShop forPlayer(UUID playerId) {
         return FTBEconomyAPI.api().getPlayerShop(playerId);
     }
+
+    /**
+     * Do a full reset of this shop's contents and trade offers. Intended for setting up a predictable test environment.
+     */
+    @VisibleForTesting
+    void clearAll();
 
     /**
      * Add the given player as an observer for the given resource store type in this shop. Any changes to this

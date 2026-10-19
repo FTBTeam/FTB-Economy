@@ -31,7 +31,7 @@ public class TransferTest {
     @DisplayName("Basic test for ResourceSource")
     public void source() {
         TradeResourceBundle bundle = api.makeBundle(List.of(
-                Shipment.of(Common.DIAMOND.get(), 1L),
+                Shipment.of(Common.DIAMOND, 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
         ));
 
@@ -46,37 +46,37 @@ public class TransferTest {
         assertFalse(p3Source.hasTransaction());
         bundle.shipments().forEach(s -> assertFalse(p3Source.canProvide(s)));
 
-        assertFalse(p3Source.extractResources(Shipment.of(Common.STONE.get(), 5L)));
+        assertFalse(p3Source.extractResources(Shipment.of(Common.STONE, 5L)));
 
         bundle.shipments().forEach(s -> assertTrue(p1Source.canProvide(s)));
 
         // test rolled-back transaction
-        assertEquals(10L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(10L, p1Source.available(Common.DIAMOND));
         p1Source.startTransaction();
         assertThrows(IllegalStateException.class, p1Source::startTransaction);
         assertTrue(p1Source.hasTransaction());
-        assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND.get(), 1L)));
+        assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND, 1L)));
         assertTrue(p1Source.extractResources(Shipment.of(TradeResources.ftbCoin(), 150L)));
-        assertEquals(9L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(9L, p1Source.available(Common.DIAMOND));
         assertEquals(350L, p1Source.available(TradeResources.ftbCoin()));
-        assertFalse(p1Source.canProvide(Shipment.of(Common.DIAMOND.get(), 10L)));
+        assertFalse(p1Source.canProvide(Shipment.of(Common.DIAMOND, 10L)));
         p1Source.rollback();
-        assertEquals(10L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(10L, p1Source.available(Common.DIAMOND));
         assertEquals(500L, p1Source.available(TradeResources.ftbCoin()));
         assertFalse(p1Source.hasTransaction());
 
         // test committed transaction
-        assertEquals(10L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(10L, p1Source.available(Common.DIAMOND));
         p1Source.startTransaction();
-        assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND.get(), 1L)));
-        assertEquals(9L, p1Source.available(Common.DIAMOND.get()));
+        assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND, 1L)));
+        assertEquals(9L, p1Source.available(Common.DIAMOND));
         p1Source.commit();
-        assertEquals(9L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(9L, p1Source.available(Common.DIAMOND));
         assertFalse(p1Source.hasTransaction());
 
         // test without transaction
-        assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND.get(), 4L)));
-        assertEquals(5L, p1Source.available(Common.DIAMOND.get()));
+        assertTrue(p1Source.extractResources(Shipment.of(Common.DIAMOND, 4L)));
+        assertEquals(5L, p1Source.available(Common.DIAMOND));
 
         assertThrows(IllegalStateException.class, p1Source::rollback);
     }
@@ -85,7 +85,7 @@ public class TransferTest {
     @DisplayName("Test source -> sink transfers via TradeResourceBundle")
     public void transfer() {
         TradeResourceBundle bundle = api.makeBundle(List.of(
-                Shipment.of(Common.DIAMOND.get(), 1L),
+                Shipment.of(Common.DIAMOND, 1L),
                 Shipment.of(FTBCoinResource.INSTANCE, 500L)
         ));
 
@@ -103,20 +103,20 @@ public class TransferTest {
         // should succeed, source has all the resource it needs
         assertTrue(bundle.transfer(p1Source, p2Sink));
 
-        assertEquals(9L, p1Source.available(Common.DIAMOND.get()));
+        assertEquals(9L, p1Source.available(Common.DIAMOND));
         assertEquals(0L, p1Shop.getStock().getStoredAmount(FTBCoinResource.INSTANCE));
 
-        assertEquals(11L, p2Shop.getStock().getStoredAmount(Common.DIAMOND.get()));
+        assertEquals(11L, p2Shop.getStock().getStoredAmount(Common.DIAMOND));
         assertEquals(100_500L, p2Shop.getStock().getStoredAmount(FTBCoinResource.INSTANCE));
-        assertEquals(0L, p2Shop.getStock().getStoredAmount(Common.STONE.get()));
+        assertEquals(0L, p2Shop.getStock().getStoredAmount(Common.STONE));
 
         // should fail, source now has diamonds, but no ftbcoin
         assertFalse(bundle.transfer(p1Source, p2Sink));
 
         // stock should be unchanged (last transfer failed, so no diamonds transferred!)
-        assertEquals(9L, p1Shop.getStock().getStoredAmount(Common.DIAMOND.get()));
+        assertEquals(9L, p1Shop.getStock().getStoredAmount(Common.DIAMOND));
         assertEquals(0L, p1Shop.getStock().getStoredAmount(FTBCoinResource.INSTANCE));
-        assertEquals(11L, p2Shop.getStock().getStoredAmount(Common.DIAMOND.get()));
+        assertEquals(11L, p2Shop.getStock().getStoredAmount(Common.DIAMOND));
         assertEquals(100_500L, p2Shop.getStock().getStoredAmount(FTBCoinResource.INSTANCE));
     }
 
@@ -124,8 +124,8 @@ public class TransferTest {
     @DisplayName("Test the ResourceStore#moveResources() method")
     void moveResources() {
         TradeResourceBundle bundle = api.makeBundle(List.of(
-                Shipment.of(Common.DIAMOND.get(), 1L),
-                Shipment.of(Common.STONE.get(), 100_000L)
+                Shipment.of(Common.DIAMOND, 1L),
+                Shipment.of(Common.STONE, 100_000L)
         ));
 
         Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
@@ -134,7 +134,7 @@ public class TransferTest {
         stock.clear();
         reserved.clear();
 
-        assertFalse(stock.moveResources(reserved, Shipment.of(Common.SWORD.get(), 5), 1));
+        assertFalse(stock.moveResources(reserved, Shipment.of(Common.SWORD, 5), 1));
 
         Common.addTestStock1(stock);
 
@@ -147,16 +147,16 @@ public class TransferTest {
         assertEquals(450L, reserved.getStoredAmount(FTBCoinResource.INSTANCE));
 
         assertTrue(stock.moveResources(reserved, bundle));
-        assertEquals(9L, stock.getStoredAmount(Common.DIAMOND.get()));
-        assertEquals(1L, reserved.getStoredAmount(Common.DIAMOND.get()));
-        assertEquals(23_456L, stock.getStoredAmount(Common.STONE.get()));
-        assertEquals(100_000L, reserved.getStoredAmount(Common.STONE.get()));
+        assertEquals(9L, stock.getStoredAmount(Common.DIAMOND));
+        assertEquals(1L, reserved.getStoredAmount(Common.DIAMOND));
+        assertEquals(23_456L, stock.getStoredAmount(Common.STONE));
+        assertEquals(100_000L, reserved.getStoredAmount(Common.STONE));
 
         assertFalse(stock.moveResources(reserved, bundle));
-        assertEquals(9L, stock.getStoredAmount(Common.DIAMOND.get()));
-        assertEquals(1L, reserved.getStoredAmount(Common.DIAMOND.get()));
-        assertEquals(23_456L, stock.getStoredAmount(Common.STONE.get()));
-        assertEquals(100_000L, reserved.getStoredAmount(Common.STONE.get()));
+        assertEquals(9L, stock.getStoredAmount(Common.DIAMOND));
+        assertEquals(1L, reserved.getStoredAmount(Common.DIAMOND));
+        assertEquals(23_456L, stock.getStoredAmount(Common.STONE));
+        assertEquals(100_000L, reserved.getStoredAmount(Common.STONE));
 
         assertTrue(reserved.moveResources(stock, bundle));
         assertFalse(reserved.moveResources(stock, bundle));

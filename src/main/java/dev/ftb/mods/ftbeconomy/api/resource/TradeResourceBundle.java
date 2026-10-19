@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.api.resource;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import net.minecraft.network.chat.Component;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -85,5 +86,9 @@ public interface TradeResourceBundle {
      */
     static TradeResourceBundle of(Collection<Shipment> shipments) {
         return FTBEconomyAPI.api().makeBundle(shipments);
+    }
+
+    static TradeResourceBundle of(Shipment... shipments) {
+        return FTBEconomyAPI.api().makeBundle(Arrays.asList(shipments));
     }
 }

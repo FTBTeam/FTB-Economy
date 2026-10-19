@@ -38,8 +38,8 @@ public class ShopTest {
     }
 
     @Test
-    @DisplayName("Test basic shop creation and stock adding")
-    public void shopCreation() {
+    @DisplayName("Test shop basics: adding/querying stock & trades")
+    public void shopBasics() {
         // note: all shop creation is done in Common.setupTestEnvironment()
 
         Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
@@ -60,11 +60,11 @@ public class ShopTest {
         assertEquals(1000L, stock.getStoredAmount(FTBCoinResource.INSTANCE));
         assertFalse(stock.adjustStock(FTBCoinResource.INSTANCE, -2000L));
 
-        var offers = p1Shop.getTradesOffering(Common.STONE.get());
+        var offers = p1Shop.getTradesOffering(Common.STONE);
         assertEquals(1, offers.size());
         List<TradeOffer> offerList = new ArrayList<>(offers);
-        assertTrue(offerList.getFirst().offering().shipments().contains(Shipment.of(Common.STONE.get(), 500)));
-        assertTrue(offerList.getFirst().asking().shipments().contains(Shipment.of(Common.DIAMOND.get(), 1)));
+        assertTrue(offerList.getFirst().offering().shipments().contains(Shipment.of(Common.STONE, 500)));
+        assertTrue(offerList.getFirst().asking().shipments().contains(Shipment.of(Common.DIAMOND, 1)));
     }
 
     @Test
@@ -77,26 +77,26 @@ public class ShopTest {
         assertEquals(2, shop.allOffers().size());
 
         // verify the offer that offers 500 stone
-        Set<TradeOffer> offerSet = shop.getTradesOffering(Common.STONE.get());
+        Set<TradeOffer> offerSet = shop.getTradesOffering(Common.STONE);
         assertEquals(1, offerSet.size());
         TradeOffer stoneOffer = offerSet.stream().findFirst().orElseThrow();
-        assertEquals(500L, stoneOffer.offering().getResourcesAsMap(1).get(Common.STONE.get()));
+        assertEquals(500L, stoneOffer.offering().getResourcesAsMap(1).get(Common.STONE));
 
         // check that 2 offers ask for ftbcoin & no offers offer diamonds
         assertEquals(2, shop.getTradesAsking(TradeResources.ftbCoin()).size());
-        assertEquals(0, shop.getTradesOffering(Common.DIAMOND.get()).size());
+        assertEquals(0, shop.getTradesOffering(Common.DIAMOND).size());
 
         // check the stone offer can be withdrawn
         assertTrue(shop.withdrawOffer(stoneOffer, true));
         assertEquals(1, shop.allOffers().size());
-        assertEquals(0, shop.getTradesOffering(Common.STONE.get()).size());
+        assertEquals(0, shop.getTradesOffering(Common.STONE).size());
 
         // withdrawing again should fail, offer is already gone
         assertFalse(shop.withdrawOffer(stoneOffer, true));
 
         // check stone was ejected from stock into payment-received
-        assertEquals(0L, stock.getStoredAmount(Common.STONE.get()));
-        assertEquals(123456L, shop.getPaymentReceivedStore().getStoredAmount(Common.STONE.get()));
+        assertEquals(0L, stock.getStoredAmount(Common.STONE));
+        assertEquals(123456L, shop.getPaymentReceivedStore().getStoredAmount(Common.STONE));
     }
 
     @Test
@@ -132,7 +132,7 @@ public class ShopTest {
 
         assertEquals(2, shop2.allOffers().size());
 
-        Set<TradeOffer> offerSet = shop2.getTradesOffering(Common.STONE.get());
+        Set<TradeOffer> offerSet = shop2.getTradesOffering(Common.STONE);
         assertEquals(1, offerSet.size());
 
         assertEquals(shop.getStock().getAllStored().size(), shop2.getStock().getAllStored().size());

@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.shop;
 
+import com.google.common.base.Preconditions;
 import com.mojang.datafixers.Products;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -161,6 +162,9 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     @Override
     public Optional<TradeOffer> addOffer(TradeResourceBundle offering, TradeResourceBundle asking, boolean infiniteOfferedResources) {
+        Preconditions.checkState(!infiniteOfferedResources || this.isServerShop(),
+                "infinite offers can only be added to server shops!");
+
         if (tradeOffers.size() < FTBEconomyServerConfig.getMaxTradeOffers(ownerId)) {
             TradeOfferImpl offer = TradeOfferImpl.createForShop(this, offering, asking, infiniteOfferedResources);
             TradeOfferEvent.BeforeAdd event = new TradeOfferEvent.BeforeAdd(offer);
@@ -274,8 +278,8 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
         }
     }
 
+    @Override
     public void clearAll() {
-        // reset the shop's contents completely; intended for test environment setup
         getStock().clear();
         getPaymentReceivedStore().clear();
         getPlayerPendingStore().clear();
