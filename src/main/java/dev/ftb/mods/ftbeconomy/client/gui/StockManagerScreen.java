@@ -67,11 +67,12 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
         int baseX = x + menu.getSlot(0).x - 16;
         int baseY = y + menu.getSlot(0).y - 27;
 
-        ARROW.draw(graphics, baseX, baseY, 16, 16);
-        Color4I.WHITE.draw(graphics, baseX + 10, baseY + 6, 87, 3);
-        Color4I.WHITE.draw(graphics, baseX + 22, baseY + 9, 3, 15);
-        Color4I.WHITE.draw(graphics, baseX + 58, baseY + 9, 3, 15);
-        Color4I.WHITE.draw(graphics, baseX + 94, baseY + 9, 3, 15);
+        Color4I col = Color4I.rgb(0xd5dbe6);
+        ARROW.withColor(col).draw(graphics, baseX, baseY, 16, 16);
+        col.draw(graphics, baseX + 10, baseY + 6, 87, 3);
+        col.draw(graphics, baseX + 22, baseY + 9, 3, 15);
+        col.draw(graphics, baseX + 58, baseY + 9, 3, 15);
+        col.draw(graphics, baseX + 94, baseY + 9, 3, 15);
     }
 
     @Override

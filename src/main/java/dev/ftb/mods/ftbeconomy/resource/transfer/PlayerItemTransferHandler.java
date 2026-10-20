@@ -3,7 +3,6 @@ package dev.ftb.mods.ftbeconomy.resource.transfer;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
-import dev.ftb.mods.ftbeconomy.util.PlatformUtil;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.core.NonNullList;
@@ -36,7 +35,7 @@ public enum PlayerItemTransferHandler implements PlayerTransferHandler {
         // try to stack items with existing items first
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack inSlot = items.get(slot);
-            if (!inSlot.isEmpty() && PlatformUtil.canItemStacksStack(inSlot, stack) && inSlot.getCount() < inSlot.getMaxStackSize()) {
+            if (!inSlot.isEmpty() && ItemStack.isSameItemSameComponents(inSlot, stack) && inSlot.getCount() < inSlot.getMaxStackSize()) {
                 int toGive = (int) Math.min(toDeliver, stack.getMaxStackSize() - inSlot.getCount());
                 slotsOfInterest.put(slot, toGive);
                 toDeliver -= toGive;

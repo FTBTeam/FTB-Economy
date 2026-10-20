@@ -35,9 +35,4 @@ public class ReceivingStationMenu extends AbstractEconomyMenu<ReceivingStationBl
             });
         }
     }
-
-    @Override
-    protected void addSlots(Inventory inventory) {
-        addPlayerSlots(inventory, 8, 80);
-    }
 }

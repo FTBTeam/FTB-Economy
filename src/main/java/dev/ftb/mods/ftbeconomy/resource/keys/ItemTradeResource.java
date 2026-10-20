@@ -10,6 +10,7 @@ import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
+import dev.ftb.mods.ftblibrary.util.ModUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -74,6 +75,11 @@ public class ItemTradeResource implements TradeResource {
     @Override
     public Component getDescription(long amount) {
         return Component.literal(MiscUtil.friendlyAmount(amount)).append(" ").append(stack.getItem().getDescription());
+    }
+
+    @Override
+    public String getModName() {
+        return ModUtils.getModName(stack.getItem()).orElse("");
     }
 
     @Override

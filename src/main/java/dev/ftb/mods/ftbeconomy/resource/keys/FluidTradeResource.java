@@ -11,6 +11,7 @@ import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
 import dev.ftb.mods.ftblibrary.icon.LazyIcon;
+import dev.ftb.mods.ftblibrary.util.ModUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -83,6 +84,11 @@ public class FluidTradeResource implements TradeResource {
     @Override
     public Component getDescription() {
         return stack.getHoverName();
+    }
+
+    @Override
+    public String getModName() {
+        return ModUtils.getModName(stack.getFluid()).orElse("");
     }
 
     @Override

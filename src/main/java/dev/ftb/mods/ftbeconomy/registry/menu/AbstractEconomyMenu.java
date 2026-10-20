@@ -89,7 +89,9 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
                 FTBEconomyAPI.api().getShopManager().getShop(shopId);
     }
 
-    protected abstract void addSlots(Inventory inventory);
+    protected void addSlots(Inventory inventory) {
+        addPlayerSlots(inventory, 290, 80);
+    }
 
     public Component getShopDisplayName() {
         return shopDisplayName;
@@ -109,13 +111,13 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
         // Add the player's inventory slots
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
-                addSlot(new PositionableSlot.Basic(inventory, col + row * 9 + 9, xOffset + col * 18, yOffset - row * 18, PositionableSlot.Anchor.BOTTOM_LEFT));
+                addSlot(new PositionableSlot.Basic(inventory, col + row * 9 + 9, xOffset - col * 18, yOffset - row * 18, PositionableSlot.Anchor.BOTTOM_RIGHT));
             }
         }
 
         // Add the player's hotbar slots
         for (int hotbar = 0; hotbar < 9; ++hotbar) {
-            addSlot(new PositionableSlot.Basic(inventory, hotbar, xOffset + hotbar * 18, yOffset - 58, PositionableSlot.Anchor.BOTTOM_LEFT));
+            addSlot(new PositionableSlot.Basic(inventory, hotbar, xOffset - hotbar * 18, yOffset - 58, PositionableSlot.Anchor.BOTTOM_RIGHT));
         }
     }
 

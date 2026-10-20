@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.resource.keys;
 
 import com.mojang.serialization.MapCodec;
+import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
@@ -39,6 +40,11 @@ public class FTBCoinResource extends TradeResource.Simple {
     @Override
     public Component getDescription(long amount) {
         return Component.literal(String.format("%,d", amount)).append(" ").append(DESC);
+    }
+
+    @Override
+    public String getModName() {
+        return FTBEconomyAPI.MOD_NAME;
     }
 
     @Override

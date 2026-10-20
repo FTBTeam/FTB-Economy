@@ -22,6 +22,7 @@ public class ShipmentWidget extends IconWidget {
     private ResourceStore store = null;
     private boolean showAmount = true;
     private boolean showDesc = false;
+    private boolean alwaysTooltip = false;
     private Consumer<Shipment> onSelected = i -> {};
     private boolean infinite;
 
@@ -39,6 +40,11 @@ public class ShipmentWidget extends IconWidget {
 
     public ShipmentWidget showDesc(boolean show) {
         showDesc = show;
+        return this;
+    }
+
+    public ShipmentWidget alwaysShowTooltip(boolean alwaysTooltip) {
+        this.alwaysTooltip = alwaysTooltip;
         return this;
     }
 
@@ -71,8 +77,11 @@ public class ShipmentWidget extends IconWidget {
     public void addMouseOverText(TooltipList list) {
         super.addMouseOverText(list);
 
-        if (!showDesc) {
+        if (!showDesc || alwaysTooltip && getMouseX() <= getX() + 16) {
             list.add(shipment.getDisplayString());
+            if (!shipment.resource().getModName().isEmpty()) {
+                list.add(Component.literal(shipment.resource().getModName()).withStyle(ChatFormatting.BLUE));
+            }
         }
         if (infinite) {
             list.add(Component.translatable("ftbeconomy.gui.infinite_offered").withStyle(ChatFormatting.BLUE));
@@ -105,7 +114,7 @@ public class ShipmentWidget extends IconWidget {
             int iconW = h + 2;
             int availableW = width - iconW;
             var txt = theme.getFont().substrByWidth(shipment.getDisplayString(), availableW);
-            theme.drawString(graphics, txt, x + iconW, y + (h - theme.getFontHeight()) / 2 + 1, Theme.SHADOW);
+            theme.drawString(graphics, txt, x + iconW + 2, y + (h - theme.getFontHeight()) / 2 + 1, Theme.SHADOW);
         }
 
         if (!infinite && store != null && store.getStoredAmount(shipment.resource()) < shipment.amount()) {

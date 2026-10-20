@@ -52,5 +52,6 @@
   "ftbeconomy.gui.deliver_to.receiving": "Receiving Station",
   "ftbeconomy.gui.deliver_to.receiving.tooltip": "Goods will be delivered to your Receiving Station.",
   "ftbeconomy.gui.required_stage": "Required Game Stage",
-  "ftbeconomy.misc.server_shop": "Server Shop"
+  "ftbeconomy.misc.server_shop": "Server Shop",
+  "ftbeconomy.gui.restock_rules": "Restock Rules"
 }

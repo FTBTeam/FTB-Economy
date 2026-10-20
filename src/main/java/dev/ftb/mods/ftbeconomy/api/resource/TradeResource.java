@@ -124,6 +124,15 @@ public interface TradeResource {
     }
 
     /**
+     * Get the displayable mod name that this resource comes from, for tooltip purposes.
+     *
+     * @return the mod name, or the empty string if unknown or not applicable
+     */
+    default String getModName() {
+        return "";
+    }
+
+    /**
      * A simple trade resource key implementation which can be extended, for resources which are a simple scalar and
      * don't have any extra data, e.g. a currency amount. Simple keys <strong>must</strong> be immutable singleton objects;
      * implementations should create a single instance object which can be re-used.

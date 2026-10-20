@@ -1,10 +1,9 @@
 package dev.ftb.mods.ftbeconomy.util;
 
-import dev.architectury.hooks.fluid.FluidBucketHooks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
 import java.text.DecimalFormat;
 import java.util.Collection;
@@ -23,13 +22,11 @@ public class MiscUtil {
     }
     
     public static boolean isFluidContainerItem(ItemStack stack) {
-        if (stack.getCount() != 1) {
-            return false;
-        } else if (stack.getItem() instanceof BucketItem b) {
-            return FluidBucketHooks.getFluid(b) != null;
-        } else {
-            return PlatformUtil.isFluidTank(stack);
-        }
+        return stack.getCount() == 1 && stack.getCapability(Capabilities.FluidHandler.ITEM) != null;
+    }
+
+    public static boolean isEnergyContainerItem(ItemStack stack) {
+        return stack.getCount() == 1 && stack.getCapability(Capabilities.EnergyStorage.ITEM) != null;
     }
 
     public static Component multilineComponent(Collection<Component> lines) {

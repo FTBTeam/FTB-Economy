@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Locale;
 
 public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu> implements SyncListeningScreen {
-    private static final int LIST_WIDTH = 225;
     private static final int SCROLLBAR_WIDTH = 12;
     public static final int OFFER_WIDGET_INSET = 2;
 
@@ -51,8 +50,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
     @Override
     public boolean onInit() {
-        setWidth(320);
-        setHeight(getWindow().getGuiScaledHeight() * 3 / 4);
+        setSize(Math.min(MAX_SCREEN_WIDTH, getWindow().getGuiScaledWidth() * 3 / 4), getWindow().getGuiScaledHeight() * 3 / 4);
         return true;
     }
 
@@ -73,11 +71,11 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         tradeListPanel.setPosAndSize(5, getListTop(), getListWidth(), getListHeight());
         tradeListPanel.alignWidgets();
 
-        scrollBar.setPosAndSize(tradeListPanel.getPosX() + LIST_WIDTH - SCROLLBAR_WIDTH,
+        scrollBar.setPosAndSize(tradeListPanel.getPosX() + tradeListPanel.getWidth() - SCROLLBAR_WIDTH,
                 tradeListPanel.getPosY(), SCROLLBAR_WIDTH, tradeListPanel.getHeight());
 
         int rx = tradeListPanel.posX + tradeListPanel.width + 5;
-        rightSidePanel.setPosAndSize(rx, getListTop(), width - rx - 4, getListHeight());
+        rightSidePanel.setPosAndSize(rx, getListTop(), 125, getListHeight());
         rightSidePanel.alignWidgets();
 
         editToggleButton.setPosAndSize(width - 18, 2, 16, 16);
@@ -88,7 +86,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         super.tick();
 
         int prevWidth = tradeListPanel.width;
-        int newWidth = (scrollBar.shouldDraw() ? LIST_WIDTH - SCROLLBAR_WIDTH : LIST_WIDTH) /*- mainPanelInset().getFirst() * 2*/;
+        int newWidth = (scrollBar.shouldDraw() ? getListWidth() - SCROLLBAR_WIDTH : getListWidth());
         if (prevWidth != newWidth) {
             tradeListPanel.setWidth(newWidth);
             tradeListPanel.alignWidgets();
@@ -97,7 +95,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
     @Override
     protected int getListWidth() {
-        return LIST_WIDTH;
+        return getWidth() - 125 - 10;
     }
 
     @Override
@@ -155,7 +153,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         @Override
         public void alignWidgets() {
             getWidgets().forEach(w -> {
-                w.setWidth(width - OFFER_WIDGET_INSET * 2);
+                w.setSize(width - OFFER_WIDGET_INSET * 2, 30);
                 w.setX(OFFER_WIDGET_INSET);
                 if (w instanceof Panel p) p.alignWidgets();
             });
@@ -193,6 +191,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         private final Button checkoutButton;
         private final Button addOfferButton;
         private final TextBox searchBox;
+        private final Button restockRulesButton;
 
         public RightSidePanel() {
             super(ShopScreen.this);
@@ -213,6 +212,9 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
             addOfferButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.add_trade"), Icons.ADD,
                     btn -> openTradeCreationPanel());
+
+            restockRulesButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.restock_rules"), Icons.REFRESH,
+                    brn -> openRestockRulesPanel());
         }
 
         @Override
@@ -224,13 +226,18 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             add(new TextField(this).setText(Component.translatable("ftbeconomy.gui.filter")));
             add(searchBox);
             add(checkoutButton);
+            if (shopEditMode && isServerShop()) {
+                add(restockRulesButton);
+            }
         }
 
         @Override
         public void alignWidgets() {
+            int w = Math.min(100, width);
+
             align(new WidgetLayout.Vertical(0, 2, 0));
-            searchBox.setPosAndSize(5, searchBox.getPosY(), width - 5, getTheme().getFontHeight() + 4);
-            checkoutButton.setPosAndSize(0, height - checkoutButton.height - 5, width, checkoutButton.height);
+            searchBox.setPosAndSize(5, searchBox.getPosY(), w - 5, getTheme().getFontHeight() + 4);
+            checkoutButton.setPosAndSize(0, height - checkoutButton.height - 5, w, checkoutButton.height);
         }
 
         private void openTradeCreationPanel() {
@@ -241,6 +248,10 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             );
             TradeOfferEditorModal.open(ShopScreen.this, newOffer,
                     updated -> PacketDistributor.sendToServer(new RequestUpdateOfferMessage(updated)));
+        }
+
+        private void openRestockRulesPanel() {
+
         }
     }
 

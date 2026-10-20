@@ -27,6 +27,8 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
         extends BaseMenuScreen<M>
         implements SyncListeningScreen
 {
+    protected static final int MAX_SCREEN_WIDTH = 500;
+
     private final BE blockEntity;
     private final Component title;
     private final Button shopSelectorBtn;

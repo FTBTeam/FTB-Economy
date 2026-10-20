@@ -96,8 +96,6 @@ public class TradeOfferWidget extends Panel {
 
     @Override
     public void alignWidgets() {
-        setHeight(BUTTON_SIZE * 2 + 6);
-
         basketButton.setPosAndSize(2, (height - BUTTON_SIZE) / 2, BUTTON_SIZE, BUTTON_SIZE);
         if (editMode) {
             editButton.setPosAndSize(width - ADJUST_BUTTON_SIZE - 2, 2, ADJUST_BUTTON_SIZE, ADJUST_BUTTON_SIZE);
