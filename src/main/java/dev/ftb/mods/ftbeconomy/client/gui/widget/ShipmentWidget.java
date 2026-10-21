@@ -87,7 +87,7 @@ public class ShipmentWidget extends IconWidget {
             list.add(Component.translatable("ftbeconomy.gui.infinite_offered").withStyle(ChatFormatting.BLUE));
         } else if (store != null) {
             long inStock = store.getStoredAmount(shipment.resource());
-            Component amount = Component.literal(String.valueOf(inStock)).withStyle(inStock == 0 ? ChatFormatting.RED : ChatFormatting.AQUA);
+            Component amount = Component.literal(MiscUtil.friendlyAmount(inStock)).withStyle(inStock == 0 ? ChatFormatting.RED : ChatFormatting.AQUA);
             list.add(Component.translatable("ftbeconomy.gui.in_stock", amount).withStyle(ChatFormatting.BLUE));
         }
     }

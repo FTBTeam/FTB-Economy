@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.PartIcon;
 import dev.ftb.mods.ftblibrary.ui.GuiHelper;
+import dev.ftb.mods.ftblibrary.ui.Widget;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
@@ -97,6 +98,14 @@ public class GuiUtil {
 //    public static ImageButton make16x16ImageButton(ResourceLocation texture, Button.OnPress onPress) {
 //        return new ImageButton(0, 0, 16, 16, 0, 0, 0, texture, 16, 16, onPress);
 //    }
+
+    public static int below(Widget widget, int spacing) {
+        return widget.getPosY() + widget.getHeight() + spacing;
+    }
+
+    public static int rightOf(Widget widget, int spacing) {
+        return widget.getPosX() + widget.getWidth() + spacing;
+    }
 
     public enum BorderStyle {
         NONE,

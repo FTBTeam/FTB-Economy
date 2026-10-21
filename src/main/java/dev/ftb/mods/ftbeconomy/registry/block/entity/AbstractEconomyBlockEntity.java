@@ -4,14 +4,11 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
-import dev.ftb.mods.ftbeconomy.shop.AbstractShop;
 import net.minecraft.Util;
-import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerListener;
 import net.minecraft.world.MenuProvider;
@@ -100,7 +97,7 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
     }
 
     public boolean hasPermissionToUse(ServerPlayer serverPlayer) {
-        return serverPlayer.hasPermissions(Commands.LEVEL_GAMEMASTERS) && serverPlayer.isCreative()
+        return FTBEconomyAPI.playerHasShopAdminRights(serverPlayer)
                 || getConnectedShop().map(s -> s.getOwnerId().equals(serverPlayer.getUUID())).orElse(false);
     }
 }

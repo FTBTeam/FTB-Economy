@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.TradeOfferWidget;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
 import dev.ftb.mods.ftbeconomy.net.RequestUpdateOfferMessage;
+import dev.ftb.mods.ftbeconomy.net.RequestUpdateRestockRulesMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestWithdrawOfferMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.ShopBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
@@ -191,7 +192,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         private final Button checkoutButton;
         private final Button addOfferButton;
         private final TextBox searchBox;
-        private final Button restockRulesButton;
+//        private final Button restockRulesButton;
 
         public RightSidePanel() {
             super(ShopScreen.this);
@@ -213,22 +214,22 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             addOfferButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.add_trade"), Icons.ADD,
                     btn -> openTradeCreationPanel());
 
-            restockRulesButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.restock_rules"), Icons.REFRESH,
-                    brn -> openRestockRulesPanel());
+//            restockRulesButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.restock_rules"), Icons.REFRESH,
+//                    brn -> openRestockRulesPanel());
         }
 
         @Override
         public void addWidgets() {
-            if (shopEditMode && (shouldShowShopSelector() || isOwnShop())) {
-                add(addOfferButton);
-                add(new VerticalSpaceWidget(this,5));
-            }
             add(new TextField(this).setText(Component.translatable("ftbeconomy.gui.filter")));
             add(searchBox);
-            add(checkoutButton);
-            if (shopEditMode && isServerShop()) {
-                add(restockRulesButton);
+            if (shopEditMode && (shouldShowShopSelector() || isOwnShop())) {
+                add(new VerticalSpaceWidget(this,5));
+                add(addOfferButton);
             }
+//            if (shopEditMode && isServerShop()) {
+//                add(restockRulesButton);
+//            }
+            add(checkoutButton);
         }
 
         @Override
@@ -237,7 +238,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
             align(new WidgetLayout.Vertical(0, 2, 0));
             searchBox.setPosAndSize(5, searchBox.getPosY(), w - 5, getTheme().getFontHeight() + 4);
-            checkoutButton.setPosAndSize(0, height - checkoutButton.height - 5, w, checkoutButton.height);
+            checkoutButton.setPosAndSize(0, height - checkoutButton.height - 5, checkoutButton.width, checkoutButton.height);
         }
 
         private void openTradeCreationPanel() {
@@ -250,9 +251,11 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
                     updated -> PacketDistributor.sendToServer(new RequestUpdateOfferMessage(updated)));
         }
 
-        private void openRestockRulesPanel() {
-
-        }
+//        private void openRestockRulesPanel() {
+//            RestockRulesEditorModal.open(ShopScreen.this,
+//                    (updated, deleted) ->
+//                            PacketDistributor.sendToServer(new RequestUpdateRestockRulesMessage(updated, deleted)));
+//        }
     }
 
     private class EditToggleButton extends SimpleButton {

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+import static dev.ftb.mods.ftbeconomy.client.util.GuiUtil.below;
+
 public class CheckoutModal extends ModalPanel {
     private static final int PANEL_WIDTH = 200;
     private static final int ENTRY_HEIGHT = 16;
@@ -93,16 +95,16 @@ public class CheckoutModal extends ModalPanel {
         title.setPos((PANEL_WIDTH - title.width) / 2, 5);
 
         buyingLabel.setPos(5, title.getPosY() + title.height + 10);
-        buyingList.setPosAndSize(5, buyingLabel.getPosY() + buyingLabel.height + 5, PANEL_WIDTH - 10,
+        buyingList.setPosAndSize(5, below(buyingLabel, 5), PANEL_WIDTH - 10,
                 4 + (ENTRY_HEIGHT + 2) * Math.min(5, buying.usedSlots()));
         buyingList.alignWidgets();
 
-        payingLabel.setPos(5, buyingList.getPosY() + buyingList.height + 10);
-        payingList.setPosAndSize(5, payingLabel.getPosY() + payingLabel.height + 5, PANEL_WIDTH - 10,
+        payingLabel.setPos(5, below(buyingList, 10));
+        payingList.setPosAndSize(5, below(payingLabel, 5), PANEL_WIDTH - 10,
                 4 + (ENTRY_HEIGHT + 2) * Math.min(5, paying.usedSlots()));
         payingList.alignWidgets();
 
-        deliverOption.setPosAndSize(5, payingList.getPosY() + payingList.height + 5, deliverOption.width, 20);
+        deliverOption.setPosAndSize(5, below(payingList, 5), deliverOption.width, 20);
 
         cancelButton.setPos(PANEL_WIDTH - cancelButton.width - 5, deliverOption.getPosY() + deliverOption.height + 10);
         okButton.setPos(cancelButton.getPosX() - okButton.width - 5, cancelButton.getPosY());

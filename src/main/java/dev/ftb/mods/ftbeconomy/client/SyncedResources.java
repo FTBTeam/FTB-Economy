@@ -1,11 +1,13 @@
 package dev.ftb.mods.ftbeconomy.client;
 
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop.StoreType;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
+import dev.ftb.mods.ftbeconomy.api.shop.RestockRule;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -19,6 +21,7 @@ public class SyncedResources {
     private static final Map<StoreType, ResourceStore> stores = new EnumMap<>(StoreType.class);
     private static final Long2ObjectMap<TradeOffer> offers = new Long2ObjectOpenHashMap<>();
     private static final Map<TradeOffer, PurchasingAgent.BasketEntry> basket = new Object2ObjectOpenHashMap<>();
+    private static final Map<TradeResource, RestockRule> restockRules = new HashMap<>();
     private static long playerBalance;
 
     public static ResourceStore getStore(StoreType storeType) {
@@ -35,6 +38,10 @@ public class SyncedResources {
 
     public static long getPlayerBalance() {
         return playerBalance;
+    }
+
+    public static Collection<RestockRule> getRestockRules() {
+        return restockRules.values();
     }
 
     public static void clear() {
@@ -61,5 +68,10 @@ public class SyncedResources {
 
     public static void updatePlayerBalance(long playerBalance) {
         SyncedResources.playerBalance = playerBalance;
+    }
+
+    public static void syncRules(Collection<RestockRule> rules) {
+        restockRules.clear();
+        rules.forEach(rule -> restockRules.put(rule.resource(), rule));
     }
 }

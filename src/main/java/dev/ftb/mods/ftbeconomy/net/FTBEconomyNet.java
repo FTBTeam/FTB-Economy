@@ -17,6 +17,7 @@ public class FTBEconomyNet {
 		registrar.playToClient(SyncResourcesMessage.TYPE, SyncResourcesMessage.STREAM_CODEC, SyncResourcesMessage::handle);
 		registrar.playToClient(OpenShopSelectMessage.TYPE, OpenShopSelectMessage.STREAM_CODEC, OpenShopSelectMessage::handle);
 		registrar.playToClient(SyncPlayerBalanceMessage.TYPE, SyncPlayerBalanceMessage.STREAM_CODEC, SyncPlayerBalanceMessage::handle);
+		registrar.playToClient(SyncRestockRulesMessage.TYPE, SyncRestockRulesMessage.STREAM_CODEC, SyncRestockRulesMessage::handle);
 
 		registrar.playToServer(RequestChangeShopMessage.TYPE, RequestChangeShopMessage.STREAM_CODEC, RequestChangeShopMessage::handle);
 		registrar.playToServer(EjectStockMessage.TYPE, EjectStockMessage.STREAM_CODEC, EjectStockMessage::handle);
@@ -26,5 +27,6 @@ public class FTBEconomyNet {
 		registrar.playToServer(RequestUpdateBasketMessage.TYPE, RequestUpdateBasketMessage.STREAM_CODEC, RequestUpdateBasketMessage::handle);
 		registrar.playToServer(RequestUpdateOfferMessage.TYPE, RequestUpdateOfferMessage.STREAM_CODEC, RequestUpdateOfferMessage::handle);
 		registrar.playToServer(PlaceOrderMessage.TYPE, PlaceOrderMessage.STREAM_CODEC, PlaceOrderMessage::handle);
+		registrar.playToServer(RequestUpdateRestockRulesMessage.TYPE, RequestUpdateRestockRulesMessage.STREAM_CODEC, RequestUpdateRestockRulesMessage::handle);
 	}
 }

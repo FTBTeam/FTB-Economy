@@ -3,11 +3,13 @@ package dev.ftb.mods.ftbeconomy.client.gui;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.EjectStockMessage;
+import dev.ftb.mods.ftbeconomy.net.RequestUpdateRestockRulesMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.StockManagerBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.StockManagerMenu;
 import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
+import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.List;
 import java.util.Optional;
 
 public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManagerBlockEntity,StockManagerMenu> implements SyncListeningScreen {
@@ -24,14 +27,18 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
     private static final Icon ENERGY = Icon.getIcon(Textures.ENERGY_ICON);
     private static final Icon EJECT = Icon.getIcon(Textures.EJECT_BUTTON);
 
-    public static class Wrapper extends MenuScreenWrapper<StockManagerMenu> {
-        public Wrapper(StockManagerMenu menu, Inventory playerInventory, Component title) {
-            super(new StockManagerScreen(menu, playerInventory), menu, playerInventory, title);
-        }
-    }
+    private final Button restockRulesButton;
 
     public StockManagerScreen(StockManagerMenu menu, Inventory playerInventory) {
         super(menu, playerInventory, Component.translatable("block.ftbeconomy.stock_manager"));
+
+        restockRulesButton = SimpleTextButton.create(rightSidePanel, Component.translatable("ftbeconomy.gui.restock_rules"), Icons.REFRESH,
+                brn -> openRestockRulesPanel());
+    }
+
+    @Override
+    protected List<Widget> getExtraRightSideControls() {
+        return List.of(restockRulesButton);
     }
 
     @Override
@@ -48,6 +55,12 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
     @Override
     protected Shop.StoreType storeType() {
         return Shop.StoreType.STOCK;
+    }
+
+    private void openRestockRulesPanel() {
+        RestockRulesEditorModal.open(StockManagerScreen.this,
+                (updated, deleted) ->
+                        PacketDistributor.sendToServer(new RequestUpdateRestockRulesMessage(updated, deleted)));
     }
 
     private void requestEject(TradeResource key) {
@@ -81,5 +94,11 @@ public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManag
 
         FLUID.draw(graphics, x + menu.getSlot(1).x, y + menu.getSlot(1).y, 16, 16);
         ENERGY.draw(graphics, x + menu.getSlot(2).x, y + menu.getSlot(2).y, 16, 16);
+    }
+
+    public static class Wrapper extends MenuScreenWrapper<StockManagerMenu> {
+        public Wrapper(StockManagerMenu menu, Inventory playerInventory, Component title) {
+            super(new StockManagerScreen(menu, playerInventory), menu, playerInventory, title);
+        }
     }
 }

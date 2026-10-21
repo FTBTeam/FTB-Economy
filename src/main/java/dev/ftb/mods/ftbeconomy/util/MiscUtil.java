@@ -10,15 +10,17 @@ import java.util.Collection;
 
 public class MiscUtil {
     public static String friendlyAmount(long amount) {
-        if (amount <= 10_000) {
-            return DecimalFormat.getNumberInstance().format(amount);
-        } else if (amount <= 1_000_000) {
-            return String.format("%.2fK", amount / 1_000f);
-        } else if (amount <= 1_000_000_000) {
-            return String.format("%.2fM", amount / 1_000_000f);
+        String res;
+        if (amount < 100_000) {
+            res = DecimalFormat.getNumberInstance().format(amount);
+        } else if (amount < 1_000_000) {
+            res = String.format("%.2fK", amount / 1_000f);
+        } else if (amount < 1_000_000_000) {
+            res = String.format("%.2fM", amount / 1_000_000f);
         } else {
-            return String.format("%.2fG", amount / 1_000_000_000f);
+            res = String.format("%.2fG", amount / 1_000_000_000f);
         }
+        return res.contains(".00") ? res.substring(0, res.length() - 4) + res.substring(res.length() - 1) : res;
     }
     
     public static boolean isFluidContainerItem(ItemStack stack) {
@@ -43,4 +45,5 @@ public class MiscUtil {
 
         return res;
     }
+
 }

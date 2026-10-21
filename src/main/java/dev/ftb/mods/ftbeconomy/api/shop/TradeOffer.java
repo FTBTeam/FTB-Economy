@@ -5,7 +5,6 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftblibrary.integration.stages.StageHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
@@ -72,7 +71,7 @@ public interface TradeOffer {
      */
     default boolean isGameStageOK(Player player) {
         return getGameStage().isEmpty()
-                || (player.isCreative() && player.hasPermissions(Commands.LEVEL_GAMEMASTERS))
+                || FTBEconomyAPI.playerHasShopAdminRights(player)
                 || StageHelper.getInstance().getProvider().has(player, getGameStage());
     }
 

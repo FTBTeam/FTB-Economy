@@ -9,16 +9,11 @@ import dev.ftb.mods.ftbeconomy.client.gui.widget.ShipmentWidget;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
-import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.ui.*;
-import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 
 import java.util.*;
 
@@ -33,7 +28,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
     private final ResourceListPanel resourceListPanel;
     private final PanelScrollBar scrollBar;
-    private final RightSidePanel rightSidePanel;
+    protected final RightSidePanel rightSidePanel;
 
     public AbstractResourceDisplayScreen(M menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -103,12 +98,18 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
 
     @Override
     public void onDataSynced() {
+        double y = resourceListPanel.getScrollY();
         resourceListPanel.refreshWidgets();
+        resourceListPanel.setScrollY(y);
     }
 
     protected abstract Optional<? extends Button> createListEntryButton(Panel parent, TradeResource key);
 
     protected abstract Shop.StoreType storeType();
+
+    protected List<Widget> getExtraRightSideControls() {
+        return List.of();
+    }
 
     private class ResourceListPanel extends Panel {
         private static final Comparator<Shipment> AMOUNT_THEN_NAME = Comparator.<Shipment>
@@ -204,7 +205,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
         }
     }
 
-    private class RightSidePanel extends Panel {
+    protected class RightSidePanel extends Panel {
         private final TextBox searchBox;
         private final OptionListButton<DisplayOrder> displayButton;
 
@@ -234,6 +235,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
                     new VerticalSpaceWidget(this, 5),
                     displayButton
             );
+            addAll(getExtraRightSideControls());
         }
 
         @Override

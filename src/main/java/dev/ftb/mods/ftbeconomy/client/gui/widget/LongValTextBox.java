@@ -27,6 +27,12 @@ public class LongValTextBox extends Panel {
         countBox = new CountTextBox();
         upBtn = new AdjusterButton(true);
         downBtn = new AdjusterButton(false);
+
+        setSize(58, 28);
+    }
+
+    public LongValTextBox(Panel panel) {
+        this(panel, l -> {}, () -> true);
     }
 
     @Override
@@ -38,15 +44,17 @@ public class LongValTextBox extends Panel {
 
     @Override
     public void alignWidgets() {
-        setSize(58, 24);
-
-        countBox.setPosAndSize(0, 4, 45, 16);
+        countBox.setPosAndSize(0, 4, width - 13, 16);
         upBtn.setPosAndSize(countBox.posX + countBox.width + 1, 0, 12, 12);
         downBtn.setPosAndSize(countBox.posX + countBox.width + 1, 12, 12, 12);
     }
 
     public void setValue(long value) {
         countBox.setText(Long.toString(value));
+    }
+
+    public long getValue() {
+        return countBox.getCount();
     }
 
     private class CountTextBox extends TextBox {

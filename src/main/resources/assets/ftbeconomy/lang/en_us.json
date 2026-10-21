@@ -53,5 +53,12 @@
   "ftbeconomy.gui.deliver_to.receiving.tooltip": "Goods will be delivered to your Receiving Station.",
   "ftbeconomy.gui.required_stage": "Required Game Stage",
   "ftbeconomy.misc.server_shop": "Server Shop",
-  "ftbeconomy.gui.restock_rules": "Restock Rules"
+  "ftbeconomy.gui.restock_rules": "Restock Rules",
+  "ftbeconomy.gui.restock_rules.edit": "Edit Rule",
+  "ftbeconomy.gui.restock_rules.new": "New Rule",
+  "ftbeconomy.gui.restock_rule.resource": "Trade Resource",
+  "ftbeconomy.gui.restock_rule.target": "Target Amount",
+  "ftbeconomy.gui.restock_rule.adjust": "Adjustment",
+  "ftbeconomy.gui.restock_rule.interval": "Interval (sec)",
+  "ftbeconomy.gui.restock_rule.adjustDown": "Adjust Down"
 }

@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.client.FTBEconomyClientAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.*;
+import net.minecraft.commands.Commands;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -80,6 +81,19 @@ public class FTBEconomyAPI {
             throw new IllegalStateException("don't do this");
         }
         FTBEconomyAPI.clientInstance = instance;
+    }
+
+    /**
+     * Is this player allowed to make changes to server shops, including adding/removing trade offers and restock
+     * rules, and changing the shop for a shop block, entity etc.
+     *
+     * @param player the player
+     * @return true if the player has permission
+     * @implNote for now the player must have game master permission or better and be in creative mode, but more
+     * sophisticated checks may be added in the future, e.g. FTB Ranks support.
+     */
+    public static boolean playerHasShopAdminRights(Player player) {
+        return player.hasPermissions(Commands.LEVEL_GAMEMASTERS) && player.isCreative();
     }
 
     /**

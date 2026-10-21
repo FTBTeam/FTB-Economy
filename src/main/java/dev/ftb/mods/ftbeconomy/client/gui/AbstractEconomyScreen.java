@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.client.gui;
 
 import com.mojang.authlib.GameProfile;
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.net.RequestChangeShopMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestShopList;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
@@ -14,7 +15,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.world.entity.player.Inventory;
@@ -137,8 +137,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
     public boolean shouldShowShopSelector() {
         Player player = Minecraft.getInstance().player;
         return player != null
-                && player.hasPermissions(Commands.LEVEL_GAMEMASTERS)
-                && player.isCreative()
+                && FTBEconomyAPI.playerHasShopAdminRights(player)
                 && menu.getSource().type() != Source.Type.COMMAND;
     }
 

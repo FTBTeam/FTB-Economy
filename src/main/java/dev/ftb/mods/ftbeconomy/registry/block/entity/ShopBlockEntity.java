@@ -1,14 +1,15 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
+import dev.ftb.mods.ftbeconomy.net.SyncRestockRulesMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
-import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
-import dev.ftb.mods.ftbeconomy.registry.menu.ReceivingStationMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
+import dev.ftb.mods.ftbeconomy.shop.ServerShopImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,6 +51,7 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
 
     public static void syncToClient(ServerPlayer serverPlayer, Shop shop) {
         shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
+
         PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE_ALL));
         PacketDistributor.sendToPlayer(serverPlayer, SyncResourcesMessage.create(shop.getStock(), List.of()));
         SyncBasketMessage.syncTo(serverPlayer);
@@ -59,5 +61,4 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     public boolean hasPermissionToUse(ServerPlayer serverPlayer) {
         return true;
     }
-
 }

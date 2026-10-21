@@ -1,13 +1,16 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
+import dev.ftb.mods.ftbeconomy.net.SyncRestockRulesMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
 import dev.ftb.mods.ftbeconomy.registry.menu.StockManagerMenu;
 import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
 import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
+import dev.ftb.mods.ftbeconomy.shop.ServerShopImpl;
 import dev.ftb.mods.ftbeconomy.util.ExtractionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -152,6 +156,9 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
     public void onOpenGuiServerSide(ServerPlayer serverPlayer) {
         getConnectedShop().ifPresent(shop -> {
             SyncResourcesMessage.sync(serverPlayer, shop.getStock());
+            if (shop instanceof ServerShopImpl serverShop && FTBEconomyAPI.playerHasShopAdminRights(serverPlayer)) {
+                PacketDistributor.sendToPlayer(serverPlayer, new SyncRestockRulesMessage(serverShop.getRestockRules()));
+            }
             shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
         });
     }
