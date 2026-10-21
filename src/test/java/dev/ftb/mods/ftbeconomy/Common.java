@@ -108,10 +108,10 @@ public class Common {
     }
 
     private static void addTestOfferServer1(ServerShop shop) {
-        shop.addOffer(TradeOffer.create(shop,
+        shop.addOffer(TradeOffer.builder(shop,
                 TradeResourceBundle.of(Shipment.of(COBBLE, 64)),
                 TradeResourceBundle.of(Shipment.of(TradeResources.ftbCoin(), 2))
-        ));
+        ).infinite(true).build());
     }
 
     static void addTestOffer1(Shop shop) {
