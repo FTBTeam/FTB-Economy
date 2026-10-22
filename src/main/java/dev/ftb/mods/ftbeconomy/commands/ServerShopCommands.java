@@ -63,17 +63,9 @@ public class ServerShopCommands {
 
     public static LiteralArgumentBuilder<CommandSourceStack> makeDeleteCommand() {
         return literal("delete")
-                .then(literal("name")
-                        .then(argument("name", StringArgumentType.word())
-                                .suggests((ctx, builder) -> suggestServerShops(false, builder))
-                                .executes(ctx -> deleteServerShop(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
-                        )
-                )
-                .then(literal("id")
-                        .then(argument("id", UuidArgument.uuid())
-                                .suggests((ctx, builder) -> suggestServerShops(true, builder))
-                                .executes(ctx -> deleteServerShop(ctx.getSource(), UuidArgument.getUuid(ctx, "id")))
-                        )
+                .then(argument("name", StringArgumentType.word())
+                        .suggests((ctx, builder) -> suggestServerShops(false, builder))
+                        .executes(ctx -> deleteServerShop(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
                 );
     }
 
