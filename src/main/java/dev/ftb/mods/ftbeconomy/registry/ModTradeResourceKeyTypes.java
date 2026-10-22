@@ -3,10 +3,7 @@ package dev.ftb.mods.ftbeconomy.registry;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyRegistries;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.*;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
@@ -23,4 +20,6 @@ public class ModTradeResourceKeyTypes {
             = TRADE_RESOURCE_KEYS.register("experience", () -> PlayerXPResource.TYPE);
     public static final Supplier<TradeResource.Type<FTBCoinResource>> FTB_COIN
             = TRADE_RESOURCE_KEYS.register("ftbcoin", () -> FTBCoinResource.TYPE);
+    public static final Supplier<TradeResource.Type<FETradeResource>> FE
+            = TRADE_RESOURCE_KEYS.register("fe", () -> FETradeResource.TYPE);
 }

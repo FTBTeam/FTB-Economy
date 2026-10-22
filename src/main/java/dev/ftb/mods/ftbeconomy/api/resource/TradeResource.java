@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyRegistries;
+import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -11,7 +12,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.Lazy;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 import java.util.Optional;
@@ -23,7 +23,8 @@ import java.util.function.Supplier;
  * <p>
  * This interface may be implemented by third parties to allow for custom resource types (e.g. some modded concept
  * such as a magical substance of some kind). Serializers for the implementation must be registered as standard
- * registry objects in {@code FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY}.
+ * registry objects in {@code FTBEconomyRegistries.TRADE_RESOURCE_TYPE_REGISTRY}. See also {@link TradeResource.Simple}
+ * for simple trade resources which have no custom data, e.g. currency or energy.
  * <p>
  * Since trade resource keys are used as keys, <strong>all implementations must provide a useful implementation
  * of equals() and hashCode()!</strong> At a minimum, the type ID must be included. If the resource key depends on
@@ -165,17 +166,30 @@ public interface TradeResource {
 
         @Override
         public Component getDescription(long amount) {
-            return Component.literal(Long.toString(amount)).append(" ").append(getDescription());
+            return Component.literal(MiscUtil.friendlyAmount(amount)).append(" ").append(getDescription());
+        }
+
+        @Override
+        public Component getDescription() {
+            return type().description();
+        }
+
+        @Override
+        public Icon getIcon() {
+            return type().icon();
         }
     }
 
     /**
-     * Handles serialization for a trade resource. Must be registered in {@code FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY}.
+     * Handles serialization for a trade resource, as well as some meta-information about the resource's type. An
+     * instance of this type should be statically created and registered in the
+     * {@code FTBEconomyRegistries.TRADE_RESOURCE_KEY_REGISTRY} registry.
      *
-     * @param codec the codec
-     * @param streamCodec the stream codec
-     * @param icon an icon to represent the trade resource
+     * @param codec the codec to serialize instances of this resource
+     * @param streamCodec the stream codec to sync instances of this resource to clients
+     * @param icon an icon to represent the trade resource type
      * @param description a very brief (one or two words) description of the trade resource
+     * @param defaultInstance a factory method to create a reference instance of this resource
      * @param <T> the trade resource type
      */
     record Type<T extends TradeResource>(

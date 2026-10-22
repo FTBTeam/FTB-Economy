@@ -78,11 +78,15 @@ public class FTBEconomyEventHandler {
                 (be, side) -> be.getStockItemHandler());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.RECEIVING_STATION.get(),
                 (be, side) -> be.getStockFluidHandler());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.RECEIVING_STATION.get(),
+                (be, side) -> be.getStockEnergyHandler());
 
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.STOCK_MANAGER.get(),
                 (be, side) -> be.getStockItemHandler());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.STOCK_MANAGER.get(),
                 (be, side) -> be.getStockFluidHandler());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.STOCK_MANAGER.get(),
+                (be, side) -> be.getStockEnergyHandler());
     }
 
 }

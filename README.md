@@ -20,6 +20,8 @@ FTB Economy has a highly extensible trade resource system, with the following bu
 
 Other trade resources could be added by any mod - it's just a matter of registering one via the normal NeoForge registration system. E.g. a magic mod could register a trade resource of some magical mana quantity it provides, along with a way of transferring it to/from a player, or extracting it from a block.
 
+There's also an API for this (and everything else in the mod), and I plan to integrate the currency API with FTB XMod Compat.
+
 ## Trade Offers
 
 A trade offer consists of a list of trade resources the player wants, and a list of trade resources they will give in return. A list of trade resource is called a "resource bundle", and these are always traded as a single unit, i.e. all or nothing.

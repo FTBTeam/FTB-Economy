@@ -47,11 +47,6 @@ public class PlayerXPResource extends TradeResource.Simple {
     }
 
     @Override
-    public Component getDescription() {
-        return DESC;
-    }
-
-    @Override
     public int naturalStackSize() {
         return 10;
     }
@@ -59,10 +54,5 @@ public class PlayerXPResource extends TradeResource.Simple {
     @Override
     public Optional<PlayerTransferHandler> getPlayerTransferHandler() {
         return Optional.of(PlayerXPTransferHandler.INSTANCE);
-    }
-
-    @Override
-    public Icon getIcon() {
-        return ICON;
     }
 }

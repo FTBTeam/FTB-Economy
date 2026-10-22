@@ -77,11 +77,6 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
 
     public void writeMenuData(RegistryFriendlyByteBuf buf) {
         ShopMenu.writeMenuData(buf, AbstractEconomyMenu.Source.blockEntity(getBlockPos()), getConnectedShop());
-        // see AbstractEconomyMenu ctor for corresponding read
-//        buf.writeOptional(Optional.of(getBlockPos()), (b, pos) -> b.writeBlockPos(pos));
-//        buf.writeUUID(getConnectedShop().map(Shop::getOwnerId).orElse(Util.NIL_UUID));
-//        buf.writeBoolean(getConnectedShop().map(Shop::isServerShop).orElse(false));
-//        ComponentSerialization.STREAM_CODEC.encode(buf, getConnectedShop().map(Shop::getDisplayName).orElse(AbstractShop.UNKNOWN_NAME));
     }
 
     protected UUID shopIdOrNil() {

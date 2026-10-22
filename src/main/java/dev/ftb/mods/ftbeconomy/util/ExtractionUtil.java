@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbeconomy.util;
 
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -18,7 +19,13 @@ public class ExtractionUtil {
     }
 
     public static EnergyExtraction extractEnergy(ItemStack stack, int amount) {
-        // TODO stub
+        var handler = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (handler != null) {
+            int extracted = handler.extractEnergy(amount, false);
+            if (extracted > 0) {
+                return new ExtractionUtil.EnergyExtraction(amount, stack);
+            }
+        }
         return EnergyExtraction.EMPTY;
     }
 

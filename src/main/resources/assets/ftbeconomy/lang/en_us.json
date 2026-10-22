@@ -46,6 +46,7 @@
   "trade_resource_type.ftbeconomy.fluid": "Fluid",
   "trade_resource_type.ftbeconomy.experience": "Experience",
   "trade_resource_type.ftbeconomy.ftbcoin": "FTB¢",
+  "trade_resource_type.ftbeconomy.fe": "FE",
   "ftbeconomy.gui.deliver_to": "Deliver to",
   "ftbeconomy.gui.deliver_to.player": "Player",
   "ftbeconomy.gui.deliver_to.player.tooltip": "Goods will be delivered direct to you if possible,\nand to your Receiving Station if not.",

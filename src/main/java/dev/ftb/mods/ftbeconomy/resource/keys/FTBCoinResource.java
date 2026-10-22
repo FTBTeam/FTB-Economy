@@ -48,11 +48,6 @@ public class FTBCoinResource extends TradeResource.Simple {
     }
 
     @Override
-    public Component getDescription() {
-        return DESC;
-    }
-
-    @Override
     public int naturalStackSize() {
         return 1000;
     }
@@ -60,10 +55,5 @@ public class FTBCoinResource extends TradeResource.Simple {
     @Override
     public Optional<PlayerTransferHandler> getPlayerTransferHandler() {
         return Optional.of(PlayerCoinTransferHandler.INSTANCE);
-    }
-
-    @Override
-    public Icon getIcon() {
-        return Icons.MONEY;
     }
 }

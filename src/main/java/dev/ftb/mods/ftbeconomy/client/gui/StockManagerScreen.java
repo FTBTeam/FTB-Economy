@@ -24,7 +24,7 @@ import java.util.Optional;
 public class StockManagerScreen extends AbstractResourceDisplayScreen<StockManagerBlockEntity,StockManagerMenu> implements SyncListeningScreen {
     private static final Icon ARROW = Icon.getIcon(Textures.ARROW_LEFT);
     private static final Icon FLUID = Icon.getIcon(Textures.FLUID_ICON);
-    private static final Icon ENERGY = Icon.getIcon(Textures.ENERGY_ICON);
+    private static final Icon ENERGY = Icon.getIcon(Textures.ENERGY_BOLT_WHITE);
     private static final Icon EJECT = Icon.getIcon(Textures.EJECT_BUTTON);
 
     private final Button restockRulesButton;

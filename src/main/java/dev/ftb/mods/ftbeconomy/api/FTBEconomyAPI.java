@@ -232,5 +232,7 @@ public class FTBEconomyAPI {
          * @return a new trader offer object
          */
         TradeOffer makeTradeOffer(TradeOffer.Builder builder);
+
+        TradeResource forgeEnergy();
     }
 }

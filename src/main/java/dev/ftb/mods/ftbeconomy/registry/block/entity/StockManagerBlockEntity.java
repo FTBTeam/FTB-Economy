@@ -1,6 +1,8 @@
 package dev.ftb.mods.ftbeconomy.registry.block.entity;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResources;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -38,6 +41,7 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
 
     private final StockItemHandler stockItemHandler = new StockItemHandler();
     private final StockFluidHandler stockFluidHandler = new StockFluidHandler();
+    private final StockEnergyHandler stockEnergyHandler = new StockEnergyHandler();
 
     public StockManagerBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.STOCK_MANAGER.get(), blockPos, blockState);
@@ -66,6 +70,10 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
         return stockFluidHandler;
     }
 
+    public IEnergyStorage getStockEnergyHandler() {
+        return stockEnergyHandler;
+    }
+
     protected ItemStack insertItem(ItemStack stack, boolean simulate) {
         return getConnectedShop().map(shop -> {
             ItemTradeResource resource = new ItemTradeResource(stack);
@@ -73,11 +81,9 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
 
             int toStore = (int) Math.min(stack.getCount(), stock.maxSlotSize() - stock.getStoredAmount(resource));
 
-            if (simulate || stock.adjustStock(resource, toStore)) {
-                return toStore == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - toStore);
-            } else {
-                return stack;
-            }
+            return simulate || stock.adjustStock(resource, toStore) ?
+                    toStore == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - toStore) :
+                    stack;
         }).orElse(stack);
     }
 
@@ -88,11 +94,19 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
 
             int toInsert = (int) Math.min(stack.getAmount(), stock.maxSlotSize() - stock.getStoredAmount(resource));
 
-            if (simulate || stock.adjustStock(resource, toInsert)) {
-                return toInsert;
-            } else {
-                return 0;
-            }
+            return simulate || stock.adjustStock(resource, toInsert) ? toInsert : 0;
+        }).orElse(0);
+    }
+
+
+    private int insertEnergy(int toReceive, boolean simulate) {
+        return getConnectedShop().map(shop -> {
+            ResourceStore stock = shop.getStock();
+
+            TradeResource energy = TradeResources.forgeEnergy();
+            int toInsert = (int) Math.min(toReceive, stock.maxSlotSize() - stock.getStoredAmount(energy));
+
+            return simulate || stock.adjustStock(energy, toInsert) ? toInsert : 0;
         }).orElse(0);
     }
 
@@ -129,6 +143,15 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
                         insertingFluidContainer.setItem(0, result.updatedItemStack());
                         setChanged();
                     }
+                }
+            }
+
+            ItemStack stack2 = insertingEnergyContainer.getItem(0);
+            if (!stack2.isEmpty()) {
+                var result = ExtractionUtil.extractEnergy(stack2.copy(), 1000);
+                if (result.extracted() > 0 && shop.getStock().adjustStock(TradeResources.forgeEnergy(), result.extracted())) {
+                    insertingEnergyContainer.setItem(0, result.updatedItemStack());
+                    setChanged();
                 }
             }
         });
@@ -242,6 +265,39 @@ public class StockManagerBlockEntity extends AbstractEconomyBlockEntity {
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
             return FluidStack.EMPTY;
+        }
+    }
+
+    private class StockEnergyHandler implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int toReceive, boolean simulate) {
+            // TODO make FE/t configurable
+            return insertEnergy(Math.min(toReceive, TradeResources.forgeEnergy().naturalStackSize()), simulate);
+        }
+
+        @Override
+        public int extractEnergy(int toExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return 0;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
         }
     }
 }

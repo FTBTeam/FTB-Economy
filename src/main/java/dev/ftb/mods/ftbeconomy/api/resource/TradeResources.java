@@ -62,4 +62,8 @@ public interface TradeResources {
     static TradeResource playerXP() {
         return FTBEconomyAPI.api().playerXPResource();
     }
+
+    static TradeResource forgeEnergy() {
+        return FTBEconomyAPI.api().forgeEnergy();
+    }
 }
