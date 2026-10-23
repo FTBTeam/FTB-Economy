@@ -63,6 +63,12 @@ public interface TradeResources {
         return FTBEconomyAPI.api().playerXPResource();
     }
 
+    /**
+     * Create a resource usable for keying Forge Energy (FE) resources in
+     * {@link dev.ftb.mods.ftbeconomy.api.shop.ResourceStore} and related objects.
+     *
+     * @return a resource usable to key FE resources
+     */
     static TradeResource forgeEnergy() {
         return FTBEconomyAPI.api().forgeEnergy();
     }

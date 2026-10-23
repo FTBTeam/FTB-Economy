@@ -59,7 +59,7 @@ public record Shipment(TradeResource resource, long amount) {
     /**
      * Prepare to extract this shipment from given online player, assuming a registered {@link PlayerTransferHandler} for the
      * trade resource key. This doesn't immediately extract the shipment, but returns a transfer context, which can be
-     *  used to apply the operation.
+     * used to apply the operation.
      * <p>
      * <strong>Important: do not cache the returned transfer context!</strong> It becomes invalid as soon as any
      * changes are made to the underlying storage.

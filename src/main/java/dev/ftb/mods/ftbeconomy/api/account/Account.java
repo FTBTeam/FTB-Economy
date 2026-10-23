@@ -36,20 +36,6 @@ public interface Account {
     boolean depositFunds(long amount);
 
     /**
-     * Try to deposit the given amount of FTBCoin to the account.
-     *
-     * @param funds the funds to deposit; the {@link Funds} object will not be usable again if the deposit succeeded
-     * @return true if the funds were deposited, false if the account would overflow as a result of the deposit
-     */
-    default boolean depositFunds(Funds funds) {
-        if (depositFunds(funds.getValue())) {
-            funds.markUsed();
-            return true;
-        }
-        return false;
-    }
-
-    /**
      * Try to withdraw the given amount of FTBCoin from the account.
      *
      * @param amount the amount to take, must be a positive value

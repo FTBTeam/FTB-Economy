@@ -174,11 +174,13 @@ public class FTBEconomyAPI {
         }
 
         /**
-         * Create a new trade resource bundle from the given shipments.
+         * Create a new trade resource bundle from the given shipments. Any duplicate shipments in the list will be
+         * coalesced into one shipment.
          *
          * @param shipments the shipments
          * @return a new trade resource bundle containing the shipments
          * @apiNote see also {@link TradeResourceBundle#of(Shipment...)} and {@link TradeResourceBundle#of(Collection)}
+         * @throws IllegalArgumentException if the shipments collection is empty
          */
         TradeResourceBundle makeBundle(Collection<Shipment> shipments);
 
@@ -233,6 +235,13 @@ public class FTBEconomyAPI {
          */
         TradeOffer makeTradeOffer(TradeOffer.Builder builder);
 
+        /**
+         * See {@link TradeResources#forgeEnergy()}
+         */
         TradeResource forgeEnergy();
+
+        ResourceStore createAdhocStore();
+
+        ResourceStore createAdhocStore(Collection<Shipment> shipments);
     }
 }

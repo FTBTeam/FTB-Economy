@@ -10,10 +10,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
 import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
-import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.FluidTradeResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
-import dev.ftb.mods.ftbeconomy.resource.keys.PlayerXPResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.*;
 import dev.ftb.mods.ftblibrary.config.FluidConfig;
 import dev.ftb.mods.ftblibrary.config.ItemStackConfig;
 import dev.ftb.mods.ftblibrary.config.ui.resource.ModalFluidStackSelector;
@@ -93,8 +90,8 @@ public class FTBEconomyClient implements FTBEconomyClientAPI {
         });
 
         event.registerSimple(FTBCoinResource.ID);
-
         event.registerSimple(PlayerXPResource.ID);
+        event.registerSimple(FETradeResource.ID);
     }
 
     private static void setupScreens(RegisterMenuScreensEvent event) {

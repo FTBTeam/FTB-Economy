@@ -109,7 +109,6 @@ public class FluidTradeResource implements TradeResource {
         return "FluidTradeResource[" + BuiltInRegistries.FLUID.getKey(stack.getFluid()) + "]";
     }
 
-
     @Override
     public int naturalStackSize() {
         return 1000;

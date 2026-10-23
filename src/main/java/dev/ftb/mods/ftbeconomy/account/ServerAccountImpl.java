@@ -3,9 +3,6 @@ package dev.ftb.mods.ftbeconomy.account;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.account.ServerAccount;
-import dev.ftb.mods.ftbeconomy.util.CodecUtil;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 
 import java.util.UUID;
 

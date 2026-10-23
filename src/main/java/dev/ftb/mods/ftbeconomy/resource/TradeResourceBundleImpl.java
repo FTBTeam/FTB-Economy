@@ -4,13 +4,19 @@ import com.google.common.math.LongMath;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
+import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import org.apache.commons.lang3.Validate;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public record TradeResourceBundleImpl(List<Shipment> shipments) implements TradeResourceBundle {
@@ -23,9 +29,13 @@ public record TradeResourceBundleImpl(List<Shipment> shipments) implements Trade
             TradeResourceBundleImpl::new
     );
 
-    public TradeResourceBundleImpl(Collection<Shipment> shipments) {
-        // TODO coalesce shipments of duplicate trade resource?
-        this(List.copyOf(shipments));
+    public static TradeResourceBundleImpl create(Collection<Shipment> shipments) {
+        Validate.isTrue(!shipments.isEmpty(), "trade resource bundle needs a non-empty shipment list!");
+
+        var coalesced = shipments.size() == 1 ?
+                List.copyOf(shipments) :
+                ResourceStore.createAdhocStore(shipments).asShipmentList();
+        return new TradeResourceBundleImpl(coalesced);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package dev.ftb.mods.ftbeconomy.api.shop;
 
+import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
+import dev.ftb.mods.ftbeconomy.api.resource.ResourceSource;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
@@ -8,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.event.ChangeListener;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -114,6 +117,10 @@ public interface ResourceStore {
      */
     boolean moveResources(ResourceStore other, TradeResourceBundle bundle, int units);
 
+    /**
+     * Get the type of this store.
+     * @return the store type
+     */
     Shop.StoreType getStoreType();
 
     default ResourceStore onChanged(@NotNull ChangeListener changeListener) {
@@ -165,6 +172,14 @@ public interface ResourceStore {
         return getAllStored().entrySet().stream()
                 .filter(e -> e.getValue() > 0L)
                 .map(e -> Shipment.of(e.getKey(), e.getValue()));
+    }
+
+    static ResourceStore createAdhocStore() {
+        return FTBEconomyAPI.api().createAdhocStore();
+    }
+
+    static ResourceStore createAdhocStore(Collection<Shipment> shipments) {
+        return FTBEconomyAPI.api().createAdhocStore(shipments);
     }
 
     @FunctionalInterface

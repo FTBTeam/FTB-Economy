@@ -5,6 +5,7 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.account.AccountManager;
 import dev.ftb.mods.ftbeconomy.api.resource.*;
 import dev.ftb.mods.ftbeconomy.api.shop.*;
+import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import dev.ftb.mods.ftbeconomy.resource.StorageSourceSink;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import dev.ftb.mods.ftbeconomy.resource.keys.*;
@@ -51,7 +52,7 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
 
     @Override
     public TradeResourceBundle makeBundle(Collection<Shipment> shipments) {
-        return new TradeResourceBundleImpl(shipments);
+        return TradeResourceBundleImpl.create(shipments);
     }
 
     @NotNull
@@ -83,6 +84,16 @@ public enum FTBEconomyAPIImpl implements FTBEconomyAPI.API, SourcesAndSinks {
     @Override
     public TradeResource forgeEnergy() {
         return FETradeResource.INSTANCE;
+    }
+
+    @Override
+    public ResourceStore createAdhocStore() {
+        return new ResourceStoreImpl(Shop.StoreType.ADHOC);
+    }
+
+    @Override
+    public ResourceStore createAdhocStore(Collection<Shipment> shipments) {
+        return new ResourceStoreImpl(Shop.StoreType.ADHOC, shipments);
     }
 
     @Override

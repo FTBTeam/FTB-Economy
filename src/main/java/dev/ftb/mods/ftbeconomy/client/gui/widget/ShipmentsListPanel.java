@@ -3,14 +3,15 @@ package dev.ftb.mods.ftbeconomy.client.gui.widget;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
-import dev.ftb.mods.ftbeconomy.api.shop.Shop;
-import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.ui.*;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 public class ShipmentsListPanel extends Panel {
     private final ResourceStore shipmentStore;
@@ -29,7 +30,7 @@ public class ShipmentsListPanel extends Panel {
     public ShipmentsListPanel(Panel parent, List<Shipment> shipments) {
         super(parent);
 
-        this.shipmentStore = new ResourceStoreImpl(Shop.StoreType.ADHOC, shipments);
+        this.shipmentStore = ResourceStore.createAdhocStore(shipments);
         this.shipmentWidgets = new HashMap<>();
 
         this.shipmentPanel = new ShipmentPanel();

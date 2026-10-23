@@ -4,11 +4,9 @@ import com.google.common.collect.Maps;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
-import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop.StoreType;
 import dev.ftb.mods.ftbeconomy.client.FTBEconomyClient;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
-import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
 import dev.ftb.mods.ftblibrary.util.NetworkHelper;
 import net.minecraft.Util;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -42,9 +40,8 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResource,Long> res
     }
 
     public static SyncResourcesMessage create(ResourceStore store, Collection<TradeResource> keys) {
-        StoreType storeType = store instanceof ResourceStoreImpl r ? r.getStoreType() : Shop.StoreType.ADHOC;
         if (keys.isEmpty()) {
-            return new SyncResourcesMessage(true, store.getAllStored(), storeType);
+            return new SyncResourcesMessage(true, store.getAllStored(), store.getStoreType());
         } else {
             Map<TradeResource, Long> map = Util.make(new HashMap<>(), m -> keys.forEach(k -> {
                 long storedAmount = store.getStoredAmount(k);
@@ -52,7 +49,7 @@ public record SyncResourcesMessage(boolean fullsync, Map<TradeResource,Long> res
                     m.put(k, storedAmount);
                 }
             }));
-            return new SyncResourcesMessage(false, map, storeType);
+            return new SyncResourcesMessage(false, map, store.getStoreType());
         }
     }
 

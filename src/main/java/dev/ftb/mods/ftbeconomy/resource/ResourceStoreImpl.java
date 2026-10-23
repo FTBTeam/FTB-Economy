@@ -9,8 +9,8 @@ import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -29,7 +29,7 @@ public class ResourceStoreImpl implements ResourceStore {
         store = new Object2LongOpenHashMap<>();
     }
 
-    public ResourceStoreImpl(Shop.StoreType storeType, List<Shipment> list) {
+    public ResourceStoreImpl(Shop.StoreType storeType, Collection<Shipment> list) {
         this.storeType = storeType;
         store = list.stream().collect(Collectors.toMap(Shipment::resource, Shipment::amount, (a, b) -> b, Object2LongOpenHashMap::new));
     }

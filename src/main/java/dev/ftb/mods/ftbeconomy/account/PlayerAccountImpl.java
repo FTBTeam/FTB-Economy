@@ -64,17 +64,6 @@ public class PlayerAccountImpl extends AbstractAccount implements PlayerAccount 
         return false;
     }
 
-//    @Override
-//    public CompoundTag toNBT() {
-//        CompoundTag tag = super.toNBT();
-//
-//        if (savingsBalance.compareTo(BigInteger.ZERO) > 0) {
-//            tag.putString("savings", savingsBalance.toString());
-//        }
-//
-//        return tag;
-//    }
-
     @Override
     protected String getSaveSubPath() {
         return PLAYER_PATH;

@@ -36,8 +36,8 @@ public class CheckoutModal extends ModalPanel {
         title = new TextField(this);
         title.setText(Component.translatable("ftbeconomy.gui.checkout"));
 
-        buying = new ResourceStoreImpl(Shop.StoreType.ADHOC);
-        paying = new ResourceStoreImpl(Shop.StoreType.ADHOC);
+        buying = ResourceStore.createAdhocStore();
+        paying = ResourceStore.createAdhocStore();
         SyncedResources.getBasket().forEach((offer, entry) -> {
             if (offer.getShopId().equals(shopId)) {
                 offer.offering().shipments().forEach(s -> buying.adjustStock(s.resource(), s.amount() * entry.units()));

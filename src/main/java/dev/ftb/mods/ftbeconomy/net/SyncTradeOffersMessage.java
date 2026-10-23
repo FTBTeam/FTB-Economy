@@ -15,6 +15,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.ArrayList;
 import java.util.Collection;
 
+/**
+ * Sent by server when opening a shop GUI or when a trade offer has been edited.
+ *
+ * @param offers the offers to sync
+ * @param op how to update the clientside view of the offers
+ */
 public record SyncTradeOffersMessage(Collection<TradeOffer> offers, SyncOp op) implements CustomPacketPayload {
     static final Type<SyncTradeOffersMessage> TYPE = new Type<>(FTBEconomyAPI.id("sync_trade_offers"));
 
@@ -24,7 +30,7 @@ public record SyncTradeOffersMessage(Collection<TradeOffer> offers, SyncOp op) i
             SyncTradeOffersMessage::new
     );
 
-    static void handle(SyncTradeOffersMessage message, IPayloadContext context) {
+    static void handle(SyncTradeOffersMessage message, IPayloadContext ignoredContext) {
         SyncedResources.updateOffers(message.offers, message.op);
         FTBEconomyClient.refreshGuiIfOpen();
     }
@@ -35,8 +41,8 @@ public record SyncTradeOffersMessage(Collection<TradeOffer> offers, SyncOp op) i
     }
 
     public enum SyncOp {
-        REPLACE_ALL,
-        UPDATE,
-        REMOVE
+        REPLACE_ALL,    // remove all clientside offers and replace with the synced list
+        UPDATE,         // just replace with the synced list
+        REMOVE          // remove all the synced offers, leave others in place
     }
 }

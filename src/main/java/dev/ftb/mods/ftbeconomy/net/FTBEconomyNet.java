@@ -12,7 +12,6 @@ public class FTBEconomyNet {
 				.versioned(PROTOCOL_VERSION);
 
 		registrar.playToClient(SyncBasketMessage.TYPE, SyncBasketMessage.STREAM_CODEC, SyncBasketMessage::handle);
-		registrar.playToClient(OpenNonMenuScreenMessage.TYPE, OpenNonMenuScreenMessage.STREAM_CODEC, OpenNonMenuScreenMessage::handle);
 		registrar.playToClient(SyncTradeOffersMessage.TYPE, SyncTradeOffersMessage.STREAM_CODEC, SyncTradeOffersMessage::handle);
 		registrar.playToClient(SyncResourcesMessage.TYPE, SyncResourcesMessage.STREAM_CODEC, SyncResourcesMessage::handle);
 		registrar.playToClient(OpenShopSelectMessage.TYPE, OpenShopSelectMessage.STREAM_CODEC, OpenShopSelectMessage::handle);
