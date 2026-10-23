@@ -26,6 +26,7 @@ public class Textures {
     public static final ResourceLocation BLANK = guiTexture("blank.png");
     public static final ResourceLocation ENERGY_BOLT = guiTexture("energy_bolt.png");
     public static final ResourceLocation ENERGY_BOLT_WHITE = guiTexture("energy_bolt_white.png");
+    public static final ResourceLocation FTBCOIN = guiTexture("ftbcoin.png");
 
     private static ResourceLocation guiTexture(String img) {
         return ResourceLocation.parse(GUI_LOCATION + img);

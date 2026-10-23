@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.client.ShipmentSelectorFactory;
 import dev.ftb.mods.ftbeconomy.api.client.event.RegisterShipmentCreatorEvent;
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
+import dev.ftb.mods.ftbeconomy.api.resource.TradeResources;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
 import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
@@ -16,7 +17,6 @@ import dev.ftb.mods.ftblibrary.config.ItemStackConfig;
 import dev.ftb.mods.ftblibrary.config.ui.resource.ModalFluidStackSelector;
 import dev.ftb.mods.ftblibrary.config.ui.resource.ModalItemStackSelector;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
-import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.GuiHelper;
 import dev.ftb.mods.ftblibrary.ui.MenuScreenWrapper;
 import dev.ftb.mods.ftblibrary.ui.ModalPanel;
@@ -111,7 +111,7 @@ public class FTBEconomyClient implements FTBEconomyClientAPI {
             int xPos = (event.getScreen().width - width) / 2;
             GuiHelper.drawHollowRect(graphics, xPos, yPos, width, 16, Color4I.rgb(0xb08000), true);
             GuiHelper.drawGradientRect(graphics, xPos + 1, yPos + 1, width - 2, 14, Color4I.rgb(0x806000), Color4I.BLACK);
-            Icons.MONEY.draw(graphics, xPos + 4, yPos + 2, 12, 12);
+            TradeResources.ftbCoin().getIcon().draw(graphics, xPos + 4, yPos + 2, 12, 12);
             graphics.drawString(font, txt, xPos + 20, yPos + 1 + (16 - font.lineHeight) / 2, Color4I.WHITE.rgba());
         }
     }
