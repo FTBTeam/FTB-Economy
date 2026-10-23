@@ -162,6 +162,11 @@ public class FTBEconomyClient implements FTBEconomyClientAPI {
     }
 
     @Override
+    public long getPlayerBalance() {
+        return SyncedResources.getPlayerBalance();
+    }
+
+    @Override
     public ModalPanel createSimpleResourceSelectorModal(Panel parent, TradeResource resource, long amount, Consumer<Shipment> consumer) {
         return new SimpleResourceSelectorModal(parent, resource, amount, newAmount -> consumer.accept(new Shipment(resource, newAmount)));
     }
