@@ -48,8 +48,13 @@ public interface FTBEconomyServerConfig {
     }
 
     static int getMaxTradeOffers(boolean isServerShop) {
-        // TODO FTB Ranks support for player shops
-        return isServerShop ? MAX_TRADE_OFFERS_SERVER.get() :  MAX_TRADE_OFFERS_PLAYER.get();
+        if (isServerShop) {
+            var max = MAX_TRADE_OFFERS_SERVER.get();
+            return max == 0 ? Integer.MAX_VALUE : max;
+        } else {
+            // TODO FTB Ranks support for player shops
+            return MAX_TRADE_OFFERS_PLAYER.get();
+        }
     }
 
     static long getBasketTimeoutMs() {

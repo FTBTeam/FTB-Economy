@@ -89,7 +89,7 @@ public class ItemTradeResource implements TradeResource {
 
     @Override
     public Component getDescription() {
-        return stack.getItem().getDescription();
+        return stack.getHoverName();
     }
 
     @Override
