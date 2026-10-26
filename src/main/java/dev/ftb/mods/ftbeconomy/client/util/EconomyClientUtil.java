@@ -10,6 +10,7 @@ import dev.ftb.mods.ftblibrary.config.ui.resource.FluidStackResource;
 import dev.ftb.mods.ftblibrary.config.ui.resource.ItemStackResource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 public class EconomyClientUtil {
@@ -27,7 +28,9 @@ public class EconomyClientUtil {
     public static ItemStackConfig createItemConfig(TradeResource resource, long amount) {
         ItemStackConfig config = new ItemStackConfig(false, false);
         if (amount > 0L && resource instanceof ItemTradeResource itr) {
-            config.setResource(new ItemStackResource(itr.getStack((int) amount)));
+            ItemStack stack = itr.getStack();
+            stack.setCount((int) amount);
+            config.setResource(new ItemStackResource(stack));
         }
         return config;
     }

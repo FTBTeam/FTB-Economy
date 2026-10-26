@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbeconomy.net;
 
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
+import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage.SyncOp;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
 import dev.ftb.mods.ftbeconomy.shop.TradeOfferImpl;
@@ -36,9 +37,15 @@ public record RequestUpdateOfferMessage(TradeOffer offer) implements CustomPacke
                 if (message.offer.getShopId().equals(shop.getOwnerId()) && (shop.isServerShop() || !message.offer.isInfiniteOffer())) {
                     if (message.offer.getOfferId() == 0L) {
                         // adding a new offer
-                        shop.addOffer(message.offer).ifPresent(newOffer ->
-                                PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(newOffer), SyncOp.UPDATE))
-                        );
+                        if (shop.allOffers().size() < FTBEconomyServerConfig.getMaxTradeOffers(shop)) {
+                            TradeOffer.Builder builder = TradeOffer.builder(shop, message.offer.offering(), message.offer.asking())
+                                    .infinite(message.offer.isInfiniteOffer())
+                                    .gameStage(message.offer.getGameStage());
+                            var toAdd = FTBEconomyAPI.api().makeTradeOffer(builder);
+                            shop.addOffer(toAdd).ifPresent(newOffer ->
+                                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(newOffer), SyncOp.UPDATE))
+                            );
+                        }
                     } else {
                         // updating an existing offer
                         if (shop.updateOffer(message.offer)) {

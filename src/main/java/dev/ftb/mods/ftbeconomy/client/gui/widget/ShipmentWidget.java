@@ -2,6 +2,7 @@ package dev.ftb.mods.ftbeconomy.client.gui.widget;
 
 import dev.ftb.mods.ftbeconomy.api.resource.Shipment;
 import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.config.FTBEconomyClientConfig;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
@@ -10,6 +11,7 @@ import dev.ftb.mods.ftblibrary.ui.Theme;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
@@ -78,17 +80,22 @@ public class ShipmentWidget extends IconWidget {
         super.addMouseOverText(list);
 
         if (!showDesc || alwaysTooltip && getMouseX() <= getX() + 16) {
-            list.add(shipment.getDisplayString());
-            if (!shipment.resource().getModName().isEmpty()) {
-                list.add(Component.literal(shipment.resource().getModName()).withStyle(ChatFormatting.BLUE));
+            shipment.resource().addTooltip(shipment.amount(), list::add, Minecraft.getInstance().player);
+            if (FTBEconomyClientConfig.ADD_MOD_NAME_TOOLTIPS.get()) {
+                String modName = shipment.resource().getModName();
+                if (!modName.isEmpty()) {
+                    list.add(Component.literal(modName).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
+                }
             }
         }
         if (infinite) {
-            list.add(Component.translatable("ftbeconomy.gui.infinite_offered").withStyle(ChatFormatting.BLUE));
+            list.add(Component.empty());
+            list.add(Component.translatable("ftbeconomy.gui.infinite_offered").withStyle(ChatFormatting.DARK_AQUA));
         } else if (store != null) {
             long inStock = store.getStoredAmount(shipment.resource());
             Component amount = Component.literal(MiscUtil.friendlyAmount(inStock)).withStyle(inStock == 0 ? ChatFormatting.RED : ChatFormatting.AQUA);
-            list.add(Component.translatable("ftbeconomy.gui.in_stock", amount).withStyle(ChatFormatting.BLUE));
+            list.add(Component.empty());
+            list.add(Component.translatable("ftbeconomy.gui.in_stock", amount).withStyle(ChatFormatting.DARK_AQUA));
         }
     }
 
@@ -97,8 +104,8 @@ public class ShipmentWidget extends IconWidget {
         super.draw(graphics, theme, x, y, h, h);
 
         if (showAmount) {
-            float scale = amountStr.length() >= 5 ? 0.5f :  0.75f;
-            int width = theme.getStringWidth(amountStr);
+            float width = theme.getStringWidth(amountStr);
+            float scale = (float) Math.min(0.75f, Math.floor((w / width) / 0.25f) * 0.25f);
             graphics.pose().pushPose();
             graphics.pose().translate(getX() + h - width * scale, getY() + height - theme.getFontHeight() * scale, 200);
             graphics.pose().scale(scale, scale, 1f);

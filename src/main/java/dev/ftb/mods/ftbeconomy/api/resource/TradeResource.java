@@ -11,10 +11,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.util.Lazy;
 
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -89,6 +91,18 @@ public interface TradeResource {
      * @return a player transfer handler, or {@code Optional.empty()} if no transfer handler is in use
      */
     Optional<PlayerTransferHandler> getPlayerTransferHandler();
+
+    /**
+     * Add tooltip information for a given amount of this trade resource. In many cases this is as simple as calling
+     * {@link #getDescription(long)}, but some trade resource types (e.g. item resources) may need extra attention.
+     *
+     * @param amount the amount of the resource
+     * @param consumer a consumer for the generated tooltip lines
+     * @param player the player for whom the tooltip is being generated
+     */
+    default void addTooltip(long amount, Consumer<Component> consumer, Player player) {
+        consumer.accept(getDescription(amount));
+    }
 
     /**
      * Get the icon used to represent this trade resource in client GUIs. This differs from {@link Type#icon()} in

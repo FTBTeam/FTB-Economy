@@ -35,6 +35,7 @@ public class FTBEconomyCommands {
                         .then(ServerShopCommands.makeTradeCommand())
                         .then(ServerShopCommands.makeOpenCommand())
                 )
+                .then(ConfigCommands.makeConfig())
         );
     }
 

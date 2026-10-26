@@ -35,6 +35,9 @@ public abstract class AbstractEconomyBlockEntity extends BlockEntity implements 
     }
 
     public Optional<Shop> getConnectedShop() {
+        if (ownerId == null) {
+            return Optional.empty(); // shouldn't happen!
+        }
         if (shop == null) {
             shop = FTBEconomyAPI.api().getShopManager().getServerShop(ownerId).orElse(null);
             if (shop == null) {

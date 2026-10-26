@@ -76,7 +76,8 @@ public interface Shop {
      * Add a new trade offer to this shop. Adding the offer will fail if the shop has too many offers already (based
      * on server configuration), or if an identical offer already exists.
      *
-     * @param offer@return the new offer, or {@code Optional.empty()} if the offer could not be added
+     * @param offer
+     * @return the new offer, or {@code Optional.empty()} if the offer could not be added
      * @throws IllegalStateException if an attempt is made to add an infinite resources offer, or an offer with a game stage,
      *                               to a player shop
      */

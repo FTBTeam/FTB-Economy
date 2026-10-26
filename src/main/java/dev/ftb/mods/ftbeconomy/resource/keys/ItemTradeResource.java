@@ -16,14 +16,19 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.Lazy;
 import org.apache.commons.lang3.Validate;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class ItemTradeResource implements TradeResource {
     public static final ResourceLocation ID = FTBEconomyAPI.id("item");
@@ -79,12 +84,21 @@ public class ItemTradeResource implements TradeResource {
 
     @Override
     public String getModName() {
-        return ModUtils.getModName(stack.getItem()).orElse("");
+        return ModList.get().isLoaded("modnametooltip") ? "" : ModUtils.getModName(stack.getItem()).orElse("");
     }
 
     @Override
     public Component getDescription() {
         return stack.getItem().getDescription();
+    }
+
+    @Override
+    public void addTooltip(long amount, Consumer<Component> consumer, Player player) {
+        List<Component> lines = stack.getTooltipLines(Item.TooltipContext.of(player.level().registryAccess()), player, TooltipFlag.NORMAL);
+        if (!lines.isEmpty()) {
+            lines.set(0, getDescription(amount));
+        }
+        lines.forEach(consumer);
     }
 
     @Override

@@ -72,6 +72,7 @@ public class ShipmentsListPanel extends Panel {
                 shipmentStore.setStock(sw.getShipment().resource(), 0L);
                 selected = null;
                 refreshWidgets();
+                scrollBar.setValue(0.0);
             });
         }
     }

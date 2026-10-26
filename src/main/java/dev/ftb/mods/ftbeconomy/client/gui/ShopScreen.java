@@ -5,8 +5,8 @@ import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
 import dev.ftb.mods.ftbeconomy.client.gui.widget.TradeOfferWidget;
 import dev.ftb.mods.ftbeconomy.client.util.DisplayOrder;
+import dev.ftb.mods.ftbeconomy.config.FTBEconomyServerConfig;
 import dev.ftb.mods.ftbeconomy.net.RequestUpdateOfferMessage;
-import dev.ftb.mods.ftbeconomy.net.RequestUpdateRestockRulesMessage;
 import dev.ftb.mods.ftbeconomy.net.RequestWithdrawOfferMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.ShopBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.ShopMenu;
@@ -15,6 +15,7 @@ import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.*;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -192,7 +193,6 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         private final Button checkoutButton;
         private final Button addOfferButton;
         private final TextBox searchBox;
-//        private final Button restockRulesButton;
 
         public RightSidePanel() {
             super(ShopScreen.this);
@@ -211,11 +211,22 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             };
             searchBox.ghostText = "Search";
 
-            addOfferButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.add_trade"), Icons.ADD,
-                    btn -> openTradeCreationPanel());
+            addOfferButton = Button.builder(this, btn -> openTradeCreationPanel())
+                    .withLabel(Component.translatable("ftbeconomy.gui.add_trade"))
+                    .withIcon(Icons.ADD)
+                    .enabledWhen(this::validateTradeOfferAddition)
+                    .withExtraTooltipLines(lines -> {
+                        if (!validateTradeOfferAddition()) {
+                            lines.add(Component.translatable("ftbeconomy.gui.max_trade_offers_reached").withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+                        }
+                    })
+                    .build();
+        }
 
-//            restockRulesButton = SimpleTextButton.create(this, Component.translatable("ftbeconomy.gui.restock_rules"), Icons.REFRESH,
-//                    brn -> openRestockRulesPanel());
+        private boolean validateTradeOfferAddition() {
+            return menu.getConnectedShop().map(shop ->
+                    SyncedResources.getOffers().size() < FTBEconomyServerConfig.getMaxTradeOffers(menu.isServerShop())
+            ).orElse(false);
         }
 
         @Override
@@ -226,9 +237,6 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
                 add(new VerticalSpaceWidget(this,5));
                 add(addOfferButton);
             }
-//            if (shopEditMode && isServerShop()) {
-//                add(restockRulesButton);
-//            }
             add(checkoutButton);
         }
 
@@ -250,12 +258,6 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             TradeOfferEditorModal.open(ShopScreen.this, newOffer,
                     updated -> PacketDistributor.sendToServer(new RequestUpdateOfferMessage(updated)));
         }
-
-//        private void openRestockRulesPanel() {
-//            RestockRulesEditorModal.open(ShopScreen.this,
-//                    (updated, deleted) ->
-//                            PacketDistributor.sendToServer(new RequestUpdateRestockRulesMessage(updated, deleted)));
-//        }
     }
 
     private class EditToggleButton extends SimpleButton {
@@ -264,7 +266,9 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         public EditToggleButton(Panel panel) {
             super(panel, Component.literal("Toggle Offer Editing"), Icon.getIcon(Textures.EDIT_GRAY), (b, mb) -> {
                 shopEditMode = !shopEditMode;
+                double sy = tradeListPanel.getScrollY();
                 tradeListPanel.refreshWidgets();
+                tradeListPanel.setScrollY(sy);
                 rightSidePanel.refreshWidgets();
             });
 

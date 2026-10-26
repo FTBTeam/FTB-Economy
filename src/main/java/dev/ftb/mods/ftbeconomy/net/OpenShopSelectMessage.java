@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Sent by server in response to a RequestGUIChangeMessage with op = OPEN_SHOP_SELECT
+ * Sent by server in response to a RequestShopListMessage
  */
 public record OpenShopSelectMessage(Map<String, UUID> shopNames) implements CustomPacketPayload {
     static final Type<OpenShopSelectMessage> TYPE = new Type<>(FTBEconomyAPI.id("open_shop_select"));

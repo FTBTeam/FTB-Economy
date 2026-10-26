@@ -83,7 +83,7 @@ public class ReceivingStationBlockEntity extends AbstractEconomyBlockEntity {
                 if (key != null) {
                     int toTake = (int) Math.min(amount, store.getStoredAmount(key));
                     ItemStack stack = key.getStack(toTake);
-                    if (simulate || store.adjustStock(key, -toTake)) {
+                    if (simulate || store.adjustStock(key, -stack.getCount())) {
                         return stack;
                     }
                 }

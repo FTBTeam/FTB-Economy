@@ -23,7 +23,7 @@ public class ModItems {
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB
             = CREATIVE_MODE_TABS.register("default", () -> CreativeModeTab.builder()
-            .title(Component.translatable("ftbeconomy.itemGroup.tab"))
+            .title(Component.translatable("ftbeconomy"))
             .icon(() -> new ItemStack(ModBlocks.STOCK_MANAGER.get()))
             .displayItems((parameters, output) -> {
                 for (DeferredHolder<Item, ? extends Item> entry : ModItems.ITEMS.getEntries()) {

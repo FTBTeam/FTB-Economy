@@ -161,14 +161,15 @@ public abstract class AbstractShop implements Shop, FileLoader.Identifiable<UUID
 
     @Override
     public Optional<TradeOffer> addOffer(TradeOffer offer) {
-        Preconditions.checkState(!offer.isInfiniteOffer() || this.isServerShop(),
-                "infinite offers can only be added to server shops!");
+        Preconditions.checkState(this.isServerShop() || (!offer.isInfiniteOffer() && offer.getGameStage().isEmpty()),
+                "infinite offers and offers with game stages may only be added to server shops!");
         Preconditions.checkState(offer.getShop().getOwnerId().equals(getOwnerId()));
 
-        if (tradeOffers.size() < FTBEconomyServerConfig.getMaxTradeOffers(ownerId)) {
+        if (tradeOffers.size() < FTBEconomyServerConfig.getMaxTradeOffers(this)) {
             TradeOfferEvent.BeforeAdd event = new TradeOfferEvent.BeforeAdd(offer);
             NeoForge.EVENT_BUS.post(event);
             if (event.isCanceled()) {
+                // TODO report reason for cancellation?
                 return Optional.empty();
             }
             tradeOffers.put(offer.getOfferId(), TradeOfferImpl.asImplementation(offer));

@@ -30,9 +30,9 @@ public record TradeResourceBundleImpl(List<Shipment> shipments) implements Trade
     );
 
     public static TradeResourceBundleImpl create(Collection<Shipment> shipments) {
-        Validate.isTrue(!shipments.isEmpty(), "trade resource bundle needs a non-empty shipment list!");
+//        Validate.isTrue(!shipments.isEmpty(), "trade resource bundle needs a non-empty shipment list!");
 
-        var coalesced = shipments.size() == 1 ?
+        var coalesced = shipments.size() <= 1 ?
                 List.copyOf(shipments) :
                 ResourceStore.createAdhocStore(shipments).asShipmentList();
         return new TradeResourceBundleImpl(coalesced);

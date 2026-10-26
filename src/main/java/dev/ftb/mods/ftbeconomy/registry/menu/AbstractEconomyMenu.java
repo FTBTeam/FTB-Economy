@@ -84,9 +84,7 @@ public abstract class AbstractEconomyMenu<T extends AbstractEconomyBlockEntity> 
      * @return the connected shop
      */
     public Optional<Shop> getConnectedShop() {
-        return blockEntity != null ?
-                blockEntity.getConnectedShop() :
-                FTBEconomyAPI.api().getShopManager().getShop(shopId);
+        return FTBEconomyAPI.api().getShopManager().getShop(shopId);
     }
 
     protected void addSlots(Inventory inventory) {

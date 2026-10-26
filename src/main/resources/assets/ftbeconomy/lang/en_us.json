@@ -61,5 +61,18 @@
   "ftbeconomy.gui.restock_rule.target": "Target Amount",
   "ftbeconomy.gui.restock_rule.adjust": "Adjustment",
   "ftbeconomy.gui.restock_rule.interval": "Interval (sec)",
-  "ftbeconomy.gui.restock_rule.adjustDown": "Adjust Down"
+  "ftbeconomy.gui.restock_rule.adjustDown": "Adjust Down",
+  "ftbeconomy.gui.max_trade_offers_reached": "Maximum trade offers created",
+  "ftbeconomy.config.client": "FTB Economy Client Config",
+  "ftbeconomy.config.client.general.add_mod_name_tooltips": "Add Mod Name Tooltips",
+  "ftbeconomy.config.client.general.add_mod_name_tooltips.tooltip": "If true, add the mod name in tooltips for widgets displaying trade resources\nIf the 'modnametooltip' mod is loaded, this is always treated as false for item trade resources",
+  "ftbeconomy.config.server": "FTB Economy Server Config",
+  "ftbeconomy.config.server.shop.max_storable_resources": "Max Storable Resources",
+  "ftbeconomy.config.server.shop.max_storable_resources.tooltip": "Default maximum storage level for each trade resource",
+  "ftbeconomy.config.server.shop.max_trade_offers_player": "Max Player Shop Trade Offers",
+  "ftbeconomy.config.server.shop.max_trade_offers_player.tooltip": "Maximum number of trades a players can add to their own shop",
+  "ftbeconomy.config.server.shop.max_trade_offers_server": "Max Server Shop Trade Offers",
+  "ftbeconomy.config.server.shop.max_trade_offers_server.tooltip": "Maximum number of trades that can be added to a server shop\n0 indicates no limit",
+  "ftbeconomy.config.server.shop.shopping_basket_timeout": "Shopping Basket Timeout (sec)",
+  "ftbeconomy.config.server.shop.shopping_basket_timeout.tooltip": "Inactivity timeout in seconds before a player's shopping basket is reset"
 }

@@ -3,7 +3,7 @@ package dev.ftb.mods.ftbeconomy.client.gui;
 import com.mojang.authlib.GameProfile;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.net.RequestChangeShopMessage;
-import dev.ftb.mods.ftbeconomy.net.RequestShopList;
+import dev.ftb.mods.ftbeconomy.net.RequestShopListMessage;
 import dev.ftb.mods.ftbeconomy.registry.block.entity.AbstractEconomyBlockEntity;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
@@ -44,7 +44,7 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
 
         shopSelectorBtn = new SimpleButton(this, Component.translatable("ftbeconomy.gui.select_shop"), Icons.SETTINGS.withBorder(Color4I.DARK_GRAY, true), (b, mb) -> {
             if (blockEntity != null) {
-                PacketDistributor.sendToServer(RequestShopList.INSTANCE);
+                PacketDistributor.sendToServer(RequestShopListMessage.INSTANCE);
             }
         }
         );

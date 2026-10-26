@@ -242,10 +242,10 @@ public class PurchasingAgentImpl implements PurchasingAgent, FileLoader.Identifi
 
     @Override
     public void expireShoppingBasket(long now) {
-        if (FTBEconomyServerConfig.getBasketTimeout() > 0) {
+        if (FTBEconomyServerConfig.getBasketTimeoutMs() > 0) {
             Set<TradeOffer> toRemove = new HashSet<>();
             shoppingBasket.forEach((offer, entry) -> {
-                if (now - entry.timeAdded() > FTBEconomyServerConfig.getBasketTimeout()) {
+                if (now - entry.timeAdded() > FTBEconomyServerConfig.getBasketTimeoutMs()) {
                     toRemove.add(offer);
                 }
             });

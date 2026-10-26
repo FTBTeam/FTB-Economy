@@ -183,7 +183,7 @@ public abstract class AbstractResourceDisplayScreen<BE extends AbstractEconomyBl
             public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
                 super.draw(graphics, theme, x, y, w, h);
 
-                Color4I.rgba(0x20606060).draw(graphics, x, y - 1, width, 1);
+                Color4I.rgba(0x20606060).draw(graphics, x, y + h - 1, width, 1);
             }
 
             @Override
