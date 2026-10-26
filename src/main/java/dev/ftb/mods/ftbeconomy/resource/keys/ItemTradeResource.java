@@ -79,7 +79,7 @@ public class ItemTradeResource implements TradeResource {
 
     @Override
     public Component getDescription(long amount) {
-        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" ").append(stack.getItem().getDescription());
+        return Component.literal(MiscUtil.friendlyAmount(amount)).append(" ").append(getDescription());
     }
 
     @Override
