@@ -134,6 +134,13 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             addAll(entries.stream().sorted((e1, e2) -> compare(e1.getOffer(), e2.getOffer())).toList());
         }
 
+        @Override
+        public void refreshWidgets() {
+            double sy = getScrollY();
+            super.refreshWidgets();
+            setScrollY(sy);
+        }
+
         private boolean matchFilter(TradeResourceBundle bundle, String filter) {
             if (filter.isEmpty()) return true;
 
@@ -266,9 +273,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
         public EditToggleButton(Panel panel) {
             super(panel, Component.literal("Toggle Offer Editing"), Icon.getIcon(Textures.EDIT_GRAY), (b, mb) -> {
                 shopEditMode = !shopEditMode;
-                double sy = tradeListPanel.getScrollY();
                 tradeListPanel.refreshWidgets();
-                tradeListPanel.setScrollY(sy);
                 rightSidePanel.refreshWidgets();
             });
 

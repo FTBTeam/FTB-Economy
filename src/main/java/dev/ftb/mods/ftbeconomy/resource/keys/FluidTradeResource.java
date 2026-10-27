@@ -7,6 +7,7 @@ import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
 import dev.ftb.mods.ftbeconomy.util.MiscUtil;
+import dev.ftb.mods.ftbeconomy.util.Textures;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
@@ -122,7 +123,8 @@ public class FluidTradeResource implements TradeResource {
 
     private Icon makeIcon() {
         return Icon.getIcon(EconomyClientUtil.getStillTexture(getFluidStack()))
-                .withTint(Color4I.rgb(EconomyClientUtil.getFluidColor(getFluidStack())));
+                .withTint(Color4I.rgb(EconomyClientUtil.getFluidColor(getFluidStack())))
+                .combineWith(Icon.getIcon(Textures.TANK_FRAME));
     }
 
     @Override

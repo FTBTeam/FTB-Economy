@@ -5,6 +5,8 @@ import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.PlayerTransferHandler;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.resource.transfer.PlayerCoinTransferHandler;
+import dev.ftb.mods.ftbeconomy.util.Textures;
+import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -21,7 +23,7 @@ public class FTBCoinResource extends TradeResource.Simple {
     public static final MapCodec<FTBCoinResource> CODEC = MapCodec.unit(INSTANCE);
     public static final StreamCodec<RegistryFriendlyByteBuf, FTBCoinResource> STREAM_CODEC = StreamCodec.unit(INSTANCE);
     public static final Type<FTBCoinResource> TYPE = new Type<>(CODEC, STREAM_CODEC,
-            Icons.MONEY_BAG,
+            Icon.getIcon(Textures.FTBCOIN),
             DESC,
             () -> INSTANCE
     );

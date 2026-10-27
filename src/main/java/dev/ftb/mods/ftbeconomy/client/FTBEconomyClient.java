@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbeconomy.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.client.FTBEconomyClientAPI;
@@ -10,8 +11,10 @@ import dev.ftb.mods.ftbeconomy.api.resource.TradeResource;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResources;
 import dev.ftb.mods.ftbeconomy.client.gui.*;
 import dev.ftb.mods.ftbeconomy.client.util.EconomyClientUtil;
+import dev.ftb.mods.ftbeconomy.config.FTBEconomyClientConfig;
 import dev.ftb.mods.ftbeconomy.registry.ModMenuTypes;
 import dev.ftb.mods.ftbeconomy.resource.keys.*;
+import dev.ftb.mods.ftbeconomy.util.MiscUtil;
 import dev.ftb.mods.ftblibrary.config.FluidConfig;
 import dev.ftb.mods.ftblibrary.config.ItemStackConfig;
 import dev.ftb.mods.ftblibrary.config.ui.resource.ModalFluidStackSelector;
@@ -30,7 +33,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -43,7 +45,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -103,16 +104,17 @@ public class FTBEconomyClient implements FTBEconomyClientAPI {
     private static void onScreenRender(ScreenEvent.Render.Post event) {
         if (shouldRenderBalanceOnScreen(event.getScreen()) && event.getScreen() instanceof AbstractContainerScreen<?> menuScreen) {
             // TODO some kind of mechanism to move this around?
-            Component txt = FTBEconomyAPI.api().ftbCoinResource().getDescription(SyncedResources.getPlayerBalance());
+            Component txt = Component.literal(MiscUtil.friendlyAmount(SyncedResources.getPlayerBalance()));
             GuiGraphics graphics = event.getGuiGraphics();
             Font font = Minecraft.getInstance().font;
             int width = 25 + font.width(txt);
             int yPos = 4;
             int xPos = (event.getScreen().width - width) / 2;
-            GuiHelper.drawHollowRect(graphics, xPos, yPos, width, 16, Color4I.rgb(0xb08000), true);
-            GuiHelper.drawGradientRect(graphics, xPos + 1, yPos + 1, width - 2, 14, Color4I.rgb(0x806000), Color4I.BLACK);
+            GuiHelper.setupDrawing();
+            GuiHelper.drawHollowRect(graphics, xPos, yPos, width, 16, FTBEconomyClientConfig.CURRENCY_PANEL_BORDER.get(), true);
+            GuiHelper.drawGradientRect(graphics, xPos + 1, yPos + 1, width - 2, 14, FTBEconomyClientConfig.CURRENCY_PANEL_BG.get(), Color4I.BLACK);
             TradeResources.ftbCoin().getIcon().draw(graphics, xPos + 4, yPos + 2, 12, 12);
-            graphics.drawString(font, txt, xPos + 20, yPos + 1 + (16 - font.lineHeight) / 2, Color4I.WHITE.rgba());
+            graphics.drawString(font, txt, xPos + 20, yPos + 1 + (16 - font.lineHeight) / 2, FTBEconomyClientConfig.CURRENCY_PANEL_TEXT.get().rgba());
         }
     }
 
@@ -120,14 +122,6 @@ public class FTBEconomyClient implements FTBEconomyClientAPI {
         // TODO some kind of whitelist/blacklist config?
         return screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen
                 || screen instanceof MenuScreenWrapper<?> w && w.getGui() instanceof AbstractEconomyScreen<?,?>;
-    }
-
-    public static void openShopSelectionScreen(BlockPos pos, List<String> serverNames) {
-//        Minecraft.getInstance().setScreen(new ShopSelectionScreenOLD(pos, serverNames));
-    }
-
-    public static void openCheckoutScreen(BlockPos pos) {
-//        Minecraft.getInstance().setScreen(new CheckoutScreenOLD(pos));
     }
 
     public static void refreshGuiIfOpen() {
