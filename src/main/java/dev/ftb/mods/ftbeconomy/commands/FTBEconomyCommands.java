@@ -17,8 +17,13 @@ import static net.minecraft.commands.Commands.literal;
 public class FTBEconomyCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal(FTBEconomy.MOD_ID)
+                .then(AccountCommands.makeGiveMoneyCommand())
+                .then(AccountCommands.makeOwnBalanceCommand())
+        );
+
+        event.getDispatcher().register(literal(FTBEconomy.MOD_ID + "admin")
                 .requires(cs -> cs.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(literal("playeraccount")
+                .then(literal("player-account")
                         .then(AccountCommands.makeAccountBalanceCommands())
                         .then(AccountCommands.makeAddStockCommands())
                 )

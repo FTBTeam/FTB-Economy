@@ -42,6 +42,7 @@
   "ftbeconomy.message.basket.cannot_move_resources": "Cannot restore resources from reserved to stock!?",
   "ftbeconomy.message.basket.expired": "One or more entries in your shopping basket expired",
   "ftbeconomy.message.basket.order_placed": "%d/%d order(s) fulfilled!",
+  "ftbeconomy.message.transferred_money": "Transferred %s from %s to %s",
   "ftbeconomy.subtitle.coins_clink": "Coins clink",
   "trade_resource_type.ftbeconomy.item": "Item",
   "trade_resource_type.ftbeconomy.fluid": "Fluid",
