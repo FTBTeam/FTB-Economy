@@ -21,6 +21,8 @@ import java.util.UUID;
 public interface TradeOffer {
     /**
      * Get the shop this offer belongs to. All offers belong to exactly one shop.
+     * <p>
+     * This method is only safe to call server-side!
      *
      * @return the shop
      */

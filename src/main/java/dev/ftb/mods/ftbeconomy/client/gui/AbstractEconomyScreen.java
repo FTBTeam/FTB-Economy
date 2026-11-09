@@ -149,4 +149,8 @@ public abstract class AbstractEconomyScreen<BE extends AbstractEconomyBlockEntit
     public boolean isServerShop() {
         return menu.isServerShop();
     }
+
+    public Component getShopDisplayName() {
+        return menu.getShopDisplayName();
+    }
 }

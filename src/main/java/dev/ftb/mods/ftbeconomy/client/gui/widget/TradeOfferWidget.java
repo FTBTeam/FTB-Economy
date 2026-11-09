@@ -4,6 +4,7 @@ import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent.BasketEntry;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.client.SyncedResources;
+import dev.ftb.mods.ftbeconomy.client.gui.AbstractEconomyScreen;
 import dev.ftb.mods.ftbeconomy.client.util.GuiUtil;
 import dev.ftb.mods.ftbeconomy.net.RequestUpdateBasketMessage;
 import dev.ftb.mods.ftbeconomy.util.Textures;
@@ -13,7 +14,9 @@ import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
+import dev.ftb.mods.ftblibrary.util.client.ClientUtils;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -184,8 +187,12 @@ public class TradeOfferWidget extends Panel {
 
         @NotNull
         private static List<Component> buildInfoTooltip(TradeOffer offer, int nInBasket) {
+            AbstractEconomyScreen<?,?> econScreen = ClientUtils.getCurrentGuiAs(AbstractEconomyScreen.class);
+            Component displayName = econScreen != null ?
+                    econScreen.getShopDisplayName() :
+                    Component.translatable("block.ftbeconomy.shop");
+
             List<Component> tooltipLines = new ArrayList<>();
-            Component displayName = offer.getShop().getDisplayName().copy().withStyle(ChatFormatting.AQUA);
             tooltipLines.add(Component.translatable("ftbeconomy.gui.is_selling", displayName).withStyle(ChatFormatting.YELLOW));
             offer.offering().getDisplayStrings().forEach(s -> tooltipLines.add(s.copy().withStyle(ChatFormatting.WHITE)));
             tooltipLines.add(Component.translatable("ftbeconomy.gui.in_return_for").withStyle(ChatFormatting.YELLOW));
