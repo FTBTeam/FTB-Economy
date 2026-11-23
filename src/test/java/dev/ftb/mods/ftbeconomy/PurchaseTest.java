@@ -6,6 +6,8 @@ import dev.ftb.mods.ftbeconomy.api.shop.PurchasingAgent;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.keys.FTBCoinResource;
+import dev.ftb.mods.ftbeconomy.resource.keys.ItemTradeResource;
+import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +34,9 @@ public class PurchaseTest {
         Shop p1Shop = Shop.forPlayer(Common.PLAYER1_ID);
 
         TradeOffer stoneOffer = p1Shop.getTradesOffering(Common.STONE).stream().findFirst().orElseThrow();
+
+        assertTrue(stoneOffer.offering().shipments().getFirst().resource() instanceof ItemTradeResource itr
+                && itr.getStack().getItem() == Blocks.STONE.asItem());
 
         PurchasingAgent p2Agent = PurchasingAgent.forPlayer(Common.PLAYER2_ID);
         PurchasingAgent p3Agent = PurchasingAgent.forPlayer(Common.PLAYER3_ID);

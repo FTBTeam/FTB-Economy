@@ -157,13 +157,13 @@ public enum ShopManagerImpl implements ShopManager {
     public void onOfferAdded(TradeOfferEvent.AfterAdd event) {
         globalOfferMap.put(event.getOffer().getOfferId(), event.getOffer());
 
-        if (event.getOffer().getShop().isServerShop()) {
+        if (event.getOffer().getShop().isServerShop() && FTBEconomyAPIImpl.INSTANCE.getServer().isPresent()) {
             PacketDistributor.sendToAllPlayers(new SyncTradeOffersMessage(List.of(event.getOffer()), SyncTradeOffersMessage.SyncOp.UPDATE, true));
         }
     }
 
     public void onOfferUpdated(TradeOfferEvent.AfterUpdate event) {
-        if (event.getOffer().getShop().isServerShop()) {
+        if (event.getOffer().getShop().isServerShop() && FTBEconomyAPIImpl.INSTANCE.getServer().isPresent()) {
             PacketDistributor.sendToAllPlayers(new SyncTradeOffersMessage(List.of(event.getOffer()), SyncTradeOffersMessage.SyncOp.UPDATE, true));
         }
     }
@@ -172,7 +172,7 @@ public enum ShopManagerImpl implements ShopManager {
         agents.values().forEach(agent -> agent.removeFromBasket(event.getOffer()));
         globalOfferMap.remove(event.getOffer().getOfferId());
 
-        if (event.getOffer().getShop().isServerShop()) {
+        if (event.getOffer().getShop().isServerShop() && FTBEconomyAPIImpl.INSTANCE.getServer().isPresent()) {
             PacketDistributor.sendToAllPlayers(new SyncTradeOffersMessage(List.of(event.getOffer()), SyncTradeOffersMessage.SyncOp.REMOVE, true));
         }
     }
