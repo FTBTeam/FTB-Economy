@@ -193,15 +193,27 @@ public class TradeOfferWidget extends Panel {
                     Component.translatable("block.ftbeconomy.shop");
 
             List<Component> tooltipLines = new ArrayList<>();
-            tooltipLines.add(Component.translatable("ftbeconomy.gui.is_selling", displayName).withStyle(ChatFormatting.YELLOW));
-            offer.offering().getDisplayStrings().forEach(s -> tooltipLines.add(s.copy().withStyle(ChatFormatting.WHITE)));
-            tooltipLines.add(Component.translatable("ftbeconomy.gui.in_return_for").withStyle(ChatFormatting.YELLOW));
-            offer.asking().getDisplayStrings().forEach(s -> tooltipLines.add(s.copy().withStyle(ChatFormatting.WHITE)));
-            if (nInBasket > 0) {
-                tooltipLines.add(Component.empty());
-                tooltipLines.add(Component.literal(nInBasket + " units in Shopping Basket").withStyle(ChatFormatting.GREEN));
-            }
+            addToTooltip(displayName, offer, nInBasket, tooltipLines::add);
+//            tooltipLines.add(Component.translatable("ftbeconomy.gui.is_selling", displayName).withStyle(ChatFormatting.YELLOW));
+//            offer.offering().getDisplayStrings().forEach(s -> tooltipLines.add(s.copy().withStyle(ChatFormatting.WHITE)));
+//            tooltipLines.add(Component.translatable("ftbeconomy.gui.in_return_for").withStyle(ChatFormatting.YELLOW));
+//            offer.asking().getDisplayStrings().forEach(s -> tooltipLines.add(s.copy().withStyle(ChatFormatting.WHITE)));
+//            if (nInBasket > 0) {
+//                tooltipLines.add(Component.empty());
+//                tooltipLines.add(Component.literal(nInBasket + " units in Shopping Basket").withStyle(ChatFormatting.GREEN));
+//            }
             return tooltipLines;
+        }
+    }
+
+    public static void addToTooltip(Component shopName, TradeOffer offer, int nInBasket, Consumer<Component> tooltipLines) {
+        tooltipLines.accept(Component.translatable("ftbeconomy.gui.is_selling", shopName).withStyle(ChatFormatting.YELLOW));
+        offer.offering().getDisplayStrings().forEach(s -> tooltipLines.accept(s.copy().withStyle(ChatFormatting.WHITE)));
+        tooltipLines.accept(Component.translatable("ftbeconomy.gui.in_return_for").withStyle(ChatFormatting.YELLOW));
+        offer.asking().getDisplayStrings().forEach(s -> tooltipLines.accept(s.copy().withStyle(ChatFormatting.WHITE)));
+        if (nInBasket > 0) {
+            tooltipLines.accept(Component.empty());
+            tooltipLines.accept(Component.literal(nInBasket + " units in Shopping Basket").withStyle(ChatFormatting.GREEN));
         }
     }
 }

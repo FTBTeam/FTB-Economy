@@ -16,22 +16,24 @@ import java.util.ArrayList;
 import java.util.Collection;
 
 /**
- * Sent by server when opening a shop GUI or when a trade offer has been edited.
+ * Sent by server when opening a shop GUI, when a trade offer has been edited, or when a player logs in (server shop
+ * trades only).
  *
  * @param offers the offers to sync
  * @param op how to update the clientside view of the offers
  */
-public record SyncTradeOffersMessage(Collection<TradeOffer> offers, SyncOp op) implements CustomPacketPayload {
+public record SyncTradeOffersMessage(Collection<TradeOffer> offers, SyncOp op, boolean serverShops) implements CustomPacketPayload {
     static final Type<SyncTradeOffersMessage> TYPE = new Type<>(FTBEconomyAPI.id("sync_trade_offers"));
 
     static final StreamCodec<RegistryFriendlyByteBuf, SyncTradeOffersMessage> STREAM_CODEC = StreamCodec.composite(
             TradeOfferImpl.STREAM_CODEC.apply(ByteBufCodecs.collection(ArrayList::new)), SyncTradeOffersMessage::offers,
             NeoForgeStreamCodecs.enumCodec(SyncOp.class), SyncTradeOffersMessage::op,
+            ByteBufCodecs.BOOL, SyncTradeOffersMessage::serverShops,
             SyncTradeOffersMessage::new
     );
 
     static void handle(SyncTradeOffersMessage message, IPayloadContext ignoredContext) {
-        SyncedResources.updateOffers(message.offers, message.op);
+        SyncedResources.updateOffers(message.offers, message.op, message.serverShops);
         FTBEconomyClient.refreshGuiIfOpen();
     }
 

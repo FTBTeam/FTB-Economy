@@ -2,9 +2,10 @@ package dev.ftb.mods.ftbeconomy.shop;
 
 import com.mojang.serialization.Codec;
 import dev.ftb.mods.ftbeconomy.FTBEconomy;
+import dev.ftb.mods.ftbeconomy.FTBEconomyAPIImpl;
 import dev.ftb.mods.ftbeconomy.api.event.TradeOfferEvent;
 import dev.ftb.mods.ftbeconomy.api.shop.*;
-import dev.ftb.mods.ftbeconomy.FTBEconomyAPIImpl;
+import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.util.FileLoader;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -14,10 +15,13 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.neoforged.bus.api.Event;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public enum ShopManagerImpl implements ShopManager {
     INSTANCE;
@@ -152,11 +156,25 @@ public enum ShopManagerImpl implements ShopManager {
 
     public void onOfferAdded(TradeOfferEvent.AfterAdd event) {
         globalOfferMap.put(event.getOffer().getOfferId(), event.getOffer());
+
+        if (event.getOffer().getShop().isServerShop()) {
+            PacketDistributor.sendToAllPlayers(new SyncTradeOffersMessage(List.of(event.getOffer()), SyncTradeOffersMessage.SyncOp.UPDATE, true));
+        }
+    }
+
+    public void onOfferUpdated(TradeOfferEvent.AfterUpdate event) {
+        if (event.getOffer().getShop().isServerShop()) {
+            PacketDistributor.sendToAllPlayers(new SyncTradeOffersMessage(List.of(event.getOffer()), SyncTradeOffersMessage.SyncOp.UPDATE, true));
+        }
     }
 
     public void onOfferWithdrawn(TradeOfferEvent.Withdrawn event) {
         agents.values().forEach(agent -> agent.removeFromBasket(event.getOffer()));
         globalOfferMap.remove(event.getOffer().getOfferId());
+
+        if (event.getOffer().getShop().isServerShop()) {
+            PacketDistributor.sendToAllPlayers(new SyncTradeOffersMessage(List.of(event.getOffer()), SyncTradeOffersMessage.SyncOp.REMOVE, true));
+        }
     }
 
     public void tickShops(MinecraftServer server) {
@@ -185,5 +203,11 @@ public enum ShopManagerImpl implements ShopManager {
         return ids ?
                 serverShops.keySet().stream().map(UUID::toString).sorted().toList() :
                 byShortName.keySet().stream().sorted().toList();
+    }
+
+    public Collection<TradeOffer> allServerOffers() {
+        return serverShops.values().stream()
+                .flatMap(shop -> shop.allOffers().stream())
+                .collect(Collectors.toList());
     }
 }

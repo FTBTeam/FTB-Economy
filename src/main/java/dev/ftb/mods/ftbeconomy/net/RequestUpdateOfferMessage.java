@@ -43,14 +43,14 @@ public record RequestUpdateOfferMessage(TradeOffer offer) implements CustomPacke
                                     .gameStage(message.offer.getGameStage());
                             var toAdd = FTBEconomyAPI.api().makeTradeOffer(builder);
                             shop.addOffer(toAdd).ifPresent(newOffer ->
-                                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(newOffer), SyncOp.UPDATE))
+                                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(newOffer), SyncOp.UPDATE, false))
                             );
                         }
                     } else {
                         // updating an existing offer
                         if (shop.updateOffer(message.offer)) {
                             shop.getOfferById(message.offer.getOfferId()).ifPresent(updatedOffer ->
-                                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(updatedOffer), SyncOp.UPDATE)));
+                                    PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(updatedOffer), SyncOp.UPDATE, false)));
                         }
                     }
                 }

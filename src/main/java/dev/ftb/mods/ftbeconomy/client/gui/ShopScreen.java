@@ -122,7 +122,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
             List<TradeOfferWidget> entries = new ArrayList<>();
 
             Player player = Minecraft.getInstance().player;
-            SyncedResources.getOffers().values().forEach(offer -> {
+            SyncedResources.getCurrentShopOffers().forEach(offer -> {
                 if ((shopEditMode || offer.isGameStageOK(player)) && (matchFilter(offer.offering(), filter) || matchFilter(offer.asking(), filter))) {
                     TradeOfferWidget tw = shopEditMode ?
                             new TradeOfferWidget(this, offer, this::editOffer, this::requestWithdrawOffer) :
@@ -232,7 +232,7 @@ public class ShopScreen extends AbstractEconomyScreen<ShopBlockEntity, ShopMenu>
 
         private boolean validateTradeOfferAddition() {
             return menu.getConnectedShop().map(shop ->
-                    SyncedResources.getOffers().size() < FTBEconomyServerConfig.getMaxTradeOffers(menu.isServerShop())
+                    SyncedResources.getCurrentShopOffers().size() < FTBEconomyServerConfig.getMaxTradeOffers(menu.isServerShop())
             ).orElse(false);
         }
 

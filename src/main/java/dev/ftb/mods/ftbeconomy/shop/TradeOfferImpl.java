@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftbeconomy.api.FTBEconomyAPI;
 import dev.ftb.mods.ftbeconomy.api.resource.TradeResourceBundle;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.api.shop.ShopManager;
 import dev.ftb.mods.ftbeconomy.api.shop.TradeOffer;
 import dev.ftb.mods.ftbeconomy.resource.TradeResourceBundleImpl;
 import net.minecraft.core.UUIDUtil;
@@ -63,7 +64,7 @@ public class TradeOfferImpl implements TradeOffer {
     }
 
     public static TradeOfferImpl createForShop(Shop shop, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite, String gameStage) {
-        return new TradeOfferImpl(makeRandomId(shop), offering, asking, infinite, gameStage).withShopId(shop.getOwnerId());
+        return new TradeOfferImpl(makeUniqueOfferId(), offering, asking, infinite, gameStage).withShopId(shop.getOwnerId());
     }
 
     public static TradeOfferImpl createClientside(long offerId, UUID shopId, TradeResourceBundle offering, TradeResourceBundle asking, boolean infinite, String gameStage) {
@@ -77,11 +78,13 @@ public class TradeOfferImpl implements TradeOffer {
                         .withShopId(offer.getShopId());
     }
 
-    private static long makeRandomId(Shop shop) {
+    private static long makeUniqueOfferId() {
+        ShopManager mgr = FTBEconomyAPI.api().getShopManager();
+
         long id;
         do {
             id = Math.abs(RandomSource.create().nextLong());
-        } while (id == 0L || shop.getOfferById(id).isPresent());
+        } while (id == 0L || mgr.getOfferById(id).isPresent());
         return id;
     }
 

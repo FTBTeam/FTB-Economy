@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbeconomy.registry.block.entity;
 import dev.ftb.mods.ftbeconomy.api.shop.Shop;
 import dev.ftb.mods.ftbeconomy.net.SyncBasketMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncResourcesMessage;
+import dev.ftb.mods.ftbeconomy.net.SyncServerShopTradesMessage;
 import dev.ftb.mods.ftbeconomy.net.SyncTradeOffersMessage;
 import dev.ftb.mods.ftbeconomy.registry.ModBlockEntities;
 import dev.ftb.mods.ftbeconomy.registry.menu.AbstractEconomyMenu.Source;
@@ -49,7 +50,12 @@ public class ShopBlockEntity extends AbstractEconomyBlockEntity {
     public static void syncToClient(ServerPlayer serverPlayer, Shop shop) {
         shop.addObservingPlayer(serverPlayer, Shop.StoreType.STOCK);
 
-        PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE_ALL));
+        if (shop.isServerShop()) {
+            // client already knows all the server trades, just send the shop id over
+            PacketDistributor.sendToPlayer(serverPlayer, new SyncServerShopTradesMessage(shop.getOwnerId()));
+        } else {
+            PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.copyOf(shop.allOffers()), SyncTradeOffersMessage.SyncOp.REPLACE_ALL, false));
+        }
         PacketDistributor.sendToPlayer(serverPlayer, SyncResourcesMessage.create(shop.getStock(), List.of()));
         SyncBasketMessage.syncTo(serverPlayer);
     }

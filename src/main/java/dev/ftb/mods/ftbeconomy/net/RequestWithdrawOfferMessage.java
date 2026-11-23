@@ -30,7 +30,7 @@ public record RequestWithdrawOfferMessage(long offerId, boolean ejectUnusedStock
             menu.getConnectedShop().ifPresent(shop ->
                     shop.getOfferById(message.offerId).ifPresentOrElse(offer -> {
                         if (shop.withdrawOffer(offer, message.ejectUnusedStock)) {
-                            PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(offer), SyncTradeOffersMessage.SyncOp.REMOVE));
+                            PacketDistributor.sendToPlayer(serverPlayer, new SyncTradeOffersMessage(List.of(offer), SyncTradeOffersMessage.SyncOp.REMOVE, false));
                         }
                     }, () -> serverPlayer.displayClientMessage(Component.literal("Unknown offer ID " + message.offerId).withStyle(ChatFormatting.RED), false)));
         }
