@@ -21,8 +21,8 @@ public class DataGenerators {
         generator.addProvider(event.includeServer(), new ModRecipeProvider(generator, lookupProvider));
         generator.addProvider(event.includeServer(), new ModLootTableProvider(generator, lookupProvider));
 
-        generator.addProvider(event.includeClient(), new ModBlockStateProvider(generator.getPackOutput(), existingFileHelper));
-        generator.addProvider(event.includeClient(), new ModItemModelProvider(generator.getPackOutput(), existingFileHelper));
+//        generator.addProvider(event.includeClient(), new ModBlockStateProvider(generator.getPackOutput(), existingFileHelper));
+//        generator.addProvider(event.includeClient(), new ModItemModelProvider(generator.getPackOutput(), existingFileHelper));
         generator.addProvider(event.includeClient(), new ModSoundProvider(generator.getPackOutput(), existingFileHelper));
     }
 }

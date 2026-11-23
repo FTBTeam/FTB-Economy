@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,half=lower": {
+      "model": "ftbeconomy:block/shop",
+      "y": 90
+    },
+    "facing=north,half=lower": {
+      "model": "ftbeconomy:block/shop"
+    },
+    "facing=south,half=lower": {
+      "model": "ftbeconomy:block/shop",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "ftbeconomy:block/shop",
+      "y": 270
+    },
+    "facing=east,half=upper": {
+      "model": "ftbeconomy:block/shop_top",
+      "y": 90
+    },
+    "facing=north,half=upper": {
+      "model": "ftbeconomy:block/shop_top"
+    },
+    "facing=south,half=upper": {
+      "model": "ftbeconomy:block/shop_top",
+      "y": 180
+    },
+    "facing=west,half=upper": {
+      "model": "ftbeconomy:block/shop_top",
+      "y": 270
+    }
+  }
+}
