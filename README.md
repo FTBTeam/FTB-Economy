@@ -1,5 +1,7 @@
 # FTB Economy
 
+FTB Economy is both a currency system and a shopfront system, allowing server admins and modpack makers to create shopfronts for players to use, and also allowing players to create their own shops to trade goods with other players.
+
 ## Currency
 
 FTB Economy's currency is "ftbcoin", unit `FTB¢`. Every player has a personal ftbcoin account, and there are commands to manage it:
