@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "ftbeconomy:block/stock_manager_front",
+    "side": "ftbeconomy:block/stock_manager_side",
+    "down": "ftbeconomy:block/stock_manager_down",
+    "top": "ftbeconomy:block/stock_manager_top"
+  }
+}

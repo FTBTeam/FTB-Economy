@@ -1,162 +1,186 @@
-import me.modmuss50.mpp.ReleaseType
-
 plugins {
-	id "architectury-plugin" version "3.4-SNAPSHOT"
-	id "dev.architectury.loom" version "1.3-SNAPSHOT" apply false
-	id "me.modmuss50.mod-publish-plugin" version "0.3.5"
+	id 'java-library'
+	id 'idea'
+	id 'maven-publish'
+	id 'net.neoforged.moddev' version '2.0.141'
+	id 'me.modmuss50.mod-publish-plugin' version '2.2.0'
+	id "dev.ftb.plugins.ashwing" version "0.2.2"
 }
 
-architectury {
-	minecraft = rootProject.minecraft_version
+tasks.named('wrapper', Wrapper).configure {
+	distributionType = Wrapper.DistributionType.BIN
 }
 
-allprojects {
-	apply plugin: "java"
-	apply plugin: "architectury-plugin"
-	apply plugin: "maven-publish"
-	apply from: "https://raw.githubusercontent.com/FTBTeam/mods-meta/main/gradle/git-md-changelog.gradle"
-
-	version = project.mod_version
-	group = project.maven_group
-	archivesBaseName = project.archives_base_name
-
-	// needs to be done AFTER version is set
-	apply from: "https://raw.githubusercontent.com/FTBTeam/mods-meta/main/gradle/publishing.gradle"
-
-	sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = 17
-
-	compileJava {
-		options.encoding = "UTF-8"
-	}
-
-	repositories {
-		mavenLocal()
-
-		maven { url 'https://maven.neoforged.net/releases' }
-
-		maven {
-			url "https://maven.architectury.dev/"
-		}
-
-		maven {
-			url "https://maven.ftb.dev/releases"
-			content {
-				includeGroup "dev.ftb.mods"
-			}
-		}
-		maven {
-			url "https://maven.ftb.dev/snapshots"
-			content {
-				includeGroup "dev.ftb.mods"
-			}
-		}
-	}
-
-	dependencies {
-		testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
-		testImplementation 'org.mockito:mockito-junit-jupiter:5.6.0'
-	}
-
-	java {
-		withSourcesJar()
-	}
-}
-
-subprojects {
-	apply plugin: "dev.architectury.loom"
-	apply plugin: "maven-publish"
-
-	loom {
-		silentMojangMappingsLicense()
-	}
-
-	dependencies {
-		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-		mappings loom.officialMojangMappings()
-	}
+ashwing {
+	modName = "FTB Economy"
+	modId = project.mod_id
 
 	publishing {
-		repositories {
-			if (ftbPublishing.ftbToken) {
-				maven {
-					url ftbPublishing.ftbURL
-					credentials {
-						username = ftbPublishing.ftbUser
-						password = ftbPublishing.ftbToken
-					}
-				}
-			}
+		curseForgeToken = providers.environmentVariable("CURSEFORGE_KEY").getOrNull()
 
-			if (ftbPublishing.sapsToken) {
-				maven {
-					url ftbPublishing.sapsURL
-					credentials {
-						username = ftbPublishing.sapsUser
-						password = ftbPublishing.sapsToken
-					}
-				}
-			}
+		forClientAndServer()
+		releaseFromString(providers.environmentVariable("TAG").getOrElse(""))
+		minecraftVersion(project.minecraft_version)
+
+		withMaven()
+
+		modProject {
+			fileFromTask(project, "jar")
+
+			modLoader = "neoforge"
+			curseForgeId = project.curseforge_id.toInteger()
 		}
 	}
 }
 
-// TODO: Move this to a common location?
-Closure<ReleaseType> releaseTypeToPublishType = { type ->
-	switch(type) {
-		case "release": return ReleaseType.STABLE
-		case "beta": return ReleaseType.BETA
-		case "alpha": return ReleaseType.ALPHA
-		default: return ReleaseType.STABLE
+version = ashwing.utils().createNeoLikeVersion(project.minecraft_version, project.mod_version)
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+	version = project.neoforge_version
+
+	runs {
+		configureEach {
+			systemProperty 'forge.logging.markers', 'REGISTRIES'
+			logLevel = org.slf4j.event.Level.DEBUG
+		}
+
+		client {
+			client()
+
+			// Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+		}
+
+		server {
+			server()
+			programArgument '--nogui'
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+		}
+
+		gameTestServer {
+			type = "gameTestServer"
+			systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+		}
+
+		data {
+			data()
+			programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+		}
+	}
+
+	mods {
+		"${mod_id}" {
+			sourceSet(sourceSets.main)
+			sourceSet(sourceSets.test)
+		}
+	}
+
+	unitTest {
+		// Enable JUnit support in the moddev plugin
+		enable()
+		// Configure which mod is being tested.
+		// This allows NeoForge to load the test/ classes and resources as belonging to the mod.
+		testedMod = mods.ftbeconomy // <mod name> must match the name in the mods { } block.
+		// Configure which mods are loaded in the test environment, if the default (all declared mods) is not appropriate.
+		// This must contain testedMod, and can include other mods as well.
+		// loadedMods = [mods.<mod name >, mods.<mod name 2>]
 	}
 }
 
-publishMods {
-	dryRun = providers.environmentVariable("CURSEFORGE_TOKEN").getOrNull() == null
-	changelog = providers.environmentVariable("CHANGELOG").orElse("")
-	version = mod_version
-	type = releaseTypeToPublishType(ftbPublishing.relType)
+sourceSets.main.resources {
+	srcDir 'src/generated/resources'
+}
 
-	def curseOptions = curseforgeOptions {
-		accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
-		projectId = project.curseforge_id
-		minecraftVersions.add(rootProject.minecraft_version)
+// Sets up a dependency configuration called 'localRuntime'.
+// This configuration should be used instead of 'runtimeOnly' to declare
+// a dependency that will be present for runtime testing but that is
+// "optional", meaning it will not be pulled by dependents of this mod.
+configurations {
+	runtimeClasspath.extendsFrom localRuntime
+}
 
-		requires {
-			slug = 'architectury-api'
-		}
+repositories {
+	mavenLocal()
+
+	def repos = ashwing.repos(project)
+	repos.ftb()
+	repos.architectury()
+	repos.jared {
+		it.includeGroup("mezz.jei")
+		it.includeGroup("net.mezzdev.config")
 	}
+}
 
-	curseforge("forge") {
-		from curseOptions
-		modLoaders.add("neoforge")
-		modLoaders.add("forge")
-		file = project(":forge").tasks.remapJar.archiveFile
+dependencies {
+	implementation "dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}"
 
-		requires {
-			slug = 'ftb-library-forge'
-			slug = 'architectury-api'
-		}
-	}
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0-M1'
+	testImplementation 'org.junit.platform:junit-platform-launcher:1.14.3'
+	testImplementation 'org.mockito:mockito-junit-jupiter:5.6.0'
 
-	curseforge("fabric") {
-		from curseOptions
+	compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+	compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
 
-		file = project(":fabric").tasks.remapJar.archiveFile
-		modLoaders.add("fabric")
+	localRuntime("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+}
 
-		requires {
-			slug = "fabric-api"
-			slug = 'ftb-library-fabric'
-		}
-	}
+test {
+	useJUnitPlatform()
+}
 
-	github {
-		repository = "ftbteam/ftb-economy"
-		accessToken = providers.environmentVariable("GITHUB_TOKEN")
-		commitish = providers.environmentVariable("GITHUB_SHA").orElse("dryRun")
-		tagName = providers.environmentVariable("GITHUB_REF_NAME").orElse("dryRun")
+tasks.register("sourcesJar", Jar) {
+	archiveClassifier.set("sources")
+	from sourceSets.main.allJava
+}
 
-		// Gradle doesn't like accessing the buildApi task directly so we need to use the provider
-		file = project.provider { project(":common").tasks.buildApi }.flatMap { it.archiveFile }
+// Uncomment this if you want to create an API jar
+// tasks.register("apiJar", Jar) {
+// 	archiveClassifier.set("api")
+
+// 	from sourceSets.main.output
+
+// 	include 'dev/ftb/mods/{package_name}/api/**'
+// }
+
+tasks.named("jar") {
+	dependsOn("sourcesJar")
+	// Uncomment this if you want to create an API jar
+	// dependsOn("apiJar")
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+	var replaceProperties = [
+			version: version,
+			mod_id: mod_id,
+			mod_name: mod_name,
+			neoforge_version_range: neoforge_version_range,
+			neoforge_loader_version: neoforge_loader_version,
+			minecraft_version_range: minecraft_version_range,
+			ftb_library_version_range: ftb_library_version_range,
+	]
+	inputs.properties replaceProperties
+	expand replaceProperties
+	from "src/main/templates"
+	into "build/generated/sources/modMetadata"
+}
+
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+idea {
+	module {
+		downloadSources = true
+		downloadJavadoc = true
 	}
 }

@@ -1,0 +1,8 @@
+{
+  "coins": {
+    "sounds": [
+      "ftbeconomy:coins"
+    ],
+    "subtitle": "ftbeconomy.subtitle.coins_clink"
+  }
+}

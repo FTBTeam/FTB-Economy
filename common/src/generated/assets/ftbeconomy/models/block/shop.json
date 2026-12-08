@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "ftbeconomy:block/shop_front",
-    "side": "ftbeconomy:block/shop_side",
-    "top": "ftbeconomy:block/shop_top"
-  }
-}

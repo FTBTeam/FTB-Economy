@@ -1,0 +1,120 @@
+package dev.ftb.mods.ftbeconomy.client.gui;
+
+import dev.ftb.mods.ftbeconomy.api.shop.ResourceStore;
+import dev.ftb.mods.ftbeconomy.api.shop.Shop;
+import dev.ftb.mods.ftbeconomy.client.SyncedResources;
+import dev.ftb.mods.ftbeconomy.client.gui.widget.OptionListButton;
+import dev.ftb.mods.ftbeconomy.client.gui.widget.ShipmentsListPanel;
+import dev.ftb.mods.ftbeconomy.net.PlaceOrderMessage;
+import dev.ftb.mods.ftbeconomy.registry.ModSounds;
+import dev.ftb.mods.ftbeconomy.resource.ResourceStoreImpl;
+import dev.ftb.mods.ftblibrary.ui.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
+
+import static dev.ftb.mods.ftbeconomy.client.util.GuiUtil.below;
+
+public class CheckoutModal extends ModalPanel {
+    private static final int PANEL_WIDTH = 200;
+    private static final int ENTRY_HEIGHT = 16;
+
+    private final TextField title, buyingLabel, payingLabel;
+    private final Panel buyingList, payingList;
+    private final ResourceStore buying, paying;
+    private final Button okButton, cancelButton;
+    private final OptionListButton<Boolean> deliverOption;
+
+    public CheckoutModal(Panel panel, UUID shopId) {
+        super(panel);
+
+        title = new TextField(this);
+        title.setText(Component.translatable("ftbeconomy.gui.checkout"));
+
+        buying = ResourceStore.createAdhocStore();
+        paying = ResourceStore.createAdhocStore();
+        SyncedResources.getBasket().forEach((offer, entry) -> {
+            if (offer.getShopId().equals(shopId)) {
+                offer.offering().shipments().forEach(s -> buying.adjustStock(s.resource(), s.amount() * entry.units()));
+                offer.asking().shipments().forEach(s -> paying.adjustStock(s.resource(), s.amount() * entry.units()));
+            }
+        });
+
+        buyingLabel = new TextField(this);
+        buyingLabel.setText(Component.translatable("ftbeconomy.gui.buying"));
+        buyingList = new ShipmentsListPanel(this, buying);
+
+        payingLabel = new TextField(this);
+        payingLabel.setText(Component.translatable("ftbeconomy.gui.paying"));
+        payingList = new ShipmentsListPanel(this, paying);
+
+        deliverOption = OptionListButton.builder(this, CheckoutModal::deliverOptionText)
+                .withValues(false, true)
+                .withInitialValue(true)
+                .withTooltip(CheckoutModal::deliverTooltipText)
+                .create(Component.translatable("ftbeconomy.gui.deliver_to"));
+
+        okButton = SimpleTextButton.accept(this, mb -> {
+            PacketDistributor.sendToServer(new PlaceOrderMessage(deliverOption.getValue()));
+            Minecraft.getInstance().player.playSound(ModSounds.COINS.get());
+            getGui().closeModalPanel(this);
+        });
+        cancelButton = SimpleTextButton.cancel(this, mb -> getGui().closeModalPanel(this));
+    }
+
+    private static Component deliverOptionText(boolean toPlayer) {
+        return Component.translatable(toPlayer ? "ftbeconomy.gui.deliver_to.player" : "ftbeconomy.gui.deliver_to.receiving");
+    }
+
+    private static Component deliverTooltipText(boolean toPlayer) {
+        return Component.translatable(toPlayer ? "ftbeconomy.gui.deliver_to.player.tooltip" : "ftbeconomy.gui.deliver_to.receiving.tooltip");
+    }
+
+    public static void open(Panel parent, UUID shopId) {
+        CheckoutModal c = new CheckoutModal(parent, shopId);
+        c.setExtraZlevel(200);
+        c.getGui().pushModalPanel(c);
+        c.setPos(
+                (c.getWindow().getGuiScaledWidth() - c.getWidth()) / 2 - parent.getPosX(),
+                (c.getWindow().getGuiScaledHeight() - c.getHeight()) / 2 - parent.getPosY()
+        );
+    }
+
+    @Override
+    public void addWidgets() {
+        addAll(title, buyingLabel, buyingList, payingLabel, payingList, deliverOption, okButton, cancelButton);
+    }
+
+    @Override
+    public void alignWidgets() {
+        title.setPos((PANEL_WIDTH - title.width) / 2, 5);
+
+        buyingLabel.setPos(5, title.getPosY() + title.height + 10);
+        buyingList.setPosAndSize(5, below(buyingLabel, 5), PANEL_WIDTH - 10,
+                4 + (ENTRY_HEIGHT + 2) * Math.min(5, buying.usedSlots()));
+        buyingList.alignWidgets();
+
+        payingLabel.setPos(5, below(buyingList, 10));
+        payingList.setPosAndSize(5, below(payingLabel, 5), PANEL_WIDTH - 10,
+                4 + (ENTRY_HEIGHT + 2) * Math.min(5, paying.usedSlots()));
+        payingList.alignWidgets();
+
+        deliverOption.setPosAndSize(5, below(payingList, 5), deliverOption.width, 20);
+
+        cancelButton.setPos(PANEL_WIDTH - cancelButton.width - 5, deliverOption.getPosY() + deliverOption.height + 10);
+        okButton.setPos(cancelButton.getPosX() - okButton.width - 5, cancelButton.getPosY());
+
+        setSize(PANEL_WIDTH, okButton.getPosY() + okButton.getHeight() + 5);
+        setPos((getWindow().getGuiScaledWidth() - PANEL_WIDTH) / 2, (getWindow().getGuiScaledHeight() - height) / 2);
+    }
+
+    @Override
+    public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        theme.drawGui(graphics, x, y, w, h, WidgetType.NORMAL);
+    }
+}
