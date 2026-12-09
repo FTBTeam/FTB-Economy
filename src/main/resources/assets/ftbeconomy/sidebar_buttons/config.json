@@ -1,6 +1,6 @@
 {
   "icon": [
-    "ftbeconomy:textures/icons/ftbcoin.png"
+    "ftbeconomy:icons/ftbcoin"
   ],
   "sort_index": 800,
   "click": ["command:/ftbeconomyadmin config"]
